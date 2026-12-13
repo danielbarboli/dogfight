@@ -850,7 +850,9 @@ function liveMouse(dx,dy){ const me=fighters[0]; const z=me&&me.scoped?.3:1; TPC
 function tpAiming(me){ return !!(mouse.right||mouse.down||time-TPC.fireT<.8||me.scoped||me.defusing||me.planting); }
 function liveMoveInput(me,dt){
   if(TPC.init!==me.g){ TPC.init=me.g; TPC.yaw=me.yaw; TPC.p=-.22; }
-  if(!mouse.locked&&mouse.px!==undefined){ const nx=mouse.px/innerWidth*2-1, ny=mouse.py/innerHeight*2-1; if(Math.abs(nx)>.18) TPC.yaw-=Math.sign(nx)*(Math.abs(nx)-.18)*3*dt; TPC.p+=(-ny*.55-.18-TPC.p)*Math.min(1,dt*3); }
+  // com o mouse SOLTO (sem travar), a câmera girava sozinha conforme o cursor chegava perto da borda — forte demais,
+  // dava a sensação de "câmera se mexendo muito" por conta própria. Zona morta maior e giro mais calmo.
+  if(!mouse.locked&&mouse.px!==undefined){ const nx=mouse.px/innerWidth*2-1, ny=mouse.py/innerHeight*2-1; if(Math.abs(nx)>.3) TPC.yaw-=Math.sign(nx)*(Math.abs(nx)-.3)*1.7*dt; TPC.p+=(-ny*.5-.18-TPC.p)*Math.min(1,dt*2.2); }
   if(mouse.down) TPC.fireT=time;
   const kx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0), kz=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);
   const aim=tpAiming(me), sy=Math.sin(TPC.yaw), cy=Math.cos(TPC.yaw);
@@ -870,7 +872,9 @@ function liveTPCamera(f,dt){
   const piv=_tc1.set(f.pos.x+rx*side,f.pos.y+6.8-k*.6,f.pos.z+rz*side);
   const want=_tc2.set(piv.x-fx*dist,piv.y-fy*dist,piv.z-fz*dist);
   const gy=Math.max(mGroundY(want.x,want.z,want.y+2),f.deck?f.deck.deckY:-99); if(want.y<gy+1.6) want.y=gy+1.6;
-  if(!TPC.pos||TPC.pos.distanceTo(want)>40) TPC.pos=want.clone(); TPC.pos.lerp(want,1-Math.exp(-20*dt));
+  // seguimento um pouco mais suave: absorve o tremidinho da posição do personagem (colisão/passo) em vez de copiar
+  // cada micro-movimento, deixando a câmera mais estável/"profissional", sem ficar lenta a ponto de desgrudar
+  if(!TPC.pos||TPC.pos.distanceTo(want)>40) TPC.pos=want.clone(); TPC.pos.lerp(want,1-Math.exp(-14*dt));
   camera.position.copy(TPC.pos);
   // olha sempre na direção exata do mouse (fx,fy,fz), a partir da própria posição (já suavizada) da câmera —
   // antes mirava a partir do "piv" (sem suavização), o que descolava o olhar da posição real da câmera a cada frame
