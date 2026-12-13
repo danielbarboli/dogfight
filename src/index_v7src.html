@@ -354,6 +354,10 @@ function flat(pts,th){
   G.stack=new THREE.CylinderGeometry(.06,.085,.55,8).rotateZ(Math.PI/2);
   G.rnd1=new THREE.CircleGeometry(.62,26).rotateX(-Math.PI/2); G.rnd2=new THREE.CircleGeometry(.4,26).rotateX(-Math.PI/2); G.rnd3=new THREE.CircleGeometry(.16,16).rotateX(-Math.PI/2);
   G.head=new THREE.SphereGeometry(.19,14,10); G.helmet=new THREE.SphereGeometry(.215,14,8,0,Math.PI*2,0,Math.PI*.55);
+  // cabine aberta: borda (coaming), buraco escuro e tronco do piloto
+  G.cpRim=new THREE.TorusGeometry(.34,.085,8,22).rotateX(Math.PI/2);
+  G.cpWell=new THREE.CylinderGeometry(.33,.25,.58,18,1,true);
+  G.pTorso=new THREE.CylinderGeometry(.17,.24,.46,12);
   G.stump=new THREE.IcosahedronGeometry(1,1);
   { const pa=G.stump.attributes.position; for(let i=0;i<pa.count;i++){ const x=pa.getX(i),y=pa.getY(i),z=pa.getZ(i); const n=Math.sin(x*91.7+y*47.3+z*63.1)*43758.5453; const k=1+((n-Math.floor(n))-.5)*.6; pa.setXYZ(i,x*k,y*k,z*k); } G.stump.computeVertexNormals(); }
 })();
@@ -420,8 +424,20 @@ function buildParts(cols){
   sph(p,0,0,-3.25,1.25);
 
   p=mk('cockpit',[0,.75,-.3],[0,.75,-.3]);
-  add(p,G.head,0xd9a273,{noDark:true,roughness:.8,metalness:0},0,.62,-.15); add(p,G.helmet,0x5a3a22,{noDark:true,roughness:.8,metalness:0},0,.66,-.15);
-  const cn=add(p,G.canopy,0x9fd8ff,{roughness:.08,metalness:.1,transparent:true,opacity:.62,envMapIntensity:1.6},0,.74,-.3); cn.scale.set(.58,.5,1.25); p.subs={canopy:cn};
+  // Cabine ABERTA de verdade: antes era só a cabeça + uma cúpula de vidro POR CIMA do casco liso de madeira
+  // (sem abertura nenhuma) — por isso parecia "madeira sem buraquinho". Agora tem um buraco escuro na fuselagem,
+  // uma borda (coaming) de couro em volta e o piloto SENTADO dentro, com um para-brisa pequeno na frente, no
+  // estilo de caça de hélice antigo (que combina com a fuselagem de madeira).
+  // (transparent:true nessas peças faz o woodParts() NÃO aplicar textura de madeira nelas — o piloto fica com
+  //  cara de piloto, não de bloco de madeira; e o buraco continua escuro em vez de clarear pra cor de madeira.)
+  const pil=[];
+  add(p,G.cpWell,0x130e08,{noDark:true,roughness:.95,metalness:.05,side:THREE.DoubleSide,transparent:true},0,.33,-.3);
+  pil.push(add(p,G.pTorso,0x6b4a2c,{noDark:true,roughness:.85,metalness:.05,transparent:true},0,.55,-.3));
+  pil.push(add(p,G.head,0xd9a273,{noDark:true,roughness:.8,metalness:0,transparent:true},0,.82,-.22));
+  pil.push(add(p,G.helmet,0x46291f,{noDark:true,roughness:.8,metalness:0,transparent:true},0,.86,-.22));
+  const rim=add(p,G.cpRim,0x241a12,{noDark:true,roughness:.6,metalness:.3,transparent:true},0,.6,-.3); rim.scale.set(1,1,1.45);
+  const cn=add(p,G.canopy,0x9fd8ff,{roughness:.08,metalness:.1,transparent:true,opacity:.5,envMapIntensity:1.6,side:THREE.DoubleSide},0,.8,-.62); cn.scale.set(.42,.34,.42);
+  p.subs={canopy:cn}; p.pilot=pil;
   sph(p,0,.8,-.3,.85);
 
   const wingY=-.2;

@@ -575,7 +575,13 @@ function buildBase(team,pos){
   for(let i=0;i<7;i++){ tdz.setMatrixAt(i*2,M4.compose(pI.set(-21+i*7,12.4,107.5),qI,sI)); tdz.setMatrixAt(i*2+1,M4.compose(pI.set(-21+i*7,12.4,40),qI,sI)); } g.add(tdz);
   const buoy=new THREE.InstancedMesh(new THREE.SphereGeometry(1.6,8,6),new THREE.MeshBasicMaterial({color:0xffd06a,fog:false}),24);
   for(let i=0;i<8;i++){ const z=150+i*110; buoy.setMatrixAt(i*3,M4.compose(pI.set(0,1.5,z),qI,sI)); buoy.setMatrixAt(i*3+1,M4.compose(pI.set(-26,1.5,z),qI,sI)); buoy.setMatrixAt(i*3+2,M4.compose(pI.set(26,1.5,z),qI,sI)); } g.add(buoy);
-  const lens=add(new THREE.BoxGeometry(3,3,1),dark,-31,15,60); const ball=new THREE.Mesh(new THREE.SphereGeometry(1.1,10,8),new THREE.MeshBasicMaterial({color:0xffa020,fog:false})); ball.position.set(-31,15,60.7); g.add(ball);
+  // espelho de pouso (meatball): antes era só uma caixa + bola laranja boiando em x=-31,y=15, sem apoio nenhum
+  // (o "botão amarelo flutuando"). Agora fica numa plataforma presa na borda do convés, apoiada de verdade.
+  add(new THREE.BoxGeometry(6,.4,5),gray,-30,12.2,60);                 // plataforma saindo da borda, no nível do convés
+  add(new THREE.BoxGeometry(.5,3,.5),dark,-29.2,13.9,58); add(new THREE.BoxGeometry(.5,3,.5),dark,-29.2,13.9,62); // pernas de apoio
+  const lens=add(new THREE.BoxGeometry(3,3,1),dark,-31,14,60);         // caixa do espelho, assentada na plataforma
+  const ball=new THREE.Mesh(new THREE.SphereGeometry(1.1,10,8),new THREE.MeshBasicMaterial({color:0xffa020,fog:false})); ball.position.set(-31,14,60.7); g.add(ball);
+  [-2,2].forEach(dz=>{ const dl=new THREE.Mesh(new THREE.SphereGeometry(.4,8,6),new THREE.MeshBasicMaterial({color:0x3dff7a,fog:false})); dl.position.set(-31,14,60.7+dz); g.add(dl); }); // luzes verdes de referência ao lado
   scene.add(g); g.updateMatrixWorld(true);
   const L=v=>g.localToWorld(v), o=L(new V3());
   const dir=L(new V3(0,0,-1)).sub(o).normalize(), side=L(new V3(1,0,0)).sub(o).normalize();
@@ -924,6 +930,10 @@ function ellPts(side,x0,x1,zl,zt,from){ const L=[],T=[],n=16; for(let k=0;k<=n;k
   G.stack=new THREE.CylinderGeometry(.06,.085,.55,8).rotateZ(Math.PI/2);
   G.rnd1=new THREE.CircleGeometry(.62,26).rotateX(-Math.PI/2); G.rnd2=new THREE.CircleGeometry(.4,26).rotateX(-Math.PI/2); G.rnd3=new THREE.CircleGeometry(.16,16).rotateX(-Math.PI/2);
   G.head=new THREE.SphereGeometry(.19,14,10); G.helmet=new THREE.SphereGeometry(.215,14,8,0,Math.PI*2,0,Math.PI*.55);
+  // cabine aberta: borda (coaming), buraco escuro e tronco do piloto
+  G.cpRim=new THREE.TorusGeometry(.34,.085,8,22).rotateX(Math.PI/2);
+  G.cpWell=new THREE.CylinderGeometry(.33,.25,.58,18,1,true);
+  G.pTorso=new THREE.CylinderGeometry(.17,.24,.46,12);
   G.stump=new THREE.IcosahedronGeometry(1,1);
   { const pa=G.stump.attributes.position; for(let i=0;i<pa.count;i++){ const x=pa.getX(i),y=pa.getY(i),z=pa.getZ(i); const n=Math.sin(x*91.7+y*47.3+z*63.1)*43758.5453; const k=1+((n-Math.floor(n))-.5)*.6; pa.setXYZ(i,x*k,y*k,z*k); } G.stump.computeVertexNormals(); }
 })();
@@ -991,8 +1001,20 @@ function buildParts(cols){
   sph(p,0,0,-3.25,1.25);
 
   p=mk('cockpit',[0,.75,-.3],[0,.75,-.3]);
-  p.pilot=[add(p,G.head,0xd9a273,{noDark:true,roughness:.8,metalness:0},0,.62,-.15),add(p,G.helmet,0x5a3a22,{noDark:true,roughness:.8,metalness:0},0,.66,-.15)];
-  const cn=add(p,G.canopy,0x9fd8ff,{roughness:.08,metalness:.1,transparent:true,opacity:.62,envMapIntensity:1.6},0,.74,-.3); cn.scale.set(.58,.5,1.25); [[.45,.92],[-.3,.97],[-.95,.62]].forEach(hz=>{ const hp=add(p,G.hoop,0x24272b,{noDark:true,metalness:.6,roughness:.4},0,.74,-.3+hz[0]); hp.scale.set(.6*hz[1],.52*hz[1],1); }); add(p,G.spine,0x24272b,{noDark:true,metalness:.6},0,1.24,-.3); p.subs={canopy:cn};
+  // Cabine ABERTA de verdade: antes era só a cabeça + uma cúpula de vidro POR CIMA do casco liso de madeira
+  // (sem abertura nenhuma) — por isso parecia "madeira sem buraquinho". Agora tem um buraco escuro na fuselagem,
+  // uma borda (coaming) de couro em volta e o piloto SENTADO dentro, com um para-brisa pequeno na frente, no
+  // estilo de caça de hélice antigo (que combina com a fuselagem de madeira).
+  // (transparent:true nessas peças faz o woodParts() NÃO aplicar textura de madeira nelas — o piloto fica com
+  //  cara de piloto, não de bloco de madeira; e o buraco continua escuro em vez de clarear pra cor de madeira.)
+  const pil=[];
+  add(p,G.cpWell,0x130e08,{noDark:true,roughness:.95,metalness:.05,side:THREE.DoubleSide,transparent:true},0,.33,-.3);
+  pil.push(add(p,G.pTorso,0x6b4a2c,{noDark:true,roughness:.85,metalness:.05,transparent:true},0,.55,-.3));
+  pil.push(add(p,G.head,0xd9a273,{noDark:true,roughness:.8,metalness:0,transparent:true},0,.82,-.22));
+  pil.push(add(p,G.helmet,0x46291f,{noDark:true,roughness:.8,metalness:0,transparent:true},0,.86,-.22));
+  const rim=add(p,G.cpRim,0x241a12,{noDark:true,roughness:.6,metalness:.3,transparent:true},0,.6,-.3); rim.scale.set(1,1,1.45);
+  const cn=add(p,G.canopy,0x9fd8ff,{roughness:.08,metalness:.1,transparent:true,opacity:.5,envMapIntensity:1.6,side:THREE.DoubleSide},0,.8,-.62); cn.scale.set(.42,.34,.42);
+  p.subs={canopy:cn}; p.pilot=pil;
   sph(p,0,.8,-.3,.85);
 
   const wingY=-.2;
@@ -3389,10 +3411,20 @@ function buildTerminals(){ if(LIVE.terms) return; LIVE.terms={};
   for(const t in BASES){ const B=BASES[t], g=new THREE.Group(); g.position.set(TERM_L.x,12.2,TERM_L.z);
     const dk=new THREE.MeshStandardMaterial({color:0x30363e,roughness:.6,metalness:.5});
     const base=new THREE.Mesh(new THREE.BoxGeometry(1.4,2.6,3.6),dk); base.position.set(.3,1.3,0); base.castShadow=true; g.add(base);
-    const c=document.createElement('canvas'); c.width=256; c.height=160; const x=c.getContext('2d'); const gr=x.createLinearGradient(0,0,0,160); gr.addColorStop(0,'#0c3a5a'); gr.addColorStop(1,'#06182a'); x.fillStyle=gr; x.fillRect(0,0,256,160);
-    x.fillStyle='#7fd4ff'; x.font='bold 26px Arial'; x.textAlign='center'; x.fillText('PAINEL DE MISSÃO',128,40); x.font='18px Arial'; x.fillStyle='#cfe9ff'; ['SOLDADO · AVIÃO · HELICÓPTERO','armas, coletes, melhorias'].forEach((l,k)=>x.fillText(l,128,82+k*26)); x.fillStyle='#ffc83a'; x.fillRect(60,128,136,4);
+    // tela holográfica (combina com o painel de compra novo). Antes era FrontSide, então de um lado você só via a
+    // moldura escura por trás — parecia "tela apagada". Agora é DoubleSide e bem mais viva, visível dos dois lados.
+    const c=document.createElement('canvas'); c.width=320; c.height=200; const x=c.getContext('2d'); const gr=x.createLinearGradient(0,0,0,200); gr.addColorStop(0,'#0a2a3a'); gr.addColorStop(1,'#04121c'); x.fillStyle=gr; x.fillRect(0,0,320,200);
+    x.strokeStyle='rgba(91,230,255,.5)'; for(let yy=0;yy<200;yy+=4){ x.beginPath(); x.moveTo(0,yy); x.lineTo(320,yy); x.globalAlpha=.06; x.stroke(); } x.globalAlpha=1; // scanlines
+    x.strokeStyle='#5be6ff'; x.lineWidth=4; x.strokeRect(6,6,308,188); // borda ciano
+    x.fillStyle='#8fefff'; x.font='bold 40px Arial'; x.textAlign='center'; x.shadowColor='#5be6ff'; x.shadowBlur=14; x.fillText('$ PAINEL',160,56); x.shadowBlur=0;
+    x.fillStyle='#bfeaff'; x.font='bold 17px Arial'; x.fillText('SEGURE  E  PARA ABRIR',160,88);
+    x.font='15px Arial'; x.fillStyle='#cfe9ff'; ['▸ SOLDADO · AVIÃO · HELICÓPTERO','▸ armas · coletes · melhorias'].forEach((l,k)=>x.fillText(l,160,122+k*24)); x.fillStyle='#ffc83a'; x.fillRect(80,166,160,5);
     const tx=new THREE.CanvasTexture(c); tx.encoding=THREE.sRGBEncoding;
-    const scr=new THREE.Mesh(new THREE.PlaneGeometry(3.2,2),new THREE.MeshBasicMaterial({map:tx})); scr.position.set(-.42,2.7,0); scr.rotation.y=-Math.PI/2; scr.rotation.x=0; g.add(scr);
+    const scrM=new THREE.MeshBasicMaterial({map:tx,side:THREE.DoubleSide});
+    const scr=new THREE.Mesh(new THREE.PlaneGeometry(3.2,2),scrM); scr.position.set(-.42,2.7,0); scr.rotation.y=-Math.PI/2; scr.rotation.x=0; g.add(scr);
+    // segunda tela na face oposta: a base/moldura tapavam a tela de um dos lados, então quem chegava pelo convés
+    // só via a caixa preta ("tela apagada"). Agora dá pra ler o painel dos dois lados.
+    const scr2=new THREE.Mesh(new THREE.PlaneGeometry(3.2,2),scrM); scr2.position.set(-.04,2.7,0); scr2.rotation.y=Math.PI/2; g.add(scr2);
     const fr=new THREE.Mesh(new THREE.BoxGeometry(.3,2.3,3.5),dk); fr.position.set(-.25,2.7,0); g.add(fr);
     const sp=textSprite('$ PAINEL','#ffc83a',6); sp.position.set(-.4,5.6,0); g.add(sp);
     B.g.add(g); g.updateMatrixWorld(true); LIVE.terms[t]={g,sp,w:g.localToWorld(new V3(-1.2,0,0))}; } }

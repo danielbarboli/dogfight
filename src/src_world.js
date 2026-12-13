@@ -173,7 +173,13 @@ function buildBase(team,pos){
   for(let i=0;i<7;i++){ tdz.setMatrixAt(i*2,M4.compose(pI.set(-21+i*7,12.4,107.5),qI,sI)); tdz.setMatrixAt(i*2+1,M4.compose(pI.set(-21+i*7,12.4,40),qI,sI)); } g.add(tdz);
   const buoy=new THREE.InstancedMesh(new THREE.SphereGeometry(1.6,8,6),new THREE.MeshBasicMaterial({color:0xffd06a,fog:false}),24);
   for(let i=0;i<8;i++){ const z=150+i*110; buoy.setMatrixAt(i*3,M4.compose(pI.set(0,1.5,z),qI,sI)); buoy.setMatrixAt(i*3+1,M4.compose(pI.set(-26,1.5,z),qI,sI)); buoy.setMatrixAt(i*3+2,M4.compose(pI.set(26,1.5,z),qI,sI)); } g.add(buoy);
-  const lens=add(new THREE.BoxGeometry(3,3,1),dark,-31,15,60); const ball=new THREE.Mesh(new THREE.SphereGeometry(1.1,10,8),new THREE.MeshBasicMaterial({color:0xffa020,fog:false})); ball.position.set(-31,15,60.7); g.add(ball);
+  // espelho de pouso (meatball): antes era só uma caixa + bola laranja boiando em x=-31,y=15, sem apoio nenhum
+  // (o "botão amarelo flutuando"). Agora fica numa plataforma presa na borda do convés, apoiada de verdade.
+  add(new THREE.BoxGeometry(6,.4,5),gray,-30,12.2,60);                 // plataforma saindo da borda, no nível do convés
+  add(new THREE.BoxGeometry(.5,3,.5),dark,-29.2,13.9,58); add(new THREE.BoxGeometry(.5,3,.5),dark,-29.2,13.9,62); // pernas de apoio
+  const lens=add(new THREE.BoxGeometry(3,3,1),dark,-31,14,60);         // caixa do espelho, assentada na plataforma
+  const ball=new THREE.Mesh(new THREE.SphereGeometry(1.1,10,8),new THREE.MeshBasicMaterial({color:0xffa020,fog:false})); ball.position.set(-31,14,60.7); g.add(ball);
+  [-2,2].forEach(dz=>{ const dl=new THREE.Mesh(new THREE.SphereGeometry(.4,8,6),new THREE.MeshBasicMaterial({color:0x3dff7a,fog:false})); dl.position.set(-31,14,60.7+dz); g.add(dl); }); // luzes verdes de referência ao lado
   scene.add(g); g.updateMatrixWorld(true);
   const L=v=>g.localToWorld(v), o=L(new V3());
   const dir=L(new V3(0,0,-1)).sub(o).normalize(), side=L(new V3(1,0,0)).sub(o).normalize();

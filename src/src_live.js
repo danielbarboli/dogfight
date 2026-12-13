@@ -583,10 +583,20 @@ function buildTerminals(){ if(LIVE.terms) return; LIVE.terms={};
   for(const t in BASES){ const B=BASES[t], g=new THREE.Group(); g.position.set(TERM_L.x,12.2,TERM_L.z);
     const dk=new THREE.MeshStandardMaterial({color:0x30363e,roughness:.6,metalness:.5});
     const base=new THREE.Mesh(new THREE.BoxGeometry(1.4,2.6,3.6),dk); base.position.set(.3,1.3,0); base.castShadow=true; g.add(base);
-    const c=document.createElement('canvas'); c.width=256; c.height=160; const x=c.getContext('2d'); const gr=x.createLinearGradient(0,0,0,160); gr.addColorStop(0,'#0c3a5a'); gr.addColorStop(1,'#06182a'); x.fillStyle=gr; x.fillRect(0,0,256,160);
-    x.fillStyle='#7fd4ff'; x.font='bold 26px Arial'; x.textAlign='center'; x.fillText('PAINEL DE MISSÃO',128,40); x.font='18px Arial'; x.fillStyle='#cfe9ff'; ['SOLDADO · AVIÃO · HELICÓPTERO','armas, coletes, melhorias'].forEach((l,k)=>x.fillText(l,128,82+k*26)); x.fillStyle='#ffc83a'; x.fillRect(60,128,136,4);
+    // tela holográfica (combina com o painel de compra novo). Antes era FrontSide, então de um lado você só via a
+    // moldura escura por trás — parecia "tela apagada". Agora é DoubleSide e bem mais viva, visível dos dois lados.
+    const c=document.createElement('canvas'); c.width=320; c.height=200; const x=c.getContext('2d'); const gr=x.createLinearGradient(0,0,0,200); gr.addColorStop(0,'#0a2a3a'); gr.addColorStop(1,'#04121c'); x.fillStyle=gr; x.fillRect(0,0,320,200);
+    x.strokeStyle='rgba(91,230,255,.5)'; for(let yy=0;yy<200;yy+=4){ x.beginPath(); x.moveTo(0,yy); x.lineTo(320,yy); x.globalAlpha=.06; x.stroke(); } x.globalAlpha=1; // scanlines
+    x.strokeStyle='#5be6ff'; x.lineWidth=4; x.strokeRect(6,6,308,188); // borda ciano
+    x.fillStyle='#8fefff'; x.font='bold 40px Arial'; x.textAlign='center'; x.shadowColor='#5be6ff'; x.shadowBlur=14; x.fillText('$ PAINEL',160,56); x.shadowBlur=0;
+    x.fillStyle='#bfeaff'; x.font='bold 17px Arial'; x.fillText('SEGURE  E  PARA ABRIR',160,88);
+    x.font='15px Arial'; x.fillStyle='#cfe9ff'; ['▸ SOLDADO · AVIÃO · HELICÓPTERO','▸ armas · coletes · melhorias'].forEach((l,k)=>x.fillText(l,160,122+k*24)); x.fillStyle='#ffc83a'; x.fillRect(80,166,160,5);
     const tx=new THREE.CanvasTexture(c); tx.encoding=THREE.sRGBEncoding;
-    const scr=new THREE.Mesh(new THREE.PlaneGeometry(3.2,2),new THREE.MeshBasicMaterial({map:tx})); scr.position.set(-.42,2.7,0); scr.rotation.y=-Math.PI/2; scr.rotation.x=0; g.add(scr);
+    const scrM=new THREE.MeshBasicMaterial({map:tx,side:THREE.DoubleSide});
+    const scr=new THREE.Mesh(new THREE.PlaneGeometry(3.2,2),scrM); scr.position.set(-.42,2.7,0); scr.rotation.y=-Math.PI/2; scr.rotation.x=0; g.add(scr);
+    // segunda tela na face oposta: a base/moldura tapavam a tela de um dos lados, então quem chegava pelo convés
+    // só via a caixa preta ("tela apagada"). Agora dá pra ler o painel dos dois lados.
+    const scr2=new THREE.Mesh(new THREE.PlaneGeometry(3.2,2),scrM); scr2.position.set(-.04,2.7,0); scr2.rotation.y=Math.PI/2; g.add(scr2);
     const fr=new THREE.Mesh(new THREE.BoxGeometry(.3,2.3,3.5),dk); fr.position.set(-.25,2.7,0); g.add(fr);
     const sp=textSprite('$ PAINEL','#ffc83a',6); sp.position.set(-.4,5.6,0); g.add(sp);
     B.g.add(g); g.updateMatrixWorld(true); LIVE.terms[t]={g,sp,w:g.localToWorld(new V3(-1.2,0,0))}; } }
