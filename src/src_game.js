@@ -602,7 +602,8 @@ function updateCamera(dt){
   const melCam=inFlight()&&(R.stage==='melee'||(LC&&LC.kind==='melee'));
   if(!melCam){ setNear(.5); const mc=$('mcross'); if(mc) mc.style.display='none'; }
   { const gx=document.getElementById('gunx'); if(gx) gx.style.display=LC&&LC.kind==='gun'?'block':'none'; }
-  if(LC&&LC.kind==='gun'){ focus=gunCamera(dt); }
+  if(LC&&LC.kind==='boarding'){ focus=boardCamera(dt); }
+  else if(LC&&LC.kind==='gun'){ focus=gunCamera(dt); }
   else if(LC&&(LC.kind==='melee'||LC.kind==='heli'||LC.kind==='jump')){ focus=LC.kind==='melee'?meleeCamera(dt):LC.kind==='heli'?heliCamera(dt):jumpCamera(dt,LC.body); }
   else if(!LC&&inFlight()&&pMode()!=='plane'){ focus=R.stage==='melee'?meleeCamera(dt):heliCamera(dt); } else {
   const pil=player.parts&&player.parts.cockpit&&player.parts.cockpit.pilot; if(pil) pil.forEach(m=>{ m.visible=!(fp===player&&camMode===1); });

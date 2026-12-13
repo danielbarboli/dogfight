@@ -90,6 +90,28 @@ function boardPlane(i){ const p=planes[i], t=p.team, B=BASES[t];
   p.landState=p.parkPos?'cold':'hold'; p.rpm=p.parkPos?0:1; p.throttle=0; p.brake=true; p.rotP=0; p.lat=0; p.latV=0; p.rotM=0; p.gT=0; p.launchDelay=0;
   p.root.updateMatrixWorld(true);
   if(i===0){ camFollow=null; syncAim(player); if(!LIVE.auto) alertMsg('NA CABINE — segure <b>E</b> para ligar o motor'); } }
+/* ---------- animaçãozinha de embarque: o piloto corre até a asa, sobe na cabine, só então assume os controles ---------- */
+const BOARD_DUR=1.15, _bd1=new V3(), _bd2=new V3(), _bd3=new V3();
+function startBoard(i){ const F=fighters[i], p=planes[i], B=BASES[p.team];
+  const parkPos=(p.parkPos?p.parkPos.clone():deckPoint(B,0,LINEUP_Z)); parkPos.y=B.tdP.y;
+  const step=_bd1.set(1.9,0,.5).applyQuaternion(B.qDeck).add(parkPos).clone();
+  const cock=_bd2.set(0,1.55,-.3).applyQuaternion(B.qDeck).add(parkPos).clone();
+  const dir=_bd3.subVectors(step,F.pos).setY(0); const fromYaw=dir.lengthSq()>.02?Math.atan2(dir.x,dir.z):F.yaw;
+  LIVE.board={i,t0:time,from:F.pos.clone(),fromYaw,step,cock,cur:F.pos.clone()};
+  F.yaw=fromYaw; F.jumping=null; LIVE.eHold=0; }
+function boardTick(dt){ const b=LIVE.board; if(!b) return; const i=b.i, F=fighters[i];
+  if(!F.alive){ LIVE.board=null; return; }
+  const u=Math.min(1,(time-b.t0)/BOARD_DUR);
+  let x,y,z;
+  if(u<.42){ const k=u/.42, s=k*k*(3-2*k); x=b.from.x+(b.step.x-b.from.x)*s; y=b.from.y+(b.step.y-b.from.y)*s; z=b.from.z+(b.step.z-b.from.z)*s; }
+  else { const k=(u-.42)/.58, s=k*k*(3-2*k); x=b.step.x+(b.cock.x-b.step.x)*s; z=b.step.z+(b.cock.z-b.step.z)*s; y=b.step.y+(b.cock.y-b.step.y)*s+Math.sin(Math.min(1,s*1.15)*Math.PI)*1.3; }
+  F.pos.set(x,y,z); b.cur.copy(F.pos); if(F.vel) F.vel.set(0,0,0);
+  if(u>=1){ LIVE.board=null; LIVE.boardCamPos=null; closePanel(); setMode(i,'aviao',{why:'embarcou',deck:true}); } }
+function boardCamera(dt){ const b=LIVE.board; if(!b) return player.pos; const p=planes[b.i], B=BASES[p.team];
+  const parkPos=p.parkPos||p.pos, want=_bd3.set(6.2,3.1,1.4).applyQuaternion(B.qDeck).add(parkPos);
+  if(!LIVE.boardCamPos||LIVE.boardCamPos.distanceTo(want)>25) LIVE.boardCamPos=want.clone(); LIVE.boardCamPos.lerp(want,1-Math.exp(-5*dt));
+  camera.position.copy(LIVE.boardCamPos); camera.lookAt(b.cur.x,b.cur.y+1,b.cur.z); camera.fov+=(46-camera.fov)*Math.min(1,5*dt);
+  return b.cur; }
 /* ---------- decolagem de verdade: motor frio → aquece → taxia → alinha → acelera → roda ---------- */
 const GSTATES={cold:1,warm:1,taxi:1,hold:1,roll:1}, _gq=new Q();
 function rwyFree(t,i){ const h=LIVE.rwy[t]; if(i!==0&&!LIVE.auto&&planes[0].team===t&&LIVE.mode[0]==='aviao'&&planes[0].landState==='warm'&&planes[0].rpm>.45&&(h==null||h===0)) return false; if(h==null||h===i) return true; const q=planes[h]; if(LIVE.mode[h]!=='aviao'||!q.alive||!GSTATES[q.landState]){ LIVE.rwy[t]=null; return true; }
@@ -309,7 +331,9 @@ function liveKeepGear(){ for(let i=0;i<planes.length;i++){ if(personAlive(i)) co
 function liveResetGear(){ for(let i=0;i<planes.length;i++){ fighters[i].weapon='pistola'; fighters[i].items={}; planes[i].items={}; planes[i].utils=[]; helis[i].items={}; planes[i].money=3000; } }
 /* ---------- comandos do jogador que valem em qualquer modo ---------- */
 function livePlayerHolds(dt){
-  LIVE.ePrompt=''; if(LIVE.auto||R.phase!=='play') return; const m=LIVE.mode[0];
+  LIVE.ePrompt=''; if(LIVE.auto||R.phase!=='play') return;
+  if(LIVE.board){ LIVE.ePrompt='EMBARCANDO...'; LIVE.eHold=0; return; }
+  const m=LIVE.mode[0];
   // J: saltar do avião ou do helicóptero
   if(keys.KeyJ&&((m==='aviao'&&player.alive&&!player.landState)||(m==='heli'&&helis[0].alive&&!helis[0].landed)||(m==='passageiro'&&!hostOnDeck(0)))){ LIVE.jHold+=dt; if(LIVE.jHold>=.6){ LIVE.jHold=0; setMode(0,'saltando',{why:'saltou'}); } } else LIVE.jHold=0;
   // E: embarcar, entrar e sair do helicóptero (plantar/desarmar têm a vez)
@@ -334,7 +358,7 @@ function livePlayerHolds(dt){
   if(act&&keys.KeyE){ LIVE.eHold+=dt; const need=act==='swap'?.6:act==='panel'?.12:act==='task'?PREP_T[LIVE.task][1]:act==='board'?.5:act==='engine'?.8:1; LIVE.eNeed=need; if(LIVE.eHold>=need){ LIVE.eHold=0;
       if(act==='swap'){ switchRole(LIVE.swapRole); alertMsg('AGORA VOCÊ É '+ROLE_INFO[LIVE.swapRole].nm); }
       else if(act==='task'){ (LIVE.prep[0]||(LIVE.prep[0]={}))[LIVE.task]=true; sfx.buy&&sfx.buy(); alertMsg(PREP_T[LIVE.task][0]+' ✓'+(prepDone(0)?' — TUDO PRONTO, PODE EMBARCAR':'')); }
-      else if(act==='panel') openPanel(); else if(act==='engine') LIVE.eStart=true; else if(act==='board'){ closePanel(); setMode(0,LIVE.veh[0]==='gun'?'passageiro':LIVE.veh[0]==='heli'?'heli':'aviao',{why:'embarcou',deck:true}); } else if(act==='heli') setMode(0,'heli',{pad:padNear(F,16),why:'pegou helicóptero'}); else setMode(0,'chao',{why:'saiu do helicóptero'}); } }
+      else if(act==='panel') openPanel(); else if(act==='engine') LIVE.eStart=true; else if(act==='board'){ if(LIVE.veh[0]==='gun'){ closePanel(); setMode(0,'passageiro',{why:'embarcou',deck:true}); } else if(LIVE.veh[0]==='heli'){ closePanel(); setMode(0,'heli',{why:'embarcou',deck:true}); } else startBoard(0); } else if(act==='heli') setMode(0,'heli',{pad:padNear(F,16),why:'pegou helicóptero'}); else setMode(0,'chao',{why:'saiu do helicóptero'}); } }
   else LIVE.eHold=0;
   if(m==='aviao'&&player.alive&&!player.landState&&player.fuel<=0) setMode(0,'saltando',{why:'sem combustível'});
 }
@@ -395,6 +419,7 @@ function liveUpdate(dt){
   for(let i=0;i<fighters.length;i++) if(fighters[i].jumping) jumpUpdate(i,dt);
   meleeUpdate(dt);
   liveGround(dt);
+  boardTick(dt);
   liveSync();
 }
 function liveGround(dt){
@@ -470,6 +495,7 @@ function liveSpec(){ const ok=i=>personAlive(i)&&planes[i].team===player.team; i
   for(let i=1;i<planes.length;i++) if(ok(i)){ LIVE.spec=i; return i; } for(let i=1;i<planes.length;i++) if(personAlive(i)){ LIVE.spec=i; return i; } LIVE.spec=-1; return -1; }
 function liveCycleSpec(){ const n=planes.length; for(let k=1;k<=n;k++){ const i=((LIVE.spec<0?0:LIVE.spec)+k)%n; if(i!==0&&personAlive(i)&&planes[i].team===player.team){ LIVE.spec=i; R.deathT=0; return; } } }
 function liveCamPick(){ let s=0;
+  if(LIVE.board) return {kind:'boarding'};
   if(!personAlive(0)){ if(R.deathT>0) return {kind:LIVE.deadKind==='orbit'?'orbit':LIVE.deadKind}; s=liveSpec(); if(s<0) return {kind:'orbit'}; }
   const m=LIVE.mode[s];
   if(m==='passageiro'){ if(s===0) return {kind:'gun'}; const V=hostBody(s); if(V instanceof Heli){ R.spec=V; return {kind:'heli'}; } return {kind:'plane',body:V}; }
@@ -738,7 +764,7 @@ function journeyHtml(){ const J=LIVE.jour||{}, T=player.team==='A', me=fighters[
   if(T) it.push(['Plantou a bomba',J.plantou]); else it.push(['Desarmou a bomba',J.desarmou]);
   return '<div style="margin-top:10px;font:600 12px system-ui;opacity:.92;line-height:1.6">'+it.map(x=>(x[1]?'✓ ':'· ')+x[0]).join(' &nbsp; ')+'<br>Abates: <b>'+((me.kills||0)+(player.kills||0))+'</b> &nbsp; Dinheiro: <b>$'+player.money+'</b></div>'; }
 /* ================= CACHORROS: no modo missão os soldados viram cães de desenho (corpo redondo, cabeção, orelha caída, rabo) ================= */
-let TOON_GRAD=null; function toonGrad(){ if(TOON_GRAD) return TOON_GRAD; const d=new Uint8Array([150,150,150,255,205,205,205,255,240,240,240,255,255,255,255,255]); TOON_GRAD=new THREE.DataTexture(d,4,1,THREE.RGBAFormat); TOON_GRAD.minFilter=TOON_GRAD.magFilter=THREE.NearestFilter; TOON_GRAD.needsUpdate=true; return TOON_GRAD; }
+let TOON_GRAD=null; function toonGrad(){ if(TOON_GRAD) return TOON_GRAD; const d=new Uint8Array([96,96,96,255,118,118,118,255,182,182,182,255,255,255,255,255]); TOON_GRAD=new THREE.DataTexture(d,4,1,THREE.RGBAFormat); TOON_GRAD.minFilter=TOON_GRAD.magFilter=THREE.NearestFilter; TOON_GRAD.needsUpdate=true; return TOON_GRAD; }
 const DOG_FUR=[[0xd9a15b,0xf3dcb2],[0x8a5a3b,0xd9b48a],[0xf1ede6,0xffffff],[0x3a3330,0xb9aea2],[0xe9d2a7,0xfff4dc],[0x9b9b9b,0xe2e2e2],[0xb5652f,0xf0c58e],[0x5c4033,0xa88b6e]];
 const OUT_M=new THREE.MeshBasicMaterial({color:0x1b1410,side:THREE.BackSide});
 function toonM(c){ return new THREE.MeshToonMaterial({color:c,gradientMap:toonGrad()}); }

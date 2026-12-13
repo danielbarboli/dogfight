@@ -10,7 +10,7 @@ chk('round começou no convés',T.R.phase==='play'&&T.LIVE.mode[0]==='navio');
 chk('você leva a bomba',T.BOMB.holder===0&&T.BOMB.state==='carried');
 chk('objetivo manda ir ao painel',/PAINEL/.test(document.getElementById('obj').innerHTML));
 const tw=T.LIVE.terms[P.team].w; F.pos.x=tw.x; F.pos.z=tw.z; step(2); hold('KeyE',12); chk('painel abriu',T.LIVE.panel); hold('KeyE',1); chk('painel fechou',!T.LIVE.panel);
-F.pos.x=P.parkPos.x+3; F.pos.z=P.parkPos.z+3; step(2); for(let k=0;k<3;k++) hold('KeyE',160); chk('preparou: abasteceu, municiou e checou',T.LIVE.prep[0]&&T.LIVE.prep[0].fuel&&T.LIVE.prep[0].ammo&&T.LIVE.prep[0].check); hold('KeyE',40); chk('embarcou no avião',T.LIVE.mode[0]==='aviao'&&P.landState==='cold');
+F.pos.x=P.parkPos.x+3; F.pos.z=P.parkPos.z+3; step(2); for(let k=0;k<3;k++) hold('KeyE',160); chk('preparou: abasteceu, municiou e checou',T.LIVE.prep[0]&&T.LIVE.prep[0].fuel&&T.LIVE.prep[0].ammo&&T.LIVE.prep[0].check); hold('KeyE',40); step(80); chk('embarcou no avião',T.LIVE.mode[0]==='aviao'&&P.landState==='cold');
 hold('KeyE',60); let t=untilT(()=>P.landState==='hold',40); chk('motor aqueceu e alinhou',P.landState==='hold','em '+t.toFixed(1)+' s');
 key('KeyR',true); untilT(()=>P.throttle>=1,5); key('KeyR',false); hold('Space',2); chk('freio solto',P.landState==='roll');
 t=untilT(()=>{ if(P.speed>58) key('KeyW',true); return P.landState===null; },30); key('KeyW',false); chk('decolou',P.landState===null&&P.alive,'em '+t.toFixed(1)+' s');
