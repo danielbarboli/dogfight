@@ -363,6 +363,29 @@ function destroyCity(p){
   civFlyAll(p);
   slowT=Math.max(slowT,1.1); shake+=1.2;
 }
+// ---- dano em casa individual: o avião (metralhadora, foguete, bomba) ou uma queda derruba casas isoladas,
+// sem precisar da bomba final que arrasa a cidade inteira. As casas já tinham hp (frágeis), só não havia nada
+// tirando esse hp fora da destruição total. Isso é colateral/espetáculo: NÃO vence o round nem zera a cidade.
+let _houseBoom=false; // trava: a explosão de uma casa caindo não derruba as vizinhas em cascata descontrolada
+function collapseHouse(h){
+  if(!h.alive) return; h.alive=false; h.g.visible=false;
+  const wp=new V3(CITY.x+h.x,CITY.y+((h.h||8)*.45),CITY.z+h.z);
+  _houseBoom=true; explode(wp,.9); _houseBoom=false;
+  chunks(wp,new THREE.Color(h.col),12,32,true,null);
+  for(let n=0;n<5;n++) pFire(wp.x,wp.y,wp.z,2.2,5);
+  city.burn.push(wp);
+}
+function damageHousesAt(wp,rad,dmg){
+  if(_houseBoom||typeof city==='undefined'||!city.alive||(typeof R!=='undefined'&&R.phase==='buy')) return;
+  if(wp.y>CITY.y+30) return;                                  // só explosões perto do chão derrubam casa
+  const lx=wp.x-CITY.x, lz=wp.z-CITY.z; if(Math.hypot(lx,lz)>300) return; // fora da cidade
+  for(const h of city.houses){ if(!h.alive) continue;
+    const reach=rad+(h.hx||6)*.5, d=Math.hypot(h.x-lx,h.z-lz); if(d>reach) continue;
+    h.hp-=dmg*(1-d/reach*.5);
+    if(h.hp<=0) collapseHouse(h);
+    else pSmoke(CITY.x+h.x,CITY.y+(h.h||8)*.6,CITY.z+h.z,false,1.5);
+  }
+}
 function cityUpdate(dt){
   civUpdate(dt);
   // explosões em cadeia

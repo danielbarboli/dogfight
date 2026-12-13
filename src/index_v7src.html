@@ -772,6 +772,8 @@ function explode(p,sc){
   for(let i=0;i<40;i++){ _v1.set(rand(-1,1),rand(-1,1),rand(-1,1)).normalize().multiplyScalar(rand(40,150)); fireS.add(p.x,p.y,p.z,_v1.x,_v1.y,_v1.z,rand(.5,1.2),1.2,.2,SP0,SP1,1,-30,.4); }
   flash.position.copy(p); flash.intensity=7*sc; flashT=.28;
   const d=camera.position.distanceTo(p); shake+=Math.min(.7,sc*220/(d+70)); sfx.boom(p,sc);
+  // toda explosão perto do chão da cidade (foguete, bomba, queda de avião) derruba as casas por perto
+  if(typeof damageHousesAt==='function') damageHousesAt(p,12+12*sc,4+5*sc);
 }
 
 /* ================= tiros ================= */
@@ -828,7 +830,7 @@ function updateBullets(dt){
     }
     if(!done){
       if(b.pos.y<0){ pSplash(b.pos.x,b.pos.z,.6); done=true; }
-      else if(b.pos.y<terrainH(b.pos.x,b.pos.z)){ for(let n=0;n<4;n++) pSpark(b.pos.x,b.pos.y,b.pos.z,25); done=true; }
+      else if(b.pos.y<terrainH(b.pos.x,b.pos.z)){ for(let n=0;n<4;n++) pSpark(b.pos.x,b.pos.y,b.pos.z,25); if(!b.rk&&typeof damageHousesAt==='function') damageHousesAt(b.pos,6,1.6); done=true; } // metralhar o chão também vai lascando as casas
       else if(b.life<=0) done=true;
     }
     if(done&&b.rk){
