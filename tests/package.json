@@ -1,0 +1,8 @@
+{
+  "name": "dogfight-tests",
+  "private": true,
+  "description": "Mocked three.js test harness for the game (run_real.js) and the scripted test scenarios.",
+  "devDependencies": {
+    "three": "0.128.0"
+  }
+}
