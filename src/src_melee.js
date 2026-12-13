@@ -983,7 +983,7 @@ function buildArenaProps(){
   });
   // anel de cobertura para quem ataca o alto
   SITES.forEach((st,si)=>{ const X=CITY.x+st.x, Z=CITY.z+st.z, seed=si*17+3;
-    for(let i=0;i<30;i++){ const a=(i/30)*6.283+seed, d=38+((i*37)%5)*10+((i*13)%7)*3;
+    for(let i=0;i<48;i++){ const a=(i/48)*6.283+seed, d=36+((i*37)%6)*9+((i*13)%7)*3;
       const x=X+Math.cos(a)*d, z=Z+Math.sin(a)*d;
       if(Math.hypot(x-CITY.x,z-CITY.z)>240) continue;
       if(COL.some(o=>o.y1>gy+2&&Math.abs(x-o.x)<o.hx+5&&Math.abs(z-o.z)<o.hz+5)) continue;
@@ -1001,7 +1001,7 @@ function buildArenaProps(){
   // cidade mais fechada: segundo anel de contêineres e muros altos em volta de cada ponto e uma rua cheia de cobertura entre os dois
   const freeBig=(x,z,m)=>Math.hypot(x-CITY.x,z-CITY.z)<232&&!COL.some(o=>o.y1>gy+1.5&&Math.abs(x-o.x)<o.hx+m&&Math.abs(z-o.z)<o.hz+m)&&!RAMPS.some(r2=>Math.abs(x-r2.x)<r2.hx+10&&Math.abs(z-r2.z)<r2.hz+10)&&!SITES.some(s2=>Math.hypot(x-CITY.x-s2.x,z-CITY.z-s2.z)<40);
   if(R.stage==='live') SITES.forEach((st,si)=>{ const X=CITY.x+st.x, Z=CITY.z+st.z;
-    for(let i=0;i<16;i++){ const a=(i/16)*6.283+si*.7, d=74+(i%3)*14, x=X+Math.cos(a)*d, z=Z+Math.sin(a)*d; if(!freeBig(x,z,9)) continue;
+    for(let i=0;i<26;i++){ const a=(i/26)*6.283+si*.7, d=72+(i%4)*13, x=X+Math.cos(a)*d, z=Z+Math.sin(a)*d; if(!freeBig(x,z,9)) continue;
       if(i%2===0) container(x,z,a+1.57); else wall(x,z,22,Math.abs(Math.cos(a))>.5?'z':'x',6.8,i%4===1?6:0); } });
   if(R.stage==='live'){ const A=SITES[0], B=SITES[1]; for(let k=1;k<9;k++){ const t=k/9, x=CITY.x+A.x+(B.x-A.x)*t, z=CITY.z+A.z+(B.z-A.z)*t, nx=-(B.z-A.z), nz=(B.x-A.x), L=Math.hypot(nx,nz), side=(k%2?1:-1)*rand(12,22);
       const px=x+nx/L*side, pz=z+nz/L*side; if(!freeBig(px,pz,7)) continue; if(k%3===0) container(px,pz,Math.atan2(B.x-A.x,B.z-A.z)); else if(k%3===1) wall(px,pz,14,Math.abs(nx)>Math.abs(nz)?'z':'x',5.6,0); else { crate(px,pz,3.6,rand(0,6),true); crate(px+4,pz+1,3.2,rand(0,6),false); } } }
@@ -1010,7 +1010,7 @@ function buildArenaProps(){
   if(freeSpot(CITY.x+44,CITY.z-32)) wall(CITY.x+44,CITY.z-32,34,'z',6.5,8);
   if(freeSpot(CITY.x-26,CITY.z-44)) wall(CITY.x-26,CITY.z-44,30,'x',6.5,7);
   [[-60,16,.3],[96,-78,1.9],[20,54,-.6]].forEach(q=>{ if(freeSpot(CITY.x+q[0],CITY.z+q[1])) container(CITY.x+q[0],CITY.z+q[1],q[2]); });
-  for(let i=0;i<7;i++){ const a=i/7*6.283+.4, d=120+Math.random()*60; const x=CITY.x+Math.cos(a)*d, z=CITY.z+Math.sin(a)*d; if(Math.abs(x-CITY.x)<14&&Math.abs(z-CITY.z)<14) continue;
+  for(let i=0;i<12;i++){ const a=i/12*6.283+.4, d=108+Math.random()*68; const x=CITY.x+Math.cos(a)*d, z=CITY.z+Math.sin(a)*d; if(Math.abs(x-CITY.x)<14&&Math.abs(z-CITY.z)<14) continue;
     if(RAMPS.some(r2=>Math.abs(x-r2.x)<r2.hx+7&&Math.abs(z-r2.z)<r2.hz+7)) continue; crate(x,z,3.4,rand(0,6),Math.random()<.5); if(Math.random()<.6){ drum(x+5,z+2); drum(x+6.6,z+4); } }
   // centenas de peças paradas viram poucas malhas (uma por material): muito menos chamadas de desenho
   arenaProps.updateMatrixWorld(true); mergeJointMeshes(arenaProps);

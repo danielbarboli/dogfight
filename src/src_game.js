@@ -98,7 +98,7 @@ function landTick(p,dt){
     p.rollV+=36*dt; p.pos.addScaledVector(B.dir,p.rollV*dt); p.speed=p.rollV;
     if(Math.random()<dt*30) smokeS.add(p.pos.x,B.deckY+.5,p.pos.z,rand(-3,3),rand(2,5),rand(-3,3),rand(.8,1.4),2,7,SL0,SL1,.5,1,.8);
     deckLocal(B,p.pos,_dl);
-    if(p.rollV>=62||_dl.along>200){ p.landState=null; p.speed=Math.max(58,p.rollV); p.throttle=Math.max(p.throttle,.8); _q1.setFromAxisAngle(AX,.14); p.q.copy(B.qDeck).multiply(_q1); p.repairCd=10; p.sm.p=p.sm.r=p.sm.y=0; p.in.roll=p.in.pitch=0; p.appr=null; if(p.isPlayer) alertMsg('DECOLOU!'); }
+    if(p.rollV>=62||_dl.along>200){ p.landState=null; p.liftT=time; p.speed=Math.max(58,p.rollV); p.throttle=Math.max(p.throttle,.8); _q1.setFromAxisAngle(AX,.14); p.q.copy(B.qDeck).multiply(_q1); p.repairCd=10; p.sm.p=p.sm.r=p.sm.y=0; p.in.roll=p.in.pitch=0; p.appr=null; if(p.isPlayer) alertMsg('DECOLOU!'); }
   }
   if(p.landState&&p.landState!=='glide') p.pos.y=B.tdP.y;
   _v1.set(0,0,-1).applyQuaternion(p.q); p.vel.copy(_v1).multiplyScalar(p.speed);
@@ -264,6 +264,10 @@ function steer(b,to,agg){
 function ai(b,dt){
   const I=b.in; I.yaw=0; I.fire=false; if(b.grace>0) b.grace-=dt;
   const fwd=_v2.set(0,0,-1).applyQuaternion(b.q), right=_v1.set(1,0,0).applyQuaternion(b.q), up=_t.set(0,1,0).applyQuaternion(b.q);
+  // recém-decolou do próprio porta-aviões: por ~3 s sobe reto, nivelando as asas, antes de ir atrás de alvo. Sem
+  // isso o bot já bancava na saída e batia na ilha/torre do convés — "o bot tá batendo o avião no navio". A própria
+  // subida (nariz pra cima) já tira ele de cima da água/navio; depois dos 3 s a IA normal (com desvio de terreno) volta.
+  if(b.liftT!==undefined&&time-b.liftT<3.2){ I.roll=clamp(-right.y*2.6,-1,1); I.pitch=clamp(.5-fwd.y*2.4,-1,1); I.yaw=0; b.throttle=1; b.turboOn=false; return; }
   const B=BASES[b.team], low=(hpFrac(b)<.42||b.fuel<18||(b.cls==='sniper'&&b.ammo.sn<=0))&&b.repairCd<=0;
   let landing=false; if(low){ deckLocal(B,b.pos,_dl); landing=_dl.along>-1500&&_dl.along<40&&Math.abs(_dl.lat)<240; }
   const gh=terrainH(b.pos.x,b.pos.z); let ahead=gh; for(let k=1;k<=4;k++) ahead=Math.max(ahead,terrainH(b.pos.x+fwd.x*110*k,b.pos.z+fwd.z*110*k));

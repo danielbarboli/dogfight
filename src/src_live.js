@@ -301,6 +301,10 @@ function liveSetupRound(){
   LIVE.board=null; LIVE.boardCamPos=null;
   initDecks(); buildCol(); buildNav(); meleePrep=0; LIVE.t=0; LIVE.spec=-1; LIVE.jHold=0; LIVE.eHold=0; LIVE.nextLaunch={A:0,D:0}; LIVE.rwy={A:null,D:null}; LIVE.eStart=false; LIVE.panel=false; LIVE.panelSeen=false; LIVE.jour={}; LIVE.appr=null; LIVE.prep=[]; LIVE.prepT=[]; LIVE.hLast={A:-99,D:-99}; LIVE.boom=[]; LIVE.site=null; LIVE.heliBot={A:-1,D:-1}; LIVE.heliPlan={A:Math.random()<.75,D:Math.random()<.45}; LIVE.jc=null; LIVE.log.length=0;
   BOMB.state='none'; BOMB.holder=-1; BOMB.prog=0; C4.on=false; C4.state=''; C4.keep=false; if(C4.mesh) C4.mesh.visible=false; if(LIVE.beam) LIVE.beam.visible=false;
+  // o controle de voo volta pro padrão (mouse/cursor estilo War Thunder) a cada round. A tecla T alterna pra
+  // "só teclado", mas isso é um interruptor global que ficava grudado: se fosse apertado uma vez, TODO voo
+  // seguinte virava WASD ("o WASD está controlando o avião"). Resetando aqui, o voo sempre começa pelo cursor.
+  mouse.aimMode=true; if(typeof player!=='undefined'&&player){ player.mouseAim=true; player.assist=false; }
   planes.forEach(p=>{ p.alive=false; p.unmanned=false; p.root.visible=false; p.hasBomb=false; p.landState=null; });
   fighters.forEach(f=>{ endJumpFx(f); f.alive=false; f.spawned=false; f.jumping=null; f.deck=null; f.g.visible=false; if(f.cshadow) f.cshadow.visible=false; });
   helis.forEach(h=>{ h.alive=false; h.root.visible=false; h.unmanned=false; });

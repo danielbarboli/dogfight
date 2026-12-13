@@ -2422,7 +2422,7 @@ function buildArenaProps(){
   });
   // anel de cobertura para quem ataca o alto
   SITES.forEach((st,si)=>{ const X=CITY.x+st.x, Z=CITY.z+st.z, seed=si*17+3;
-    for(let i=0;i<30;i++){ const a=(i/30)*6.283+seed, d=38+((i*37)%5)*10+((i*13)%7)*3;
+    for(let i=0;i<48;i++){ const a=(i/48)*6.283+seed, d=36+((i*37)%6)*9+((i*13)%7)*3;
       const x=X+Math.cos(a)*d, z=Z+Math.sin(a)*d;
       if(Math.hypot(x-CITY.x,z-CITY.z)>240) continue;
       if(COL.some(o=>o.y1>gy+2&&Math.abs(x-o.x)<o.hx+5&&Math.abs(z-o.z)<o.hz+5)) continue;
@@ -2440,7 +2440,7 @@ function buildArenaProps(){
   // cidade mais fechada: segundo anel de contêineres e muros altos em volta de cada ponto e uma rua cheia de cobertura entre os dois
   const freeBig=(x,z,m)=>Math.hypot(x-CITY.x,z-CITY.z)<232&&!COL.some(o=>o.y1>gy+1.5&&Math.abs(x-o.x)<o.hx+m&&Math.abs(z-o.z)<o.hz+m)&&!RAMPS.some(r2=>Math.abs(x-r2.x)<r2.hx+10&&Math.abs(z-r2.z)<r2.hz+10)&&!SITES.some(s2=>Math.hypot(x-CITY.x-s2.x,z-CITY.z-s2.z)<40);
   if(R.stage==='live') SITES.forEach((st,si)=>{ const X=CITY.x+st.x, Z=CITY.z+st.z;
-    for(let i=0;i<16;i++){ const a=(i/16)*6.283+si*.7, d=74+(i%3)*14, x=X+Math.cos(a)*d, z=Z+Math.sin(a)*d; if(!freeBig(x,z,9)) continue;
+    for(let i=0;i<26;i++){ const a=(i/26)*6.283+si*.7, d=72+(i%4)*13, x=X+Math.cos(a)*d, z=Z+Math.sin(a)*d; if(!freeBig(x,z,9)) continue;
       if(i%2===0) container(x,z,a+1.57); else wall(x,z,22,Math.abs(Math.cos(a))>.5?'z':'x',6.8,i%4===1?6:0); } });
   if(R.stage==='live'){ const A=SITES[0], B=SITES[1]; for(let k=1;k<9;k++){ const t=k/9, x=CITY.x+A.x+(B.x-A.x)*t, z=CITY.z+A.z+(B.z-A.z)*t, nx=-(B.z-A.z), nz=(B.x-A.x), L=Math.hypot(nx,nz), side=(k%2?1:-1)*rand(12,22);
       const px=x+nx/L*side, pz=z+nz/L*side; if(!freeBig(px,pz,7)) continue; if(k%3===0) container(px,pz,Math.atan2(B.x-A.x,B.z-A.z)); else if(k%3===1) wall(px,pz,14,Math.abs(nx)>Math.abs(nz)?'z':'x',5.6,0); else { crate(px,pz,3.6,rand(0,6),true); crate(px+4,pz+1,3.2,rand(0,6),false); } } }
@@ -2449,7 +2449,7 @@ function buildArenaProps(){
   if(freeSpot(CITY.x+44,CITY.z-32)) wall(CITY.x+44,CITY.z-32,34,'z',6.5,8);
   if(freeSpot(CITY.x-26,CITY.z-44)) wall(CITY.x-26,CITY.z-44,30,'x',6.5,7);
   [[-60,16,.3],[96,-78,1.9],[20,54,-.6]].forEach(q=>{ if(freeSpot(CITY.x+q[0],CITY.z+q[1])) container(CITY.x+q[0],CITY.z+q[1],q[2]); });
-  for(let i=0;i<7;i++){ const a=i/7*6.283+.4, d=120+Math.random()*60; const x=CITY.x+Math.cos(a)*d, z=CITY.z+Math.sin(a)*d; if(Math.abs(x-CITY.x)<14&&Math.abs(z-CITY.z)<14) continue;
+  for(let i=0;i<12;i++){ const a=i/12*6.283+.4, d=108+Math.random()*68; const x=CITY.x+Math.cos(a)*d, z=CITY.z+Math.sin(a)*d; if(Math.abs(x-CITY.x)<14&&Math.abs(z-CITY.z)<14) continue;
     if(RAMPS.some(r2=>Math.abs(x-r2.x)<r2.hx+7&&Math.abs(z-r2.z)<r2.hz+7)) continue; crate(x,z,3.4,rand(0,6),Math.random()<.5); if(Math.random()<.6){ drum(x+5,z+2); drum(x+6.6,z+4); } }
   // centenas de peças paradas viram poucas malhas (uma por material): muito menos chamadas de desenho
   arenaProps.updateMatrixWorld(true); mergeJointMeshes(arenaProps);
@@ -3129,6 +3129,10 @@ function liveSetupRound(){
   LIVE.board=null; LIVE.boardCamPos=null;
   initDecks(); buildCol(); buildNav(); meleePrep=0; LIVE.t=0; LIVE.spec=-1; LIVE.jHold=0; LIVE.eHold=0; LIVE.nextLaunch={A:0,D:0}; LIVE.rwy={A:null,D:null}; LIVE.eStart=false; LIVE.panel=false; LIVE.panelSeen=false; LIVE.jour={}; LIVE.appr=null; LIVE.prep=[]; LIVE.prepT=[]; LIVE.hLast={A:-99,D:-99}; LIVE.boom=[]; LIVE.site=null; LIVE.heliBot={A:-1,D:-1}; LIVE.heliPlan={A:Math.random()<.75,D:Math.random()<.45}; LIVE.jc=null; LIVE.log.length=0;
   BOMB.state='none'; BOMB.holder=-1; BOMB.prog=0; C4.on=false; C4.state=''; C4.keep=false; if(C4.mesh) C4.mesh.visible=false; if(LIVE.beam) LIVE.beam.visible=false;
+  // o controle de voo volta pro padrão (mouse/cursor estilo War Thunder) a cada round. A tecla T alterna pra
+  // "só teclado", mas isso é um interruptor global que ficava grudado: se fosse apertado uma vez, TODO voo
+  // seguinte virava WASD ("o WASD está controlando o avião"). Resetando aqui, o voo sempre começa pelo cursor.
+  mouse.aimMode=true; if(typeof player!=='undefined'&&player){ player.mouseAim=true; player.assist=false; }
   planes.forEach(p=>{ p.alive=false; p.unmanned=false; p.root.visible=false; p.hasBomb=false; p.landState=null; });
   fighters.forEach(f=>{ endJumpFx(f); f.alive=false; f.spawned=false; f.jumping=null; f.deck=null; f.g.visible=false; if(f.cshadow) f.cshadow.visible=false; });
   helis.forEach(h=>{ h.alive=false; h.root.visible=false; h.unmanned=false; });
@@ -3819,7 +3823,7 @@ function landTick(p,dt){
     p.rollV+=36*dt; p.pos.addScaledVector(B.dir,p.rollV*dt); p.speed=p.rollV;
     if(Math.random()<dt*30) smokeS.add(p.pos.x,B.deckY+.5,p.pos.z,rand(-3,3),rand(2,5),rand(-3,3),rand(.8,1.4),2,7,SL0,SL1,.5,1,.8);
     deckLocal(B,p.pos,_dl);
-    if(p.rollV>=62||_dl.along>200){ p.landState=null; p.speed=Math.max(58,p.rollV); p.throttle=Math.max(p.throttle,.8); _q1.setFromAxisAngle(AX,.14); p.q.copy(B.qDeck).multiply(_q1); p.repairCd=10; p.sm.p=p.sm.r=p.sm.y=0; p.in.roll=p.in.pitch=0; p.appr=null; if(p.isPlayer) alertMsg('DECOLOU!'); }
+    if(p.rollV>=62||_dl.along>200){ p.landState=null; p.liftT=time; p.speed=Math.max(58,p.rollV); p.throttle=Math.max(p.throttle,.8); _q1.setFromAxisAngle(AX,.14); p.q.copy(B.qDeck).multiply(_q1); p.repairCd=10; p.sm.p=p.sm.r=p.sm.y=0; p.in.roll=p.in.pitch=0; p.appr=null; if(p.isPlayer) alertMsg('DECOLOU!'); }
   }
   if(p.landState&&p.landState!=='glide') p.pos.y=B.tdP.y;
   _v1.set(0,0,-1).applyQuaternion(p.q); p.vel.copy(_v1).multiplyScalar(p.speed);
@@ -3985,6 +3989,10 @@ function steer(b,to,agg){
 function ai(b,dt){
   const I=b.in; I.yaw=0; I.fire=false; if(b.grace>0) b.grace-=dt;
   const fwd=_v2.set(0,0,-1).applyQuaternion(b.q), right=_v1.set(1,0,0).applyQuaternion(b.q), up=_t.set(0,1,0).applyQuaternion(b.q);
+  // recém-decolou do próprio porta-aviões: por ~3 s sobe reto, nivelando as asas, antes de ir atrás de alvo. Sem
+  // isso o bot já bancava na saída e batia na ilha/torre do convés — "o bot tá batendo o avião no navio". A própria
+  // subida (nariz pra cima) já tira ele de cima da água/navio; depois dos 3 s a IA normal (com desvio de terreno) volta.
+  if(b.liftT!==undefined&&time-b.liftT<3.2){ I.roll=clamp(-right.y*2.6,-1,1); I.pitch=clamp(.5-fwd.y*2.4,-1,1); I.yaw=0; b.throttle=1; b.turboOn=false; return; }
   const B=BASES[b.team], low=(hpFrac(b)<.42||b.fuel<18||(b.cls==='sniper'&&b.ammo.sn<=0))&&b.repairCd<=0;
   let landing=false; if(low){ deckLocal(B,b.pos,_dl); landing=_dl.along>-1500&&_dl.along<40&&Math.abs(_dl.lat)<240; }
   const gh=terrainH(b.pos.x,b.pos.z); let ahead=gh; for(let k=1;k<=4;k++) ahead=Math.max(ahead,terrainH(b.pos.x+fwd.x*110*k,b.pos.z+fwd.z*110*k));
