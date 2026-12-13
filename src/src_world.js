@@ -275,12 +275,24 @@ function cowTex(){
     if(Math.hypot(px-70,pz+80)<38||Math.hypot(px+90,pz+120)<22||Math.hypot(px-PASTURE.x,pz-PASTURE.z)<PASTURE.r+16) continue;
     if(Math.hypot(px+115,pz-60)<78||Math.hypot(px-125,pz+20)<70) continue; // nunca nascer perto das plataformas dos pontos de bomba (A/B): evita casas/telhados grudando no jogador
     if(r()<.3) continue;
-    const w=10+r()*8, dd=10+r()*8, two=r()<.25, h=(two?11:6)+r()*4, ci=Math.floor(r()*wm.length);
+    const w=10+r()*8, dd=10+r()*8, ci=Math.floor(r()*wm.length), wmat=wm[ci], rmat=roofMs[Math.floor(r()*roofMs.length)];
     const hg=new THREE.Group(); hg.position.set(px,0,pz); hg.rotation.y=Math.round(r()*3)*Math.PI/2+(r()-.5)*.15;
-    const wall=new THREE.Mesh(box,wm[ci]); wall.scale.set(w,h,dd); wall.castShadow=true; wall.receiveShadow=true; hg.add(wall);
-    const rf=new THREE.Mesh(roof,roofMs[Math.floor(r()*roofMs.length)]); rf.scale.set(w*1.08,4+r()*2.5,dd*1.08); rf.position.y=h; rf.castShadow=true; hg.add(rf);
-    if(r()<.35){ const chm=new THREE.Mesh(box,roofMs[2*RVAR]); chm.scale.set(1.5,4,1.5); chm.position.set(w*.25,h+1.5,dd*.2); hg.add(chm); }
-    g.add(hg); { const odd=Math.round(hg.rotation.y/(Math.PI/2))%2!==0; city.houses.push({g:hg,x:px,z:pz,alive:true,col:wallC[Math.floor(ci/WVAR)],hx:(odd?dd:w)/2+.4,hz:(odd?w:dd)/2+.4,h:h+3,hp:5,hpMax:5}); }
+    // vários FORMATOS de casa (antes era sempre caixa + telhado de pirâmide, por isso "tudo igual"):
+    // clássica (duas águas), prédio de laje (teto plano, mais alto), em L, e com alpendre.
+    const addWall=(sx,sy,sz,ox,oz)=>{ const m=new THREE.Mesh(box,wmat); m.scale.set(sx,sy,sz); m.position.set(ox||0,0,oz||0); m.castShadow=m.receiveShadow=true; hg.add(m); return m; };
+    const addPyr=(sx,sy,sz,oy,ox,oz)=>{ const m=new THREE.Mesh(roof,rmat); m.scale.set(sx,sy,sz); m.position.set(ox||0,oy,oz||0); m.castShadow=true; hg.add(m); };
+    const slab=(sx,sz,oy,ox,oz)=>{ const m=new THREE.Mesh(box,rmat); m.scale.set(sx,1.1,sz); m.position.set(ox||0,oy,oz||0); m.castShadow=true; hg.add(m); };
+    const arch=r(); let h, bw=w;
+    if(arch<.40){ h=(r()<.25?11:6)+r()*4; addWall(w,h,dd); addPyr(w*1.08,4+r()*2.5,dd*1.08,h);
+      if(r()<.35){ const chm=new THREE.Mesh(box,roofMs[2*RVAR]); chm.scale.set(1.5,4,1.5); chm.position.set(w*.25,h+1.5,dd*.2); hg.add(chm); } }
+    else if(arch<.64){ h=13+r()*11; addWall(w,h,dd); slab(w*1.05,dd*1.05,h); // prédio de laje
+      if(r()<.6){ addWall(w*.5,2.4,dd*.5,-w*.1,-dd*.1).position.y=h+1.1; } } // caixa d'água no topo
+    else if(arch<.84){ h=(r()<.3?10:6)+r()*3; addWall(w,h,dd); addPyr(w*1.08,3.5+r()*2,dd*1.08,h); // casa em L
+      const w2=w*.62, d2=dd*.6, off=w*.5+w2*.5-1; addWall(w2,h*.92,d2,off,dd*.18); addPyr(w2*1.12,3+r()*1.5,d2*1.12,h*.92,off,dd*.18); bw=w+w2; }
+    else { h=(r()<.25?11:6)+r()*3.5; addWall(w,h,dd); addPyr(w*1.08,4+r()*2,dd*1.08,h); // casa com alpendre
+      const pc=new THREE.Mesh(box,rmat); pc.scale.set(w*1.12,.7,dd*.5); pc.position.set(0,h*.6,dd*.6); pc.castShadow=true; hg.add(pc);
+      [[-w*.42,dd*.58],[w*.42,dd*.58]].forEach(pp=>{ const cl=new THREE.Mesh(box,wmat); cl.scale.set(.8,h*.6,.8); cl.position.set(pp[0],0,pp[1]); cl.castShadow=true; hg.add(cl); }); }
+    g.add(hg); { const odd=Math.round(hg.rotation.y/(Math.PI/2))%2!==0; city.houses.push({g:hg,x:px,z:pz,alive:true,col:wallC[Math.floor(ci/WVAR)],hx:(odd?dd:bw)/2+.5,hz:(odd?bw:dd)/2+.5,h:h+3,hp:5,hpMax:5}); }
   }
   // palmeiras, postes e carros
   const trunkM=new THREE.MeshStandardMaterial({color:0x8a6a45,roughness:.9}), leafM=new THREE.MeshStandardMaterial({color:0x3e8f3a,roughness:.8,side:THREE.DoubleSide,flatShading:true}), cocoM=new THREE.MeshStandardMaterial({color:0x5a3d1e});
