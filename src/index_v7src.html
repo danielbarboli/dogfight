@@ -302,16 +302,20 @@ function noise(vol,dur,freq,q,type,sweep){
   if(!AC||muted||!noiseBuf||vol<0.004) return;
   try{
     const now=AC.currentTime, s=AC.createBufferSource(); s.buffer=noiseBuf; s.playbackRate.value=rand(.8,1.2);
-    const f=AC.createBiquadFilter(); f.type=type||'bandpass'; f.Q.value=q||1; f.frequency.setValueAtTime(freq,now); if(sweep) f.frequency.exponentialRampToValueAtTime(sweep,now+dur);
-    const g=AC.createGain(); g.gain.setValueAtTime(vol,now); g.gain.exponentialRampToValueAtTime(0.001,now+dur);
+    const f=AC.createBiquadFilter(); f.type=type||'bandpass'; f.Q.value=Math.min(q||1,1.5); f.frequency.setValueAtTime(freq,now); if(sweep) f.frequency.exponentialRampToValueAtTime(sweep,now+dur);
+    // sobe rapidinho em vez de pular direto pro volume: sem isso, todo som dá um "clique/estalo" seco no
+    // instante em que começa — numa arma automática disparando 10+ vezes por segundo isso vira um
+    // chiado/estática incômodo. Com essa subida de ~6ms o ataque continua parecendo instantâneo pro ouvido,
+    // mas sem o estalo.
+    const g=AC.createGain(); g.gain.setValueAtTime(.0001,now); g.gain.exponentialRampToValueAtTime(vol,now+.006); g.gain.exponentialRampToValueAtTime(0.001,now+dur);
     s.connect(f); f.connect(g); g.connect(master); s.start(now); s.stop(now+dur+.05);
   }catch(e){}
 }
 const att=(p)=>1/(1+camera.position.distanceTo(p)/160);
 const sfx={
-  gun(p,big){ noise((big?.5:.2)*att(p),big?.18:.07,big?500:1500,1.2,'bandpass',big?200:600); },
+  gun(p,big){ noise((big?.45:.16)*att(p),big?.16:.06,big?440:950,1.1,'bandpass',big?180:420); },
   boom(p,sc){ const a=att(p); noise(.9*a*Math.min(1.6,sc),1.4,900,.8,'lowpass',60); },
-  hit(p){ noise(.18*att(p),.05,3200,2,'bandpass'); },
+  hit(p){ noise(.14*att(p),.06,2000,1.3,'bandpass',1200); },
   crunch(p){ noise(.5*att(p),.45,1400,.9,'lowpass',120); }
 };
 

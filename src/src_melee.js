@@ -477,12 +477,15 @@ function armIK(arm,T,side,k){ // T no espaço do tronco
   _iq2.copy(arm.sh.quaternion).invert(); _iT.applyQuaternion(_iq2); _iq.setFromUnitVectors(I_DOWN,_iT); arm.el.quaternion.slerp(_iq,k); arm.wr.rotation.set(0,0,0);
 }
 let CSM=null; function cshadowM(){ if(!CSM){ const c=document.createElement('canvas'); c.width=c.height=64; const g=c.getContext('2d'); const gr=g.createRadialGradient(32,32,2,32,32,31); gr.addColorStop(0,'rgba(0,0,0,.55)'); gr.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=gr; g.fillRect(0,0,64,64); CSM=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3}); } return CSM; }
-function shotSfx(f,W){ if(!AC||muted) return; const a=f.isPlayer?1:Math.min(1,att(f.pos)*2.2); if(a<.03) return; const sn=W===MWEAP.sniper, pi=W===MWEAP.pistola, sm2=W===MWEAP.smg, pk=f.isPlayer?1.35:1;
-  noise((sn?1.05:pi?.62:.72)*a*pk,sn?.09:.05,sn?2600:pi?3400:3000,.7,'highpass');                 // estalo
-  noise((sn?1.15:.88)*a*pk,sn?.32:sm2?.12:.18,sn?700:sm2?1500:1000,.8,'bandpass',sn?140:260);     // corpo do tiro
-  tone(sn?120:pi?190:150,sn?38:55,sn?.32:.16,'triangle',(sn?.58:.4)*a*pk);                        // soco grave
-  noise((sn?.45:.19)*a,sn?1.1:.5,900,.5,'lowpass',180);                                           // eco na rua
-  if(f.isPlayer){ tone(2400,1200,.03,'square',.016,.06); if(!sn) tone(620,380,.045,'square',.02,.045); } }
+function shotSfx(f,W){ if(!AC||muted) return; const a=f.isPlayer?1:Math.min(1,att(f.pos)*2.2); if(a<.03) return; const sn=W===MWEAP.sniper, pi=W===MWEAP.pistola, sm2=W===MWEAP.smg, pk=f.isPlayer?1.15:1;
+  // tiro automático dispara 10-13x por segundo: baixei um pouco o volume geral e troquei as duas camadas
+  // extras do próprio jogador de onda quadrada ('square', mais estridente/digital) por triangular (mais macia),
+  // porque empilhadas rapidinho elas somavam um chiado agudo e cansativo no ouvido
+  noise((sn?.9:pi?.48:.54)*a*pk,sn?.08:.045,sn?2200:pi?2800:2500,.7,'highpass');                 // estalo
+  noise((sn?1:.7)*a*pk,sn?.3:sm2?.1:.15,sn?650:sm2?1300:950,.8,'bandpass',sn?130:240);     // corpo do tiro
+  tone(sn?112:pi?180:140,sn?36:50,sn?.3:.14,'triangle',(sn?.5:.32)*a*pk);                        // soco grave
+  noise((sn?.4:.16)*a,sn?1:.42,850,.5,'lowpass',170);                                           // eco na rua
+  if(f.isPlayer){ tone(1400,800,.035,'triangle',.013,.05); if(!sn) tone(520,320,.05,'triangle',.014,.04); } }
 /* ---------- raio do tiro, rastro, impacto ---------- */
 const TRC=[]; let trcI=0; const trcM=new THREE.MeshBasicMaterial({color:0xffe2a0,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false});
 const DEC=[]; let decI=0; let decM=null;
