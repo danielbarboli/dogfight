@@ -368,6 +368,10 @@ addEventListener('keyup',e=>{ keys[e.code]=false; });
 addEventListener('blur',()=>{ for(const k in keys) keys[k]=false; mouse.down=false; mouse.right=false; });
 addEventListener('mousemove',e=>{
   mouse.px=e.clientX; mouse.py=e.clientY;
+  // com o painel de compra ($ PAINEL) aberto o mouse sai do "pointer lock" (pra poder clicar nos botões), mas o
+  // mousemove continua disparando — sem esse corte, mexer o mouse pra clicar numa opção do painel também girava
+  // a câmera/mira por baixo dele, que é o "o menu mexe a câmera e também mexe o mouse" que incomodava
+  if(R.stage==='live'&&LIVE.panel) return;
   if(inFlight()&&(R.stage==='melee'||(R.stage==='live'&&(pMode()==='melee'||pMode()==='jump')))){ meleeMouse(e.movementX||0,e.movementY||0); return; }
   if(inFlight()&&R.stage==='live'&&pMode()==='gun'){ if(mouse.locked) gunMouse(e.movementX||0,e.movementY||0); return; }
   if(R.stage==='live'&&pMode()!=='plane'&&pMode()!=='heli') return;

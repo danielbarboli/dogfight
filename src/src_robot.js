@@ -4,7 +4,12 @@ const ROBOT={ready:false,scene:null,clips:{},h:1};
 function loadRobot(){ try{ if(!THREE.GLTFLoader||!THREE.SkeletonUtils) return; const bin=window.atob(ROBOT_B64), u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i);
     new THREE.GLTFLoader().parse(u.buffer,'',g=>{ ROBOT.scene=g.scene; g.animations.forEach(a=>{ ROBOT.clips[a.name]=a; }); g.scene.updateMatrixWorld(true); const b=new THREE.Box3().setFromObject(g.scene); ROBOT.h=Math.max(.01,b.max.y-b.min.y); ROBOT.ready=true; },()=>{}); }catch(e){} }
 const ROBO_COL={A:[0xe2463a,0xffd7c4],D:[0x2f7de1,0xd6e6ff],G:[0x24448f,0xd8e0f2]}, CIV_COLS=[0x3fb56b,0xf0b429,0x9a6cf0,0x22b8c7,0xf27aa8,0x8cc63f];
-const RBP={armL:['Shoulder.L','Arm.L','Hand.L'],armR:['Shoulder.R','Arm.R','Hand.R'],legL:['Leg.L','LowerLeg.L','Foot.L'],legR:['Leg.R','LowerLeg.R','Foot.R'],head:['Head']};
+// 'Arm.R'/'Hand.R' (e os pares .L) existem no modelo mas são ossos "mortos": não fazem parte do skin e não têm
+// nenhum canal de animação em nenhum clipe (Idle/Walking/Running/etc) — ficam sempre parados na pose de descanso.
+// A arma estava presa no "Hand.R", por isso ela ficava flutuando parada no ar enquanto o braço de verdade
+// (deformado pelos ossos do skin: Shoulder.R → UpperArm.R → LowerArm.R → Palm2.R → dedos) se mexia nas animações.
+// Trocamos pro "Palm2.R"/"Palm2.L" (a palma, de onde saem os dedos), que É parte do skin e acompanha o braço real.
+const RBP={armL:['Shoulder.L','UpperArm.L','Palm2.L'],armR:['Shoulder.R','UpperArm.R','Palm2.R'],legL:['Leg.L','LowerLeg.L','Foot.L'],legR:['Leg.R','LowerLeg.R','Foot.R'],head:['Head']};
 function robotify(F){ if(!ROBOT.ready||!F.j) return false; const g=F.g, j=F.j;
   // tira as malhas do boneco antigo (as juntas continuam) e encolhe o esqueleto para o tamanho do robô
   const strip=o=>{ for(let k=o.children.length-1;k>=0;k--){ const c=o.children[k]; if(c.isMesh) o.remove(c); } };
