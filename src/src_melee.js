@@ -249,7 +249,10 @@ class Fighter{
     this.j={hips,abd,spine,neck,aL,aR,lL,lR};
     if(R.stage==='live'){ if(!(typeof robotify==='function'&&robotify(this))&&typeof dogify==='function') dogify(this); }
     // arma no corpo (terceira pessoa)
-    this.gunG=null; if(soldier){ const gg=new THREE.Group(); if(this.robo){ gg.position.set(-.22,.02,.36); gg.scale.setScalar(1.45); } else gg.position.set(-.07,.17,.16); spine.add(gg); this.gunG=gg; this.setWeapon(this.weapon); }
+    this.gunG=null; if(soldier){ const gg=new THREE.Group(); const handR=this.robo&&this.rparts&&this.rparts.armR&&this.rparts.armR[2];
+      if(handR){ gg.position.set(.02,-.04,.06); gg.rotation.set(0,Math.PI/2,-Math.PI/2); gg.scale.setScalar(1.05); handR.add(gg); }
+      else { if(this.robo){ gg.position.set(-.22,.02,.36); gg.scale.setScalar(1.45); } else gg.position.set(-.07,.17,.16); spine.add(gg); }
+      this.gunG=gg; this.setWeapon(this.weapon); }
     const S=(obj,x,y,z,r)=>({obj,c:new V3(x,y,z),r});
     this.parts={
       head:{name:'head',obj:neck,sph:[S(neck,0,.17,0,.125)]}, torso:{name:'torso',obj:abd,sph:[S(spine,0,.14,0,.18),S(abd,0,.12,0,.16),S(hips,0,0,0,.15)]},
@@ -447,7 +450,7 @@ class Fighter{
       const rl=this.reloadT>0?Math.sin(Math.min(1,(MWEAP[this.weapon].reload-this.reloadT)/MWEAP[this.weapon].reload)*Math.PI):0, low=this.sprinting?1:0, kk=this.kick;
       const pist=this.weapon==='pistola';
       // arma no ombro; as mãos agarram o punho e o guarda-mão por cinemática inversa
-      if(this.gunG){ const G=this.gunG; G.scale.setScalar(.85);
+      if(this.gunG&&!this.robo){ const G=this.gunG; G.scale.setScalar(.85);
         const gb=Math.cos(ph*2)*.022*run, gs=Math.sin(ph)*.022*run+clamp(A.yr*.006,-.03,.03);
         if(pist) G.position.set(-.03+gs,.2-low*.1-rl*.05+gb,.44-low*.12-kk*.03); else G.position.set(-.065+gs,.2-low*.07-rl*.05+gb,.3-kk*.03);
         G.rotation.set(-aimP*.4+low*.55+rl*.45-kk*.06,low*.25,rl*.5);
