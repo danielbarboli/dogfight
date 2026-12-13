@@ -893,7 +893,18 @@ function buildArenaProps(){
         dirtM=new THREE.MeshStandardMaterial({map:rep(dirtT,3,3),bumpMap:rep(dirtT,3,3),bumpScale:.9,roughness:1}),
         rockM=new THREE.MeshStandardMaterial({map:rep(rockT,2,2),bumpMap:rep(rockT,2,2),bumpScale:1.1,roughness:.95}),
         concM=new THREE.MeshStandardMaterial({map:rep(concT,2,2),bumpMap:rep(concT,2,2),bumpScale:.6,roughness:.9}),
-        contM=[0xc2603a,0x3a6d8c,0x6f7a52,0xb8a13a].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.65,metalness:.35}));
+        // os contêineres eram cor chapada (um THREE.MeshStandardMaterial só com "color", sem "map") — por isso pareciam
+        // caixas lisas de plástico. Agora cada cor tem sua própria textura (ondulação corrugada + ferrugem/sujeira
+        // escorrida + uma tarja de identificação tipo stencil), igual foi feito com o concreto/madeira/terra acima.
+        contT=hx=>texCanvas(256,128,(g,r)=>{ const col=new THREE.Color(hx), base='#'+col.getHexString();
+          g.fillStyle=base; g.fillRect(0,0,256,128);
+          for(let x=0;x<256;x+=8){ g.fillStyle='rgba(0,0,0,.2)'; g.fillRect(x,0,3,128); g.fillStyle='rgba(255,255,255,.1)'; g.fillRect(x+4,0,2,128); }
+          for(let i=0;i<46;i++){ const x=r()*256,len=16+r()*74; g.fillStyle='rgba(55,32,14,'+(.08+r()*.2).toFixed(2)+')'; g.fillRect(x,0,1.2+r()*2,len); }
+          for(let i=0;i<16;i++){ const x=r()*256,y=r()*128,rd=4+r()*15; const gr=g.createRadialGradient(x,y,1,x,y,rd); gr.addColorStop(0,'rgba(90,50,20,.4)'); gr.addColorStop(1,'rgba(90,50,20,0)'); g.fillStyle=gr; g.fillRect(x-rd,y-rd,rd*2,rd*2); }
+          g.fillStyle='rgba(0,0,0,.3)'; g.fillRect(8,96,180,22);
+          g.fillStyle='rgba(255,255,255,.7)'; g.font='bold 15px sans-serif'; g.textAlign='left'; g.fillText('CTNR '+(100000+Math.floor(r()*899999)),14,113); }),
+        contM=[0xc2603a,0x3a6d8c,0x6f7a52,0xb8a13a].map(c=>{ const q=contT(c); q.repeat.set(3,1); q.needsUpdate=true;
+          return new THREE.MeshStandardMaterial({map:q,bumpMap:q,bumpScale:.3,roughness:.7,metalness:.35}); });
   const add=(geo,mat,x,y,z,ry)=>{ const o=new THREE.Mesh(geo,mat); o.position.set(x,gy+y,z); o.rotation.y=ry||0; o.castShadow=true; o.receiveShadow=true; arenaProps.add(o); return o; };
   const solid=(x,z,hx,hz,h,mat,inset)=>{ add(new THREE.BoxGeometry(hx*2,h,hz*2),mat,x,h/2,z); COL.push({x,z,hx,hz,y0:gy,y1:gy+h}); PLAT.push({x,z,hx:hx-(inset||0),hz:hz-(inset||0),y1:gy+h}); };
   const deck=(x,z,hx,hz,h,mat)=>{ add(new THREE.BoxGeometry(hx*2,1.1,hz*2),mat,x,h,z); COL.push({x,z,hx,hz,y0:gy,y1:gy+h+.55}); PLAT.push({x,z,hx,hz,y1:gy+h+.55}); };
