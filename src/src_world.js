@@ -380,6 +380,7 @@ function damageHousesAt(wp,rad,dmg){
   if(wp.y>CITY.y+30) return;                                  // só explosões perto do chão derrubam casa
   const lx=wp.x-CITY.x, lz=wp.z-CITY.z; if(Math.hypot(lx,lz)>300) return; // fora da cidade
   for(const h of city.houses){ if(!h.alive) continue;
+    if(h.hp===undefined){ h.hp=h.hpMax=10; } // torre d'água / celeiro não tinham hp: dá um padrão pra serem destrutíveis também
     const reach=rad+(h.hx||6)*.5, d=Math.hypot(h.x-lx,h.z-lz); if(d>reach) continue;
     h.hp-=dmg*(1-d/reach*.5);
     if(h.hp<=0) collapseHouse(h);
