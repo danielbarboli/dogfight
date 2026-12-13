@@ -847,7 +847,11 @@ function liveTPCamera(f,dt){
   const want=_tc2.set(piv.x-fx*dist,piv.y-fy*dist,piv.z-fz*dist);
   const gy=Math.max(mGroundY(want.x,want.z,want.y+2),f.deck?f.deck.deckY:-99); if(want.y<gy+1.6) want.y=gy+1.6;
   if(!TPC.pos||TPC.pos.distanceTo(want)>40) TPC.pos=want.clone(); TPC.pos.lerp(want,1-Math.exp(-20*dt));
-  camera.position.copy(TPC.pos); camera.lookAt(_tc3.set(piv.x+fx*40,piv.y+fy*40,piv.z+fz*40));
+  camera.position.copy(TPC.pos);
+  // olha sempre na direção exata do mouse (fx,fy,fz), a partir da própria posição (já suavizada) da câmera —
+  // antes mirava a partir do "piv" (sem suavização), o que descolava o olhar da posição real da câmera a cada frame
+  // e fazia a mira tremer enquanto a câmera ainda estava alcançando seu lugar (ex.: andando/virando rápido)
+  camera.lookAt(_tc3.set(TPC.pos.x+fx*40,TPC.pos.y+fy*40,TPC.pos.z+fz*40));
   camera.fov+=((f.scoped?20:62-6*k)-camera.fov)*Math.min(1,6*dt);
   // mira: aponta onde o tiro vai de verdade (sai do olho do boneco), projetada na tela
   const ch=$('xhair'); if(ch&&f===me&&me.alive){ me.eye(_tc1); const pp=me.pitch; _tc1.add(_tc2.set(Math.sin(me.yaw)*Math.cos(pp),Math.sin(pp),Math.cos(me.yaw)*Math.cos(pp)).multiplyScalar(70)); _tc1.project(camera);

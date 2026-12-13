@@ -840,7 +840,9 @@ function meleeCamera(dt){
   _v3.set(f.pos.x,f.pos.y+6.3,f.pos.z);
   _v1.set(_v3.x-s*cp*back+rx*sideO,_v3.y-Math.sin(p)*back+1.2,_v3.z-c*cp*back+rz*sideO); if(_v1.y<CITY.y+1.2) _v1.y=CITY.y+1.2;
   if(!mcam.tp||mcam.tp.distanceTo(_v1)>25) mcam.tp=_v1.clone(); mcam.tp.lerp(_v1,1-Math.exp(-16*dt)); camera.position.copy(mcam.tp);
-  _v2.set(_v3.x+s*cp*20+rx*sideO,_v3.y+Math.sin(p)*20,_v3.z+c*cp*20+rz*sideO); camera.lookAt(_v2);
+  // olha a partir da própria posição (já suavizada) da câmera, não do pivô bruto do personagem —
+  // evita a mira tremer enquanto a câmera ainda está alcançando seu lugar
+  _v2.set(mcam.tp.x+s*cp*20+rx*sideO,mcam.tp.y+Math.sin(p)*20,mcam.tp.z+c*cp*20+rz*sideO); camera.lookAt(_v2);
   camera.fov+=(64-camera.fov)*Math.min(1,4*dt);
   return f.pos;
 }
