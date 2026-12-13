@@ -825,7 +825,7 @@ function squashTick(F,dt){ if(!F.sq) return; F.sq*=Math.exp(-dt*9); if(Math.abs(
 /* ---------- estilo único de desenho: o mundo inteiro passa a usar o mesmo sombreado em faixas dos cachorros ---------- */
 const TOONC=new Map();
 function toonOf(m){ if(!m||!m.isMeshStandardMaterial||m.transparent||m.userData.wood) return m; let t=TOONC.get(m); if(t) return t;
-  t=new THREE.MeshToonMaterial({color:m.color.clone().offsetHSL(0,.06,.03),map:m.map||null,gradientMap:toonGrad(),vertexColors:m.vertexColors,side:m.side,emissive:m.emissive?m.emissive.clone():undefined,emissiveIntensity:m.emissiveIntensity||1,emissiveMap:m.emissiveMap||null});
+  t=new THREE.MeshToonMaterial({color:m.color.clone().offsetHSL(0,.06,.03),map:m.map||null,gradientMap:toonGrad(),vertexColors:m.vertexColors,side:m.side,emissive:m.emissive?m.emissive.clone():undefined,emissiveIntensity:m.emissiveIntensity||1,emissiveMap:m.emissiveMap||null,bumpMap:m.bumpMap||null,bumpScale:m.bumpScale||1,normalMap:m.normalMap||null});
   TOONC.set(m,t); return t; }
 function toonify(root){ if(!root||root.userData.toon) return; root.userData.toon=true; root.traverse(o=>{ if(o.isMesh&&!Array.isArray(o.material)) o.material=toonOf(o.material); }); }
 
