@@ -44,7 +44,7 @@ i=seg6.index("const WEAPONS=["); j=seg6.index("];\n",i)+3
 seg6=seg6[:i]+open(D+'src_defs.js',encoding='utf8').read()+seg6[j:]
 seg6=rep(seg6,"constructor(name,isPlayer,cols){","constructor(name,isPlayer,team){")
 seg6=rep(seg6,"this.isPlayer=isPlayer; this.cols=cols;","this.isPlayer=isPlayer; this.team=team; this.cls='assalto'; this.items={}; this.money=800; this.cols=TEAMCOL[team]; this.esc=1; this.flipT=0; this.flipCd=0; this.fuel=100; this.fuelCap=100; this.ammo={rk:0,sn:0}; this.wl=[W_MG]; this.abCd=0; this.abT=0; this.repT=0; this.repairCd=0; this.hasBomb=false; this.boost=100; this.boostRate=12; this.spdMul=1; this.hpMul=1; this.utils=[]; this.landState=null; this.markT=0; this.shieldT=0; this.camoT=0; this.flareT=0; this.smokeT=0; this.blindT=0; this.utilCd=0; this.ab2Cd=0; this.np=0; this.lockW=0; this.pierce=false; this.appr=null; this.arm=0;")
-seg6=rep(seg6,"this.root.scale.setScalar(isPlayer?1:1.8);","this.root.scale.setScalar(isPlayer?1:1.45);")
+seg6=rep(seg6,"this.root.scale.setScalar(isPlayer?1:1.8);","this.root.scale.setScalar(1.6);")
 seg6=rep(seg6,"this.parts=buildParts(this.cols); { const hm=this.isPlayer?1.6:.8;","this.loadout(); this.parts=buildParts(this.cols); { const hm=this.hpMul;")
 seg6=rep(seg6,"  center(out){","""  loadout(){
     const c=CLASSES[this.cls]||CLASSES.assalto, it=this.items||(this.items={});

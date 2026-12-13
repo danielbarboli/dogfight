@@ -588,7 +588,7 @@ function stageHud(dt){
 function cycleSpec(){ if(R.stage==='live'){ liveCycleSpec(); return; } const al=planes.filter(p=>p.alive&&p.team===player.team); const pool=al.length?al:planes.filter(p=>p.alive); if(!pool.length) return; const i=pool.indexOf(R.spec); R.spec=pool[(i+1)%pool.length]; R.deathT=0; }
 
 /* ================= câmera ================= */
-const camQ=new Q(), camOff=new V3(0,4.2,15.5), camM=new THREE.Matrix4(), camTQ=new Q(), V0=new V3(); let orbit=0, camFollow=null;
+const camQ=new Q(), camOff=new V3(0,3.4,12.5), camM=new THREE.Matrix4(), camTQ=new Q(), V0=new V3(); let orbit=0, camFollow=null;
 function updateCamera(dt){
   let fp=null, focus=R.stage==='melee'&&fighters[0].alive?fighters[0].pos:pMode()==='heli'&&helis[0].alive?helis[0].pos:player.pos, alive=pMode()==='plane'?player.alive:true;
   let LC=null; if(R.stage==='live'&&(R.phase==='buy')){ const m0=LIVE.mode[0]; if((m0==='navio'||m0==='chao')&&fighters[0].spawned) focus=fighters[0].pos; }
@@ -613,7 +613,7 @@ function updateCamera(dt){
     if(fp!==camFollow){ camQ.copy(camTQ); camFollow=fp; }
     camQ.slerp(camTQ,1-Math.exp(-(camMode===1?30:16)*dt));
     if(camMode===1||zoom){ camera.position.copy(player.root.localToWorld(_o.set(0,1.28,-.15))); }
-    else { _v1.set(0,3.4*sc,14.5*sc); camOff.lerp(_v1,1-Math.exp(-9*dt)); _o.copy(camOff).applyQuaternion(camQ); camera.position.copy(player.pos).add(_o); }
+    else { _v1.set(0,2.8*sc,11.5*sc); camOff.lerp(_v1,1-Math.exp(-9*dt)); _o.copy(camOff).applyQuaternion(camQ); camera.position.copy(player.pos).add(_o); }
     camera.quaternion.copy(camQ);
     const fovT=zoom?22:(camMode===1?72:66)+clamp((player.speed-30)/45,0,1.2)*8+(player.turboOn?9:0); camera.fov+=(fovT-camera.fov)*Math.min(1,5*dt);
     if(player.turboOn&&!paused){ camera.position.x+=rand(-.06,.06); camera.position.y+=rand(-.06,.06); }
@@ -624,7 +624,7 @@ function updateCamera(dt){
     else { _v1.set(0,0,-1).applyQuaternion(fp.q); _v2.set(0,1,0).applyQuaternion(fp.q); _v3.set(0,1,0).lerp(_v2,.5); if(_v3.lengthSq()<.01) _v3.copy(_v2); _v3.normalize(); camM.lookAt(V0,_v1,_v3); camTQ.setFromRotationMatrix(camM); }
     if(fp!==camFollow){ camQ.copy(camTQ); camFollow=fp; }
     camQ.slerp(camTQ,1-Math.exp(-(zoom?16:6)*dt));
-    const sc=fp.root.scale.x; _v1.set(0,zoom?1.4:4.2*sc,zoom?-2.2:15.5*sc); camOff.lerp(_v1,1-Math.exp(-9*dt));
+    const sc=fp.root.scale.x; _v1.set(0,zoom?1.4:3.4*sc,zoom?-2.2:12.5*sc); camOff.lerp(_v1,1-Math.exp(-9*dt));
     _o.copy(camOff).applyQuaternion(camQ); camera.position.copy(fp.pos).add(_o); camera.quaternion.copy(camQ);
     const fovT=zoom?22:64+clamp((fp.speed-30)/45,0,1.2)*9+(fp.turboOn?9:0); camera.fov+=(fovT-camera.fov)*Math.min(1,5*dt);
     if(fp.turboOn&&!paused){ camera.position.x+=rand(-.08,.08); camera.position.y+=rand(-.08,.08); }

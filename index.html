@@ -1065,7 +1065,7 @@ function segDist(p,a,b){
 class Plane{
   constructor(name,isPlayer,team){
     this.name=name; this.isPlayer=isPlayer; this.team=team; this.cls='assalto'; this.items={}; this.money=800; this.cols=TEAMCOL[team]; this.esc=1; this.flipT=0; this.flipCd=0; this.fuel=100; this.fuelCap=100; this.ammo={rk:0,sn:0}; this.wl=[W_MG]; this.abCd=0; this.abT=0; this.repT=0; this.repairCd=0; this.hasBomb=false; this.boost=100; this.boostRate=12; this.spdMul=1; this.hpMul=1; this.utils=[]; this.landState=null; this.markT=0; this.shieldT=0; this.camoT=0; this.flareT=0; this.smokeT=0; this.blindT=0; this.utilCd=0; this.ab2Cd=0; this.np=0; this.lockW=0; this.pierce=false; this.appr=null; this.arm=0;
-    this.root=new THREE.Group(); scene.add(this.root); this.root.scale.setScalar(isPlayer?1:1.45); this.grace=0; this.breakT=0; this.pos=this.root.position; this.q=this.root.quaternion;
+    this.root=new THREE.Group(); scene.add(this.root); this.root.scale.setScalar(1.6); this.grace=0; this.breakT=0; this.pos=this.root.position; this.q=this.root.quaternion;
     this.vel=new V3(); this.speed=52; this.throttle=.5; this.alive=false; this.parts=null; this.respawnT=0;
     this.in={pitch:0,roll:0,yaw:0,fire:false}; this.sm={p:0,r:0,y:0};
     this.cool=0; this.heat=0; this.over=false; this.weapon=0; this.side=1; this.sinceFire=0;
@@ -2825,10 +2825,10 @@ function boardPlane(i){ const p=planes[i], t=p.team, B=BASES[t];
   if(i===0){ camFollow=null; syncAim(player); if(!LIVE.auto) alertMsg('NA CABINE — segure <b>E</b> para ligar o motor'); } }
 /* ---------- animaçãozinha de embarque: o piloto corre até a asa, sobe na cabine, só então assume os controles ---------- */
 const BOARD_DUR=1.15, _bd1=new V3(), _bd2=new V3(), _bd3=new V3();
-function startBoard(i){ const F=fighters[i], p=planes[i], B=BASES[p.team];
+function startBoard(i){ const F=fighters[i], p=planes[i], B=BASES[p.team], sc=p.root.scale.x;
   const parkPos=(p.parkPos?p.parkPos.clone():deckPoint(B,0,LINEUP_Z)); parkPos.y=B.tdP.y;
-  const step=_bd1.set(1.9,0,.5).applyQuaternion(B.qDeck).add(parkPos).clone();
-  const cock=_bd2.set(0,1.55,-.3).applyQuaternion(B.qDeck).add(parkPos).clone();
+  const step=_bd1.set(1.9,0,.5).multiplyScalar(sc).applyQuaternion(B.qDeck).add(parkPos).clone();
+  const cock=_bd2.set(0,1.55,-.3).multiplyScalar(sc).applyQuaternion(B.qDeck).add(parkPos).clone();
   const dir=_bd3.subVectors(step,F.pos).setY(0); const fromYaw=dir.lengthSq()>.02?Math.atan2(dir.x,dir.z):F.yaw;
   LIVE.board={i,t0:time,from:F.pos.clone(),fromYaw,step,cock,cur:F.pos.clone()};
   F.yaw=fromYaw; F.jumping=null; LIVE.eHold=0; }
@@ -2841,7 +2841,7 @@ function boardTick(dt){ const b=LIVE.board; if(!b) return; const i=b.i, F=fighte
   F.pos.set(x,y,z); b.cur.copy(F.pos); if(F.vel) F.vel.set(0,0,0);
   if(u>=1){ LIVE.board=null; LIVE.boardCamPos=null; closePanel(); setMode(i,'aviao',{why:'embarcou',deck:true}); } }
 function boardCamera(dt){ const b=LIVE.board; if(!b) return player.pos; const p=planes[b.i], B=BASES[p.team];
-  const parkPos=p.parkPos||p.pos, want=_bd3.set(6.2,3.1,1.4).applyQuaternion(B.qDeck).add(parkPos);
+  const parkPos=p.parkPos||p.pos, want=_bd3.set(6.2,3.1,1.4).multiplyScalar(p.root.scale.x).applyQuaternion(B.qDeck).add(parkPos);
   if(!LIVE.boardCamPos||LIVE.boardCamPos.distanceTo(want)>25) LIVE.boardCamPos=want.clone(); LIVE.boardCamPos.lerp(want,1-Math.exp(-5*dt));
   camera.position.copy(LIVE.boardCamPos); camera.lookAt(b.cur.x,b.cur.y+1,b.cur.z); camera.fov+=(46-camera.fov)*Math.min(1,5*dt);
   return b.cur; }
@@ -3540,7 +3540,18 @@ const PREP_T={fuel:['ABASTECER',2.4],ammo:['MUNICIAR',2.2],check:['CHECAR O VEÍ
 function prepList(i){ const r=LIVE.role[i]; return r==='heli'?['fuel','rotor','ammo']:(r==='bi_art'||r==='heli_art')?['gun']:['fuel','ammo','check']; }
 function prepNext(i){ const P=LIVE.prep[i]||(LIVE.prep[i]={}); return prepList(i).find(k=>!P[k]); }
 function prepDone(i){ return !prepNext(i); }
-function prepProps(){ if(LIVE.props) return; LIVE.props=true; const drumM=new THREE.MeshToonMaterial({color:0xd8432f,gradientMap:toonGrad()}), crateM=new THREE.MeshToonMaterial({color:0x6c8a3a,gradientMap:toonGrad()}), capM=new THREE.MeshToonMaterial({color:0xf1c232,gradientMap:toonGrad()});
+let DRUMT=null; function drumTex(hex){ if(DRUMT&&DRUMT.hex===hex) return DRUMT; const c=document.createElement('canvas'); c.width=256; c.height=256; const g=c.getContext('2d'); const rr=mulberry(hex);
+  const base=new THREE.Color(hex); g.fillStyle='#'+base.getHexString(); g.fillRect(0,0,256,256);
+  for(let y=0;y<256;y++){ const sh=.88+Math.sin(y*.19)*.05+(rr()-.5)*.05; g.fillStyle='rgba(0,0,0,'+Math.max(0,1-sh).toFixed(2)+')'; g.fillRect(0,y,256,1); }
+  g.fillStyle='rgba(0,0,0,.4)'; [26,96,160,230].forEach(y=>g.fillRect(0,y,256,7));
+  g.fillStyle='rgba(255,255,255,.14)'; [29,99,163,233].forEach(y=>g.fillRect(0,y,256,2));
+  for(let i=0;i<9;i++){ const x=rr()*256; g.fillStyle='rgba(60,38,20,'+(.12+rr()*.18).toFixed(2)+')'; g.fillRect(x,rr()*120,2+rr()*3,60+rr()*90); }
+  g.save(); g.translate(128,60); g.strokeStyle='rgba(255,255,255,.75)'; g.lineWidth=5; g.beginPath(); g.arc(0,0,34,0,Math.PI*2); g.stroke(); g.restore();
+  const t=new THREE.CanvasTexture(c); t.wrapS=THREE.RepeatWrapping; t.wrapT=THREE.ClampToEdgeWrapping; t.repeat.set(3,1); t.hex=hex; DRUMT=t; return t; }
+function prepProps(){ if(LIVE.props) return; LIVE.props=true;
+  const dt=drumTex(0xb23a28), drumM=new THREE.MeshToonMaterial({color:0xffffff,map:dt,bumpMap:dt,bumpScale:.25,gradientMap:toonGrad()});
+  const wt=woodTex(), crateM=new THREE.MeshToonMaterial({color:0xffffff,map:wt,bumpMap:wt,bumpScale:.4,gradientMap:toonGrad()});
+  const capM=new THREE.MeshToonMaterial({color:0xf1c232,gradientMap:toonGrad()});
   for(const t in BASES){ const B=BASES[t]; const add=(lx,lz)=>{ const g=new THREE.Group(); const d=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.1,2.6,14),drumM); d.position.set(0,1.3,0); d.castShadow=true; g.add(d); const c=new THREE.Mesh(new THREE.CylinderGeometry(1.12,1.12,.25,14),capM); c.position.set(0,2.2,0); g.add(c);
       const k=new THREE.Mesh(new THREE.BoxGeometry(2.4,1.5,1.6),crateM); k.position.set(2.8,.75,0); k.castShadow=true; g.add(k); g.position.set(lx,12,lz); B.g.add(g); };
     PARK.slice(0,2).forEach(sl=>add(sl[0]+(sl[0]<0?-6:6),sl[1]+4)); HPARK.slice(0,1).forEach(sl=>add(sl[0]+(sl[0]<0?-8:8),sl[1])); } }
@@ -4179,7 +4190,7 @@ function stageHud(dt){
 function cycleSpec(){ if(R.stage==='live'){ liveCycleSpec(); return; } const al=planes.filter(p=>p.alive&&p.team===player.team); const pool=al.length?al:planes.filter(p=>p.alive); if(!pool.length) return; const i=pool.indexOf(R.spec); R.spec=pool[(i+1)%pool.length]; R.deathT=0; }
 
 /* ================= câmera ================= */
-const camQ=new Q(), camOff=new V3(0,4.2,15.5), camM=new THREE.Matrix4(), camTQ=new Q(), V0=new V3(); let orbit=0, camFollow=null;
+const camQ=new Q(), camOff=new V3(0,3.4,12.5), camM=new THREE.Matrix4(), camTQ=new Q(), V0=new V3(); let orbit=0, camFollow=null;
 function updateCamera(dt){
   let fp=null, focus=R.stage==='melee'&&fighters[0].alive?fighters[0].pos:pMode()==='heli'&&helis[0].alive?helis[0].pos:player.pos, alive=pMode()==='plane'?player.alive:true;
   let LC=null; if(R.stage==='live'&&(R.phase==='buy')){ const m0=LIVE.mode[0]; if((m0==='navio'||m0==='chao')&&fighters[0].spawned) focus=fighters[0].pos; }
@@ -4204,7 +4215,7 @@ function updateCamera(dt){
     if(fp!==camFollow){ camQ.copy(camTQ); camFollow=fp; }
     camQ.slerp(camTQ,1-Math.exp(-(camMode===1?30:16)*dt));
     if(camMode===1||zoom){ camera.position.copy(player.root.localToWorld(_o.set(0,1.28,-.15))); }
-    else { _v1.set(0,3.4*sc,14.5*sc); camOff.lerp(_v1,1-Math.exp(-9*dt)); _o.copy(camOff).applyQuaternion(camQ); camera.position.copy(player.pos).add(_o); }
+    else { _v1.set(0,2.8*sc,11.5*sc); camOff.lerp(_v1,1-Math.exp(-9*dt)); _o.copy(camOff).applyQuaternion(camQ); camera.position.copy(player.pos).add(_o); }
     camera.quaternion.copy(camQ);
     const fovT=zoom?22:(camMode===1?72:66)+clamp((player.speed-30)/45,0,1.2)*8+(player.turboOn?9:0); camera.fov+=(fovT-camera.fov)*Math.min(1,5*dt);
     if(player.turboOn&&!paused){ camera.position.x+=rand(-.06,.06); camera.position.y+=rand(-.06,.06); }
@@ -4215,7 +4226,7 @@ function updateCamera(dt){
     else { _v1.set(0,0,-1).applyQuaternion(fp.q); _v2.set(0,1,0).applyQuaternion(fp.q); _v3.set(0,1,0).lerp(_v2,.5); if(_v3.lengthSq()<.01) _v3.copy(_v2); _v3.normalize(); camM.lookAt(V0,_v1,_v3); camTQ.setFromRotationMatrix(camM); }
     if(fp!==camFollow){ camQ.copy(camTQ); camFollow=fp; }
     camQ.slerp(camTQ,1-Math.exp(-(zoom?16:6)*dt));
-    const sc=fp.root.scale.x; _v1.set(0,zoom?1.4:4.2*sc,zoom?-2.2:15.5*sc); camOff.lerp(_v1,1-Math.exp(-9*dt));
+    const sc=fp.root.scale.x; _v1.set(0,zoom?1.4:3.4*sc,zoom?-2.2:12.5*sc); camOff.lerp(_v1,1-Math.exp(-9*dt));
     _o.copy(camOff).applyQuaternion(camQ); camera.position.copy(fp.pos).add(_o); camera.quaternion.copy(camQ);
     const fovT=zoom?22:64+clamp((fp.speed-30)/45,0,1.2)*9+(fp.turboOn?9:0); camera.fov+=(fovT-camera.fov)*Math.min(1,5*dt);
     if(fp.turboOn&&!paused){ camera.position.x+=rand(-.08,.08); camera.position.y+=rand(-.08,.08); }
