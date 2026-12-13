@@ -2736,6 +2736,14 @@ function robotify(F){ if(!ROBOT.ready||!F.j) return false; const g=F.g, j=F.j;
 function robotPlay(F,n,fade){ const a=F.ract&&F.ract[n]; if(!a||F.rcur===n) return; const old=F.rcur?F.ract[F.rcur]:null; a.reset(); a.enabled=true; a.setEffectiveWeight(1); a.play(); if(old&&fade) old.crossFadeTo(a,fade,false); else if(old) old.stop(); F.rcur=n; }
 function robotTick(F,dt){ if(!F.robo||!F.rmix) return;
   if(!F.alive){ robotPlay(F,'Death',.15); }
+  // de wingsuit ou de paraquedas (F.jumping) o personagem de verdade (o esqueleto antigo e invisível) já tem uma
+  // pose própria desenhada à mão em jumpPose() — mas isso só move o esqueleto de hit-detection, não o modelo do
+  // robô que a câmera vê. Sem esse "else if" aqui, o robô visível ignorava o F.jumping e caía na máquina de
+  // estado normal (baseada só em velocidade), que via a velocidade horizontal alta do voo e tocava "Running" —
+  // por isso parecia estar "correndo"/"andando" no meio do ar. "Jump" tem fim (clampWhenFinished) então ela
+  // simplesmente para numa pose parada de pulo, bem melhor que pernas correndo no ar, mesmo não sendo uma
+  // pose de voo "de verdade" (o modelo não tem uma).
+  else if(F.jumping){ robotPlay(F,'Jump',.15); }
   else { const spd=Math.hypot(F.vel.x,F.vel.z), air=!F.grounded2&&Math.abs(F.vy)>2;
     if(air) robotPlay(F,'Jump',.12); else if(spd>RUN*.55){ robotPlay(F,'Running',.18); F.ract.Running&&F.ract.Running.setEffectiveTimeScale(clamp(spd/(RUN*.8),.7,1.6)); }
     else if(spd>1.2){ robotPlay(F,'Walking',.2); F.ract.Walking&&F.ract.Walking.setEffectiveTimeScale(clamp(spd/6,.6,1.5)); } else robotPlay(F,F.planting||F.defusing?'Punch':'Idle',.25);
@@ -3483,8 +3491,10 @@ function fartSfx(pos,big){ if(!AC||muted) return; const a=Math.min(.35,att(pos)*
 function fart(F,big){ if(!F.j) return; F.j.hips.localToWorld(_gw1.set(0,0,-.22)); for(let k=0;k<(big?14:7);k++) smokeS.add(_gw1.x,_gw1.y,_gw1.z,rand(-2,2)-Math.sin(F.yaw)*3,rand(.5,2.5),rand(-2,2)-Math.cos(F.yaw)*3,rand(.8,1.6),big?3.2:2,big?6:4,FART0,FART1,.55,1,.6);
   fartSfx(F.pos,big); F.fartT=rand(5,12); if(F===fighters[0]&&!LIVE.auto&&Math.random()<.25) popup(pick(['PRRRT!','PFFF...','OPS!','PUM!']),_gw1.clone().setY(_gw1.y+3)); }
 function cartoonTick(dt){ const L=fighters.concat(GUARDS); for(const F of L){ if(!F.alive||!F.spawned||F.jumping||!F.j) continue;
-  F.fartT=(F.fartT===undefined?rand(2,10):F.fartT)-dt*(F.sprinting?1.6:1); const spd=Math.hypot(F.vel.x,F.vel.z);
-  if(F.fartT<=0&&spd>RUN*.4) fart(F,F.sprinting&&Math.random()<.35);
+  // a piadinha do "peido" sintetizado (som estridente tipo serrote + nuvem verde) enquanto corre foi removida:
+  // num personagem robô isso soa como "um barulho esquisito tipo de robô", sem contexto nenhum — era exatamente
+  // o barulho irritante que o Daniel reportou. fart()/fartSfx() ficam definidas mas sem nada mais chamando elas.
+  const spd=Math.hypot(F.vel.x,F.vel.z);
   squashTick(F,1/60);
   // corrida engraçada: inclina para frente e balança
   if(F.dog){ if(F.g.rotation.order!=='YXZ') F.g.rotation.order='YXZ'; F.g.rotation.x=Math.min(1,spd/RUN)*.12; }

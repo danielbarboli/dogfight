@@ -736,8 +736,10 @@ function fartSfx(pos,big){ if(!AC||muted) return; const a=Math.min(.35,att(pos)*
 function fart(F,big){ if(!F.j) return; F.j.hips.localToWorld(_gw1.set(0,0,-.22)); for(let k=0;k<(big?14:7);k++) smokeS.add(_gw1.x,_gw1.y,_gw1.z,rand(-2,2)-Math.sin(F.yaw)*3,rand(.5,2.5),rand(-2,2)-Math.cos(F.yaw)*3,rand(.8,1.6),big?3.2:2,big?6:4,FART0,FART1,.55,1,.6);
   fartSfx(F.pos,big); F.fartT=rand(5,12); if(F===fighters[0]&&!LIVE.auto&&Math.random()<.25) popup(pick(['PRRRT!','PFFF...','OPS!','PUM!']),_gw1.clone().setY(_gw1.y+3)); }
 function cartoonTick(dt){ const L=fighters.concat(GUARDS); for(const F of L){ if(!F.alive||!F.spawned||F.jumping||!F.j) continue;
-  F.fartT=(F.fartT===undefined?rand(2,10):F.fartT)-dt*(F.sprinting?1.6:1); const spd=Math.hypot(F.vel.x,F.vel.z);
-  if(F.fartT<=0&&spd>RUN*.4) fart(F,F.sprinting&&Math.random()<.35);
+  // a piadinha do "peido" sintetizado (som estridente tipo serrote + nuvem verde) enquanto corre foi removida:
+  // num personagem robô isso soa como "um barulho esquisito tipo de robô", sem contexto nenhum — era exatamente
+  // o barulho irritante que o Daniel reportou. fart()/fartSfx() ficam definidas mas sem nada mais chamando elas.
+  const spd=Math.hypot(F.vel.x,F.vel.z);
   squashTick(F,1/60);
   // corrida engraçada: inclina para frente e balança
   if(F.dog){ if(F.g.rotation.order!=='YXZ') F.g.rotation.order='YXZ'; F.g.rotation.x=Math.min(1,spd/RUN)*.12; }

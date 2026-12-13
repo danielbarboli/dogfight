@@ -27,6 +27,14 @@ function robotify(F){ if(!ROBOT.ready||!F.j) return false; const g=F.g, j=F.j;
 function robotPlay(F,n,fade){ const a=F.ract&&F.ract[n]; if(!a||F.rcur===n) return; const old=F.rcur?F.ract[F.rcur]:null; a.reset(); a.enabled=true; a.setEffectiveWeight(1); a.play(); if(old&&fade) old.crossFadeTo(a,fade,false); else if(old) old.stop(); F.rcur=n; }
 function robotTick(F,dt){ if(!F.robo||!F.rmix) return;
   if(!F.alive){ robotPlay(F,'Death',.15); }
+  // de wingsuit ou de paraquedas (F.jumping) o personagem de verdade (o esqueleto antigo e invisível) já tem uma
+  // pose própria desenhada à mão em jumpPose() — mas isso só move o esqueleto de hit-detection, não o modelo do
+  // robô que a câmera vê. Sem esse "else if" aqui, o robô visível ignorava o F.jumping e caía na máquina de
+  // estado normal (baseada só em velocidade), que via a velocidade horizontal alta do voo e tocava "Running" —
+  // por isso parecia estar "correndo"/"andando" no meio do ar. "Jump" tem fim (clampWhenFinished) então ela
+  // simplesmente para numa pose parada de pulo, bem melhor que pernas correndo no ar, mesmo não sendo uma
+  // pose de voo "de verdade" (o modelo não tem uma).
+  else if(F.jumping){ robotPlay(F,'Jump',.15); }
   else { const spd=Math.hypot(F.vel.x,F.vel.z), air=!F.grounded2&&Math.abs(F.vy)>2;
     if(air) robotPlay(F,'Jump',.12); else if(spd>RUN*.55){ robotPlay(F,'Running',.18); F.ract.Running&&F.ract.Running.setEffectiveTimeScale(clamp(spd/(RUN*.8),.7,1.6)); }
     else if(spd>1.2){ robotPlay(F,'Walking',.2); F.ract.Walking&&F.ract.Walking.setEffectiveTimeScale(clamp(spd/6,.6,1.5)); } else robotPlay(F,F.planting||F.defusing?'Punch':'Idle',.25);
