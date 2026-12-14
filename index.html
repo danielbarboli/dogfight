@@ -3711,7 +3711,7 @@ function prepProps(){ if(LIVE.props) return; LIVE.props=true;
     PARK.slice(0,2).forEach(sl=>add(sl[0]+(sl[0]<0?-6:6),sl[1]+4)); HPARK.slice(0,1).forEach(sl=>add(sl[0]+(sl[0]<0?-8:8),sl[1])); } }
 /* ================= CONTROLE DE AÇÃO EM 3ª PESSOA: câmera orbital no mouse, boneco vira para onde anda, mira trava ao atirar ================= */
 const TPC={yaw:0,p:-.22,init:null,fireT:-9,aimK:0,pos:null};
-const _tc1=new V3(), _tc2=new V3(), _tc3=new V3();
+const _tc1=new V3(), _tc2=new V3(), _tc3=new V3(), _tc4=new V3();
 function liveMouse(dx,dy){ const me=fighters[0]; const z=me&&me.scoped?.3:1; TPC.yaw-=dx*.0024*(mouse.sens||1)*z; TPC.p=clamp(TPC.p-dy*.0024*(mouse.sens||1)*z,-1.05,.75); }
 function tpAiming(me){ return !!(mouse.right||mouse.down||time-TPC.fireT<.8||me.scoped||me.defusing||me.planting); }
 function liveMoveInput(me,dt){
@@ -3737,6 +3737,10 @@ function liveTPCamera(f,dt){
   const rx=-Math.cos(TPC.yaw), rz=Math.sin(TPC.yaw);
   const piv=_tc1.set(f.pos.x+rx*side,f.pos.y+6.8-k*.6,f.pos.z+rz*side);
   const want=_tc2.set(piv.x-fx*dist,piv.y-fy*dist,piv.z-fz*dist);
+  // colisão de câmera: se há parede (contêiner, muro, casa) entre o personagem e onde a câmera quer ficar, puxa a
+  // câmera pra frente da parede pra ela não atravessar. O lerp abaixo suaviza o puxão. Ignora o "chão" (já tratado).
+  _tc4.subVectors(want,piv); const cDist=_tc4.length(); if(cDist>.1){ _tc4.multiplyScalar(1/cDist);
+    const ch=rayWorld(piv,_tc4,cDist+.4); if(ch.hit&&ch.hit!=='ground') want.copy(piv).addScaledVector(_tc4,Math.max(2.4,ch.t-.7)); }
   const gy=Math.max(mGroundY(want.x,want.z,want.y+2),f.deck?f.deck.deckY:-99); if(want.y<gy+1.6) want.y=gy+1.6;
   // seguimento um pouco mais suave: absorve o tremidinho da posição do personagem (colisão/passo) em vez de copiar
   // cada micro-movimento, deixando a câmera mais estável/"profissional", sem ficar lenta a ponto de desgrudar
