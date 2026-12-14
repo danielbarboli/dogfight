@@ -1328,7 +1328,7 @@ class Plane{
     const ks=Object.keys(this.parts); for(let i=0;i<ks.length;i++){ const p=this.parts[ks[i]]; if(p.alive) this.breakPart(p,true); }
     this.root.visible=false;
     if(!by&&this.lastAtt&&time-this.lastHitT<10) by=this.lastAtt;
-    if(by&&by!==this){ by.kills++; if(by.isPlayer){ feed('Você derrubou '+this.name,'p'); const c=(time-lastKillT<14)?++combo:(combo=1); lastKillT=time; addScore(0,'ABATIDO!'+(c>1?' · '+c+' SEGUIDOS':''),this.center(new V3())); slowT=Math.max(slowT,.45); } else if(this.isPlayer) feed(by.name+' derrubou você','e'); else feed(by.name+' ➜ '+this.name,by.team===player.team?'p':'e'); }
+    if(by&&by!==this){ by.kills++; if(by.isPlayer){ feed('Você abateu o caça de '+this.name,'p'); const c=(time-lastKillT<14)?++combo:(combo=1); lastKillT=time; addScore(0,c>=5?'ÁS DO AR! · '+c+' SEGUIDOS':c>=3?'ÁS DO AR! · x'+c:c>1?'CAÇA ABATIDO! · x'+c:'CAÇA ABATIDO!',this.center(new V3())); if(typeof giveMoney==='function'&&R.stage==='live') giveMoney(by,160); slowT=Math.max(slowT,.45); } else if(this.isPlayer) feed(by.name+' derrubou você','e'); else feed(by.name+' ➜ '+this.name,by.team===player.team?'p':'e'); }
     if(this.isPlayer&&!this.unmanned){ combo=0; slowT=Math.max(slowT,.4); this.respawnT=3.6; if(state==='play') alertMsg(why==='crash'?'VOCÊ CAIU':'VOCÊ FOI DESTRUÍDO'); }
     else this.respawnT=7;
     onDeath(this,by,why);
@@ -2676,7 +2676,9 @@ class Heli{
     explode(this.center(new V3()),1.3); chunks(this.center(new V3()),new THREE.Color(TEAMCOL[this.team].body),14,30,true,this.vel);
     debris.push({obj:this.root,vel:this.vel.clone().add(new V3(0,4,0)),ang:new V3(rand(-1,1),rand(-3,3),rand(-1,1)),life:12,name:'body',big:true,owner:this,a1:0,a2:0});
     this.wreck=this.root;
-    if(by&&by!==this&&by.team!==this.team){ by.kills++; if(by.isPlayer){ feed('Você derrubou o helicóptero de '+this.name,'p'); popup('ABATIDO!',this.pos); slowT=Math.max(slowT,.45); } else feed(by.name+' ➜ '+this.name+(this.isPlayer?' (você)':''),by.team===player.team?'p':'e'); }
+    if(by&&by!==this&&by.team!==this.team){ by.kills++; if(by.isPlayer){ feed('Você abateu o helicóptero de '+this.name,'p'); const c=(time-lastKillT<14)?++combo:(combo=1); lastKillT=time;
+      addScore(130*c,c>=3?'ÁS DO AR! · x'+c:'HELI ABATIDO!'+(c>1?' · x'+c:''),this.pos); slowT=Math.max(slowT,.5);
+      if(typeof giveMoney==='function'&&typeof R!=='undefined'&&R.stage==='live') giveMoney(by,160); } else feed(by.name+' ➜ '+this.name+(this.isPlayer?' (você)':''),by.team===player.team?'p':'e'); }
     if(this.isPlayer) alertMsg(why==='crash'?'VOCÊ CAIU':'HELICÓPTERO DESTRUÍDO');
     onDeath(this,by,why);
     this.root=new THREE.Group(); this.root.visible=false; scene.add(this.root); this.pos=this.root.position; this.q=this.root.quaternion;

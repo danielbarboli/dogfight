@@ -69,7 +69,7 @@ seg6=rep(seg6,"const wt=eng.alive?(45+this.throttle*45):0;","const wt=eng.alive&
 seg6=rep(seg6,"    this.lastAtt=by; this.lastHitT=time; part.hp=","    if(this.cls==='defesa'&&this.abT>0) dmg*=.3; if(this.shieldT>0) dmg*=.5; if(this.markT>0) dmg*=1.3;\n    this.lastAtt=by; this.lastHitT=time; part.hp=")
 seg6=rep(seg6,"} else if(this.isPlayer) feed(by.name+' destruiu você','e'); }","} else if(this.isPlayer) feed(by.name+' derrubou você','e'); else feed(by.name+' ➜ '+this.name,by.team===player.team?'p':'e'); }")
 seg6=rep(seg6,"feed('Você destruiu o '+this.name,'p'); const c=(time-lastKillT<14)?++combo:(combo=1); lastKillT=time; addScore(100*c,'DESTRUÍDO'+(c>1?' · COMBO x'+c:''),this.center(new V3()));",
- "feed('Você derrubou '+this.name,'p'); const c=(time-lastKillT<14)?++combo:(combo=1); lastKillT=time; addScore(0,'ABATIDO!'+(c>1?' · '+c+' SEGUIDOS':''),this.center(new V3()));")
+ "feed('Você abateu o caça de '+this.name,'p'); const c=(time-lastKillT<14)?++combo:(combo=1); lastKillT=time; addScore(0,c>=5?'ÁS DO AR! · '+c+' SEGUIDOS':c>=3?'ÁS DO AR! · x'+c:c>1?'CAÇA ABATIDO! · x'+c:'CAÇA ABATIDO!',this.center(new V3())); if(typeof giveMoney==='function'&&R.stage==='live') giveMoney(by,160);")
 seg6=rep(seg6,"    else this.respawnT=7;\n","    else this.respawnT=7;\n    onDeath(this,by,why);\n")
 seg6=rep(seg6,"function addScore(n,txt,wp){ score+=n; popup('+'+n+' '+txt,wp); }","function addScore(n,txt,wp){ score+=n; popup(txt,wp); }")
 i=seg6.index("const player=new Plane('VOCÊ'"); j=seg6.index("planes.push(player,...bots);")+len("planes.push(player,...bots);")
