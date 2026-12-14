@@ -1727,7 +1727,7 @@ class Fighter{
     if(R.stage==='live'){ if(!(typeof robotify==='function'&&robotify(this))&&typeof dogify==='function') dogify(this); }
     // arma no corpo (terceira pessoa)
     this.gunG=null; if(soldier){ const gg=new THREE.Group(); const handR=this.robo&&this.rparts&&this.rparts.armR&&this.rparts.armR[2];
-      if(handR){ gg.position.set(.02,-.04,.06); gg.rotation.set(0,Math.PI/2,-Math.PI/2); gg.scale.setScalar(1.05); handR.add(gg); }
+      if(handR){ gg.position.set(.02,-.04,.06); gg.rotation.set(0,Math.PI/2,-Math.PI/2); gg.scale.setScalar(1.28); handR.add(gg); } // arma um pouco maior/mais presente na mão (pedido antigo: "armas pequenininhas")
       else { if(this.robo){ gg.position.set(-.22,.02,.36); gg.scale.setScalar(1.45); } else gg.position.set(-.07,.17,.16); spine.add(gg); }
       this.gunG=gg; this.setWeapon(this.weapon); }
     const S=(obj,x,y,z,r)=>({obj,c:new V3(x,y,z),r});
