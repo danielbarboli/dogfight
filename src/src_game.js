@@ -249,7 +249,7 @@ function baseDefense(dt){
 }
 
 /* ================= IA ================= */
-function nearestEnemy(b,maxD){ let best=null,bd=maxD||1e9; for(let i=0;i<planes.length;i++){ const t=planes[i]; if(!t.alive||t.team===b.team) continue; let d=t.pos.distanceTo(b.pos); if(t.camoT>0&&d>150) continue; if(b.blindT>0&&b.blindOf===t) continue; if(t.landState) d+=600; if(t.hasBomb&&b.team==='D') d-=900; if(t.markT>0) d-=250; if(d<bd){ bd=d; best=t; } } for(let i=0;i<helis.length;i++){ const t=helis[i]; if(!t.alive||t.team===b.team) continue; let d=t.pos.distanceTo(b.pos); if(R.stage==='live'&&cityDist(t.pos)>1500) d+=1500; if(d<bd){ bd=d; best=t; } } return best; }
+function nearestEnemy(b,maxD){ let best=null,bd=maxD||1e9; for(let i=0;i<planes.length;i++){ const t=planes[i]; if(!t.alive||t.team===b.team) continue; let d=t.pos.distanceTo(b.pos); if(t.camoT>0&&d>150) continue; if(b.blindT>0&&b.blindOf===t) continue; if(t.landState) d+=600; if(t.hasBomb&&b.team==='D') d-=900; if(t.markT>0) d-=250; if(t.isPlayer&&!t.landState&&R.stage==='live') d-=320; /* no modo partida os bots caçam mais o avião do jogador: você sente que "vêm pra cima de você" no ar */ if(d<bd){ bd=d; best=t; } } for(let i=0;i<helis.length;i++){ const t=helis[i]; if(!t.alive||t.team===b.team) continue; let d=t.pos.distanceTo(b.pos); if(R.stage==='live'&&cityDist(t.pos)>1500) d+=1500; if(d<bd){ bd=d; best=t; } } return best; }
 function travelAlt(b,to,alt){
   const L=Math.hypot(to.x,to.z)||1; let ah=-50; for(let k=1;k<=5;k++) ah=Math.max(ah,terrainH(b.pos.x+to.x/L*150*k,b.pos.z+to.z/L*150*k));
   const want=Math.max(alt,ah+150); to.y=clamp((want-b.pos.y)*2.5,-L*.6,L*.9);
