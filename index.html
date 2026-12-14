@@ -252,9 +252,9 @@ html,body{margin:0;height:100%;background:#0b1522;overflow:hidden;font-family:ui
 #ov.off{display:none!important}
 </style>
 <div id="card">
-<span class="tag" id="ovTag">PROTÓTIPO · 3 CONTRA 3</span>
+<span class="tag" id="ovTag">PROTÓTIPO · 10 CONTRA 10</span>
 <h1 id="ovTitle">DOGFIGHT</h1>
-<p id="ovText"><b>5 contra 5</b>, uma vida por round. Cada time sai do navio num <b>caça de assalto</b> (1 lugar), num <b>biplace</b> (piloto + artilheiro) e num <b>helicóptero</b> (piloto + artilheiro) — você escolhe a função no painel do navio. Quem perde o veículo salta de <b>wingsuit</b> ou <b>paraquedas</b> (segure <b>J</b>). O terrorista planta a bomba no ponto <b>A</b> e depois no <b>B</b>: uma explosão vence o round, as duas destroem a cidade.</p>
+<p id="ovText"><b>10 contra 10</b>, uma vida por round: <b>7 caças</b> (assalto e biplace) e <b>3 helicópteros</b> por time. Alguns caças já começam <b>no ar, atrás do porta-aviões</b> — o dogfight começa na hora enquanto você sobe do convés. Você escolhe a função no painel do navio. Quem perde o veículo salta de <b>wingsuit</b> ou <b>paraquedas</b> (segure <b>J</b>). O terrorista planta a bomba no ponto <b>A</b> e depois no <b>B</b>: uma explosão vence o round, as duas destroem a cidade.</p>
 <div class="btns"><button id="goA" class="ra">JOGAR DE TERRORISTA</button><button id="goD" class="ba">JOGAR DE POLÍCIA</button><button id="demo" class="alt">VER O DESMONTE</button><button id="watch" class="alt">ASSISTIR BOTS</button></div>
 <div class="btns tr"><span>TREINAR (começa direto):</span><button id="tM" class="alt"><svg class="ico" viewBox="0 0 24 24"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6"/><path d="m16 16 4 4"/><path d="M9.5 6.5 18 3h3v3l-3.5 8.5"/><path d="m5 14 4 4"/><path d="m7 17-3 3"/></svg> NO CHÃO</button><button id="tA" class="alt"><svg class="ico" viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg> NO AR</button><button id="tH" class="alt"><svg class="ico" viewBox="0 0 24 24"><path d="M3 4h18"/><path d="M12 4v3"/><path d="M5 12a5 5 0 0 1 5-5h4a5 5 0 0 1 0 10h-4a5 5 0 0 1-5-5z"/><path d="M19 12h3l1-3"/><path d="M7 20h10"/><path d="M10 17v3M14 17v3"/></svg> COM HELICÓPTERO</button></div>
 <div class="keys">
@@ -266,7 +266,7 @@ html,body{margin:0;height:100%;background:#0b1522;overflow:hidden;font-family:ui
 <span><kbd>G</kbd> <kbd>H</kbd> <kbd>V</kbd></span><span>granada / fumaça (a pé), utilitários (avião), câmera</span>
 <span><kbd>[</kbd> <kbd>]</kbd> <kbd>I</kbd> <kbd>M</kbd> <kbd>P</kbd></span><span>sensibilidade do mouse, inverte vertical, mudo, pausa</span>
 </div>
-<small>Cada partida é melhor de 5 rounds; os times trocam de lado a cada partida; quem vence 3 partidas leva o jogo. Neste protótipo os outros 6 jogadores são bots.</small>
+<small>Cada partida é melhor de 5 rounds; os times trocam de lado a cada partida; quem vence 3 partidas leva o jogo. Neste protótipo os outros 19 jogadores são bots.</small>
 </div>
 </div>
 <style>
@@ -4339,7 +4339,8 @@ function landPanel(me){
   if(!me.alive||(!L&&(!a||a.hd<.3||a.along>-15))){ if(el.style.display!=='none') el.style.display='none'; return; }
   el.style.display='block'; let html='';
   if(L){
-    const t={glide:'POUSANDO...',roll:'FREANDO NO CABO',service:'CONSERTANDO E REABASTECENDO '+Math.round((me.svc||0)*100)+'%',launch:'CATAPULTA!'}[L];
+    const RL={cold:'MOTOR DESLIGADO',warm:'AQUECENDO O MOTOR...',taxi:'TAXIANDO PARA A PISTA',hold:'NA PISTA — ACELERE E SOLTE O FREIO',glide:'POUSANDO...',service:'CONSERTANDO E REABASTECENDO '+Math.round((me.svc||0)*100)+'%',launch:'CATAPULTA!'};
+    const t=L==='roll'?(me.brake?'FREANDO NO CABO':'DECOLANDO!'):(RL[L]||'NO CONVÉS');
     html='<div class="lt">'+ICO.anchor+' PORTA-AVIÕES</div><div class="big">'+t+'</div>'+(L==='service'?'<div class="bar"><i style="width:'+Math.round((me.svc||0)*100)+'%;background:#46ff8c"></i></div><div class="sm">'+(me.svcDone?'<b>W</b> ou <b>SHIFT</b> para decolar':'pode sair antes com W ou SHIFT')+'</div>':'');
   } else {
     const c=(ok,txt)=>'<div class="'+(ok?'ok':'no')+'">'+(ok?''+ICO.check+' ':''+ICO.x+' ')+txt+'</div>';
@@ -4537,7 +4538,7 @@ function renderLiveBuy(){
   if(tab==='veiculo'){ const cur=LIVE.role[0]||LIVE.wantRole||'assalto', T2=me.team, idx=[]; planes.forEach((p,k)=>{ if(p.team===T2) idx.push(k); });
     const ic={assalto:CLASSES.assalto.icon,biplace:CLASSES.defesa.icon,bi_art:ICO.target,heli:ICO.heli,heli_art:ICO.target};
     $('bclasses').innerHTML=ROLES.map(r=>{ const own=cur===r, who=idx.find(k=>k!==0&&LIVE.role[k]===r); return '<div class="card shop'+(own?' sel own':'')+'" data-role="'+r+'"><div class="ic">'+ic[r]+'</div><b>'+ROLE_INFO[r].nm+'</b><p>'+ROLE_INFO[r].txt+'</p><div class="pr">'+(own?ICO.check+' SUA FUNÇÃO':who!==undefined?'trocar com '+planes[who].name:'livre')+'</div></div>'; }).join('')
-      +'<div class="card" style="grid-column:span 2"><b>5 CONTRA 5 · UMA VIDA POR ROUND</b><p>Cada time sai com um caça de assalto (1 lugar), um biplace (piloto + artilheiro) e um helicóptero (piloto + artilheiro). Se o veículo for destruído, quem está dentro salta e continua a pé. Morreu, só no próximo round.</p></div>';
+      +'<div class="card" style="grid-column:span 2"><b>10 CONTRA 10 · UMA VIDA POR ROUND</b><p>Cada time tem 7 caças (assalto e biplace) e 3 helicópteros. Alguns caças já começam no ar, atrás do porta-aviões. Se o veículo for destruído, quem está dentro salta e continua a pé. Morreu, só no próximo round.</p></div>';
     $('secB').textContent=''; $('bshop').innerHTML=''; $('secC').style.display='none'; $('butils').innerHTML='';
   } else if(tab==='soldado'){
     $('bclasses').innerHTML=['smg','fuzil','sniper'].map(k=>{ const w=MWEAP[k], st=(l,v)=>'<div class="st">'+l+' <span class="sb"><i style="width:'+Math.round(Math.min(1,v)*100)+'%"></i></span></div>', own=F.weapon===k, can=own||DEV_FREE||me.money>=WPRICE[k];

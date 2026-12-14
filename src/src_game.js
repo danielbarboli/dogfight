@@ -550,7 +550,8 @@ function landPanel(me){
   if(!me.alive||(!L&&(!a||a.hd<.3||a.along>-15))){ if(el.style.display!=='none') el.style.display='none'; return; }
   el.style.display='block'; let html='';
   if(L){
-    const t={glide:'POUSANDO...',roll:'FREANDO NO CABO',service:'CONSERTANDO E REABASTECENDO '+Math.round((me.svc||0)*100)+'%',launch:'CATAPULTA!'}[L];
+    const RL={cold:'MOTOR DESLIGADO',warm:'AQUECENDO O MOTOR...',taxi:'TAXIANDO PARA A PISTA',hold:'NA PISTA — ACELERE E SOLTE O FREIO',glide:'POUSANDO...',service:'CONSERTANDO E REABASTECENDO '+Math.round((me.svc||0)*100)+'%',launch:'CATAPULTA!'};
+    const t=L==='roll'?(me.brake?'FREANDO NO CABO':'DECOLANDO!'):(RL[L]||'NO CONVÉS');
     html='<div class="lt">'+ICO.anchor+' PORTA-AVIÕES</div><div class="big">'+t+'</div>'+(L==='service'?'<div class="bar"><i style="width:'+Math.round((me.svc||0)*100)+'%;background:#46ff8c"></i></div><div class="sm">'+(me.svcDone?'<b>W</b> ou <b>SHIFT</b> para decolar':'pode sair antes com W ou SHIFT')+'</div>':'');
   } else {
     const c=(ok,txt)=>'<div class="'+(ok?'ok':'no')+'">'+(ok?''+ICO.check+' ':''+ICO.x+' ')+txt+'</div>';
@@ -748,7 +749,7 @@ function renderLiveBuy(){
   if(tab==='veiculo'){ const cur=LIVE.role[0]||LIVE.wantRole||'assalto', T2=me.team, idx=[]; planes.forEach((p,k)=>{ if(p.team===T2) idx.push(k); });
     const ic={assalto:CLASSES.assalto.icon,biplace:CLASSES.defesa.icon,bi_art:ICO.target,heli:ICO.heli,heli_art:ICO.target};
     $('bclasses').innerHTML=ROLES.map(r=>{ const own=cur===r, who=idx.find(k=>k!==0&&LIVE.role[k]===r); return '<div class="card shop'+(own?' sel own':'')+'" data-role="'+r+'"><div class="ic">'+ic[r]+'</div><b>'+ROLE_INFO[r].nm+'</b><p>'+ROLE_INFO[r].txt+'</p><div class="pr">'+(own?ICO.check+' SUA FUNÇÃO':who!==undefined?'trocar com '+planes[who].name:'livre')+'</div></div>'; }).join('')
-      +'<div class="card" style="grid-column:span 2"><b>5 CONTRA 5 · UMA VIDA POR ROUND</b><p>Cada time sai com um caça de assalto (1 lugar), um biplace (piloto + artilheiro) e um helicóptero (piloto + artilheiro). Se o veículo for destruído, quem está dentro salta e continua a pé. Morreu, só no próximo round.</p></div>';
+      +'<div class="card" style="grid-column:span 2"><b>10 CONTRA 10 · UMA VIDA POR ROUND</b><p>Cada time tem 7 caças (assalto e biplace) e 3 helicópteros. Alguns caças já começam no ar, atrás do porta-aviões. Se o veículo for destruído, quem está dentro salta e continua a pé. Morreu, só no próximo round.</p></div>';
     $('secB').textContent=''; $('bshop').innerHTML=''; $('secC').style.display='none'; $('butils').innerHTML='';
   } else if(tab==='soldado'){
     $('bclasses').innerHTML=['smg','fuzil','sniper'].map(k=>{ const w=MWEAP[k], st=(l,v)=>'<div class="st">'+l+' <span class="sb"><i style="width:'+Math.round(Math.min(1,v)*100)+'%"></i></span></div>', own=F.weapon===k, can=own||DEV_FREE||me.money>=WPRICE[k];
