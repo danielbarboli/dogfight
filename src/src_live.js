@@ -64,7 +64,7 @@ function deckClamp(f){ const B=f.deck; if(!B) return; deckLocalXZ(B,f.pos.x,f.po
   if(x!==_dk.x||z!==_dk.z){ deckWorld(B,x,z,_dk); f.pos.x=_dk.x; f.pos.z=_dk.z; } }
 function deckPoint(B,lx,lz){ const v=new V3(0,B.deckY,0); deckWorld(B,lx,lz,v); return v; }
 /* vagas: atrás do ponto de alinhamento, dos dois lados da pista (bombordo primeiro) */
-const PARK=[[-18,72],[18,72],[-18,98],[18,98],[-18,46],[-20,24]], HPARK=[[-22,-60],[22,-60],[-22,-110],[22,-110],[-22,-160],[22,-160]], LINEUP_Z=14, BOW_Z=-322, VR=58;
+const PARK=[[-18,104],[18,104],[-18,60],[18,60],[-18,18],[18,18],[0,-26]], HPARK=[[-22,-60],[22,-60],[-22,-110],[22,-110],[-22,-160],[22,-160]], LINEUP_Z=14, BOW_Z=-322, VR=58;
 const VPRICE={aviao:1200,heli:600};
 function parkDeckHeli(i,k){ const H=helis[i], B=BASES[planes[i].team], sl=HPARK[Math.min(k,HPARK.length-1)]; H.team=planes[i].team; H.sc=HELI_SC;
   const pos=deckPoint(B,sl[0],sl[1]); pos.y=B.deckY+2.15*HELI_SC+.05; const yaw=Math.atan2(-B.dir.x,-B.dir.z);
@@ -83,7 +83,7 @@ function parkPlane(i,k,n){ const p=planes[i], B=BASES[p.team], sl=PARK[Math.min(
   const pos=deckPoint(B,sl[0],sl[1]); pos.y=B.tdP.y;
   p.spawn(pos,0); p.q.copy(B.qDeck); p.speed=0; p.vel.set(0,0,0); p.landState='cold'; p.rpm=0; p.svc=1; p.svcDone=true; p.relOk=false; p.launchDelay=0; p.unmanned=false; p.hasBomb=false;
   p.root.updateMatrixWorld(true); p.alive=false; p.root.visible=true; p.parkPos=pos.clone(); p.parkL=sl; }
-function deckSpawn(i,k,n){ const F=fighters[i], B=BASES[planes[i].team]; const lx=-10+k*5.5, lz=54+(k%2)*5; const w=deckPoint(B,lx,lz);
+function deckSpawn(i,k,n){ const F=fighters[i], B=BASES[planes[i].team]; const col=k%5, row=(k/5)|0; const lx=-20+col*10, lz=50+row*8; const w=deckPoint(B,lx,lz); // até 10 pessoas em 2 fileiras de 5, dentro do convés
   const tgt=vehPos(i)||B.tdP; F.spawn(w.x,w.z,Math.atan2(tgt.x-w.x,tgt.z-w.z)); F.deck=B; F.spawned=true; LIVE.mode[i]='navio'; }
 function boardPlane(i){ const p=planes[i], t=p.team, B=BASES[t];
   const pos=p.parkPos?p.parkPos.clone():deckPoint(B,0,LINEUP_Z); pos.y=B.tdP.y; roleCls(i); p.spawn(pos,0); tunePlane(i); p.q.copy(B.qDeck); p.speed=0; p.vel.set(0,0,0); p.svc=1; p.svcDone=true; p.relOk=false; p.unmanned=false; p.grace=3;
@@ -305,7 +305,7 @@ function liveSetupRound(){
   // "só teclado", mas isso é um interruptor global que ficava grudado: se fosse apertado uma vez, TODO voo
   // seguinte virava WASD ("o WASD está controlando o avião"). Resetando aqui, o voo sempre começa pelo cursor.
   mouse.aimMode=true; if(typeof player!=='undefined'&&player){ player.mouseAim=true; player.assist=false; }
-  planes.forEach(p=>{ p.alive=false; p.unmanned=false; p.root.visible=false; p.hasBomb=false; p.landState=null; });
+  planes.forEach(p=>{ p.alive=false; p.unmanned=false; p.root.visible=false; p.hasBomb=false; p.landState=null; p.scrambleT=undefined; });
   fighters.forEach(f=>{ endJumpFx(f); f.alive=false; f.spawned=false; f.jumping=null; f.deck=null; f.g.visible=false; if(f.cshadow) f.cshadow.visible=false; });
   helis.forEach(h=>{ h.alive=false; h.root.visible=false; h.unmanned=false; });
   setupPads(); siteDecor(); buildTerminals(); prepProps();
@@ -316,9 +316,20 @@ function liveSetupRound(){
   fighters[0].botCtl=LIVE.auto;
   for(let i=0;i<planes.length;i++){ LIVE.mode[i]=null; LIVE.bd[i]=rand(.3,1.8); LIVE.landT[i]=0; fighters[i].team=planes[i].team; helis[i].team=planes[i].team; }
   const st=LIVE.start;
+  // alguns caças-bot começam JÁ NO AR, atrás do próprio porta-aviões, voando pro centro: dogfight imediato
+  // ("as aeronaves já estão voando te chamando pra briga") em vez de todo mundo parado no convés esperando decolar.
+  const SCRAMBLE=new Set();
+  if(st==='navio'){ ['A','D'].forEach(t=>{ const pl=[]; planes.forEach((p,i)=>{ if(p.team===t&&(i!==0||LIVE.auto)&&(LIVE.role[i]==='assalto'||LIVE.role[i]==='biplace')) pl.push(i); }); pl.slice(-3).forEach(i=>SCRAMBLE.add(i)); }); }
   ['A','D'].forEach(t=>{ const idx=[]; planes.forEach((p,i)=>{ if(p.team===t) idx.push(i); }); const n=idx.length; idx.sort((x,y)=>x===0?-1:y===0?1:0);
+    let air=0;
     idx.forEach((i,k)=>{
-      if(st==='navio'){ if(!LIVE.role[i]){ LIVE.role[i]='assalto'; LIVE.veh[i]='aviao'; } planes[i].parkPos=null; helis[i].deckPos=null; parkByRole(i); deckSpawn(i,k,n); }
+      if(st==='navio'&&SCRAMBLE.has(i)){ const B=BASES[t], toC=new V3(CITY.x-B.pos.x,0,CITY.z-B.pos.z).normalize(), side=new V3(-toC.z,0,toC.x);
+        planes[i].parkPos=null; helis[i].deckPos=null;
+        const pos=B.pos.clone().addScaledVector(toC,-150-air*80).addScaledVector(side,(air-1)*95); pos.y=B.deckY+160+air*24; air++;
+        LIVE.mode[i]='aviao'; planes[i].spawn(pos,Math.atan2(-toC.x,-toC.z)); planes[i].unmanned=false; planes[i].grace=2.5; planes[i].liftT=undefined; planes[i].scrambleT=time; roleCls(i);
+        // motor ligado e cruzeiro: um avião já em voo precisa de rpm/throttle setados (senão, ao pousar/decolar depois, a física do convés usa rpm indefinido e vira NaN)
+        const p=planes[i]; p.landState=null; p.rpm=1; p.throttle=.85; p.brake=false; p.rotP=0; p.lat=0; p.latV=0; p.rotM=0; p.gT=0; p.launchDelay=0; p.txU=0; const fw=new V3(0,0,-1).applyQuaternion(p.q); p.speed=150; p.vel.copy(fw).multiplyScalar(150); }
+      else if(st==='navio'){ if(!LIVE.role[i]){ LIVE.role[i]='assalto'; LIVE.veh[i]='aviao'; } planes[i].parkPos=null; helis[i].deckPos=null; parkByRole(i); deckSpawn(i,k,n); }
       else if(st==='ar'){ const B=BASES[t], dir=new V3(CITY.x-B.pos.x,0,CITY.z-B.pos.z).normalize(), side=new V3(-dir.z,0,dir.x); const far=t==='A'?1500:900;
         const pos=new V3(CITY.x,0,CITY.z).addScaledVector(dir,-far).addScaledVector(side,(k-(n-1)/2)*90); pos.y=Math.max(240,terrainH(pos.x,pos.z)+190)+k*12;
         LIVE.mode[i]='aviao'; planes[i].spawn(pos,Math.atan2(-dir.x,-dir.z)); planes[i].unmanned=false; }
@@ -375,6 +386,7 @@ function livePlayerHolds(dt){
 function liveBrains(dt){
   const late=LIVE.t>210;
   for(let i=0;i<planes.length;i++){ if(!isBotP(i)||LIVE.mode[i]!=='aviao') continue; const p=planes[i]; if(!p.alive||p.landState) continue;
+    if(p.scrambleT!==undefined&&time-p.scrambleT<16&&hpFrac(p)>.3&&p.fuel>10) continue; // caça que começou já no ar: luta antes de pensar em saltar/pousar
     const hd=cityDist(p.pos), hp=hpFrac(p), t=p.team; if(BOMB.state==='carried'&&crewOf(i).indexOf(BOMB.holder)>=0&&LIVE.mode[BOMB.holder]==='passageiro'){ if(hd<800||hp<.3) setMode(i,'saltando',{why:'saltou com a bomba'}); continue; } if(LIVE.ace[t]===i&&BOMB.holder!==i){ if(hp<.2||p.fuel<=0) setMode(i,'saltando',{why:'saltou'}); continue; } let go=late||p.fuel<=0;
     if(!go){ if(t==='A'){ if(BOMB.holder===i) go=hd<800||hp<.35; else go=((BOMB.state!=='carried'||LIVE.mode[BOMB.holder]!=='aviao')&&hd<(C4.on&&C4.state==='armed'?3500:2400))||hp<.35; }
       else { const bombOff=BOMB.state!=='carried'||LIVE.mode[BOMB.holder]!=='aviao'; go=(bombOff&&hd<2200)||(countMode('A','aviao')===0&&hd<1500)||hp<.25; } }
@@ -646,7 +658,7 @@ function guardsUpdate(dt){ if(R.stage!=='live') { GUARDS.forEach(g=>{ if(g.g.vis
   for(const g of GUARDS){ if(!g.spawned||!g.j) continue; if(g.alive) guardAI(g,dt); g.update(dt); } }
 function liveFoes(f){ return f.team==='A'?GUARDS:[]; }
 /* ---------- tripulação 5×5: caça de assalto (1 lugar), biplace (piloto + artilheiro), helicóptero (piloto + artilheiro) ---------- */
-const ROLES=['assalto','biplace','heli','bi_art','heli_art'];
+const ROLES=['assalto','assalto','heli','biplace','assalto','heli','assalto','biplace','assalto','heli']; // 7 aviões (5 assalto + 2 biplace) + 3 helis por time
 const ROLE_INFO={
   assalto:{nm:'PILOTO DO CAÇA DE ASSALTO',veh:'aviao',txt:'Vai sozinho no avião mais rápido e que mais bate. Bom para levar a bomba e caçar.'},
   biplace:{nm:'PILOTO DO BIPLACE',veh:'aviao',txt:'Avião mais lento e mais resistente. Atrás vai um artilheiro cobrindo a sua cauda.'},
@@ -670,7 +682,11 @@ function switchRole(r){ const T=player.team, idx=[]; planes.forEach((p,i)=>{ if(
   idx.forEach(i=>{ const inf=ROLE_INFO[LIVE.role[i]]; LIVE.veh[i]=inf.veh; LIVE.host[i]=inf.host?idx.find(j=>LIVE.role[j]===inf.host):undefined; });
   idx.forEach(i=>{ planes[i].alive=false; planes[i].root.visible=false; planes[i].parkPos=null; helis[i].alive=false; helis[i].root.visible=false; helis[i].deckPos=null; });
   idx.forEach(i=>parkByRole(i)); }
-function parkByRole(i){ const r=LIVE.role[i]; if(r==='assalto'||r==='biplace'){ roleCls(i); parkPlane(i,r==='assalto'?0:1,2); } else if(r==='heli') parkDeckHeli(i,0); }
+function parkByRole(i){ const r=LIVE.role[i], t=planes[i].team;
+  if(r==='assalto'||r==='biplace'){ roleCls(i);
+    let k=0; for(let j=0;j<i;j++){ if(planes[j].team!==t) continue; const rj=LIVE.role[j]; if(rj==='assalto'||rj==='biplace') k++; } // slot único entre os aviões do time
+    parkPlane(i,k,PARK.length); }
+  else if(r==='heli'){ let k=0; for(let j=0;j<i;j++){ if(planes[j].team===t&&LIVE.role[j]==='heli') k++; } parkDeckHeli(i,k); } }
 /* artilheiro: entra no veículo do piloto e fica atirando */
 function seatGunner(i,quiet){ const F=fighters[i]; endJumpFx(F); F.jumping=null; F.alive=false; F.spawned=false; F.deck=null; F.g.visible=false; if(F.cshadow) F.cshadow.visible=false;
   const V=hostBody(i), fv=V?new V3(0,0,-1).applyQuaternion(V.q):new V3(0,0,1); LIVE.gun[i]={yaw:Math.atan2(-fv.x,-fv.z),pitch:0,bt:0,fire:false,cd:0,tgt:null,t:0};

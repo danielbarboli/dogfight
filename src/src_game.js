@@ -454,7 +454,7 @@ const marks=[], smk=[];
 const cityMk=mkMarker('obj','<div class="ring"></div><div class="arr">➤</div><div class="lab"></div>');
 const repMk=mkMarker('rep','<div class="plus">'+ICO.medic+'</div><div class="arr">➤</div><div class="lab"></div>');
 const bpip=document.createElement('div'); bpip.id='bpip'; bpip.innerHTML='<div class="dia"></div><div class="t">PONTO DA BOMBA</div>'; $('marks').appendChild(bpip);
-for(let i=0;i<12;i++){ const m=mkMarker('en',ENEMY_MK); m.style.display='none'; smk.push({el:m,ally:false}); }
+for(let i=0;i<22;i++){ const m=mkMarker('en',ENEMY_MK); m.style.display='none'; smk.push({el:m,ally:false}); } // marcadores de soldado no HUD: até 20 pessoas (10 por time) + margem
 for(let i=0;i<7;i++){ const el=document.createElement('div'); el.className='bub'; $('bubs').appendChild(el); bubEls.push({el,t:0,q:null}); }
 const radar=$('radar'), rctx=radar.getContext('2d');
 function drawRadar(){
@@ -660,9 +660,9 @@ function updateCamera(dt){
 
 /* ================= times, rodadas e loja ================= */
 const player=new Plane('VOCÊ',true,'A');
-const allies=['ZÉ TURBINA','CAPITÃO PIPOCA','BIGODE','SOMBRA'].map(n=>new Plane(n,false,'A'));
-const enemies=['MARRETA','DONA CREUSA','TOUCINHO','CABO MENDES','FAÍSCA'].map(n=>new Plane(n,false,'D'));
-const bots=[...allies,...enemies]; const TEAM_N={A:5,D:5};
+const allies=['ZÉ TURBINA','CAPITÃO PIPOCA','BIGODE','SOMBRA','TRUCO','PANTERA','FURACÃO','GAVIÃO','ZEPPELIN'].map(n=>new Plane(n,false,'A'));
+const enemies=['MARRETA','DONA CREUSA','TOUCINHO','CABO MENDES','FAÍSCA','CANHOTO','VIÚVA','TREMELUZ','BODE','MORCEGO'].map(n=>new Plane(n,false,'D'));
+const bots=[...allies,...enemies]; const TEAM_N={A:10,D:10};
 planes.push(player,...bots);
 planes.forEach(p=>{ fighters.push(new Fighter(p.name,p.isPlayer,p.team)); helis.push(new Heli(p.name,p.isPlayer,p.team)); });
 const ALLU=planes.concat(helis);
@@ -678,7 +678,7 @@ const STAGES=['melee','air','heli']; R.stage='melee'; R.si=0; R.partida=1; R.mA=
   }
 })();
 bots.forEach((b,i)=>{ b.esc=i%2?1:-1; marks.push({el:mkMarker('en',ENEMY_MK),ally:false,hp:null}); marks[i].hp=marks[i].el.querySelector('.hpb i'); });
-['assalto','defesa','sniper','suporte','assalto'].forEach((c,k)=>{ enemies[k].cls=c; }); allies[2].cls='assalto'; allies[3].cls='defesa';
+enemies.forEach((e,k)=>{ e.cls=['assalto','defesa','sniper','suporte'][k%4]; }); allies.forEach((a,k)=>{ a.cls=['assalto','defesa','sniper','suporte'][k%4]; });
 function setPhase(ph){ R.phase=ph; state=ph==='menu'?'menu':'play'; }
 function assignTeams(){ player.team=R.side; const other=R.side==='A'?'D':'A', mine=(R.side==='A'?TEAM_N.A:TEAM_N.D)-1; bots.forEach((b,k)=>{ b.team=k<mine?R.side:other; }); planes.forEach((p,i)=>{ fighters[i].team=p.team; helis[i].team=p.team; }); }
 function assignAllyClasses(){ const pool=['suporte','defesa','assalto','sniper'].filter(c=>c!==player.cls); allies[0].cls=pool[0]; allies[1].cls=pool[1]; }
