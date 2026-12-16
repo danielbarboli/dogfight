@@ -118,7 +118,7 @@ function gunModel(w,big){
 const COL=[], PLAT=[], RAMPS=[], STEPUP=2.4;
 function mGroundY(x,z,feet){
   if(DECKS.length&&(Math.abs(x-CITY.x)>600)){ const D=deckAt(x,z); if(D) return D.B.deckY; }
-  const base=CITY.y+GROUND_OFF, lim=feet+STEPUP;
+  const base=Math.max(CITY.y,terrainH(x,z))+GROUND_OFF, lim=feet+STEPUP; // piso segue a montanha fora do planalto: quem pousa de paraquedas na encosta fica em cima do terreno, não atravessa o mapa
   // a rampa manda: enquanto estiver na rampa, os terraços não "puxam" ninguém para cima
   let rh=-1e9, onRamp=false;
   for(let i=0;i<RAMPS.length;i++){ const r=RAMPS[i]; if(Math.abs(x-r.x)>r.hx||Math.abs(z-r.z)>r.hz) continue;
