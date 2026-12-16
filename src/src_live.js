@@ -305,7 +305,7 @@ function liveSetupRound(){
   // "só teclado", mas isso é um interruptor global que ficava grudado: se fosse apertado uma vez, TODO voo
   // seguinte virava WASD ("o WASD está controlando o avião"). Resetando aqui, o voo sempre começa pelo cursor.
   mouse.aimMode=true; if(typeof player!=='undefined'&&player){ player.mouseAim=true; player.assist=false; }
-  planes.forEach(p=>{ p.alive=false; p.unmanned=false; p.root.visible=false; p.hasBomb=false; p.landState=null; p.scrambleT=undefined; });
+  planes.forEach(p=>{ p.alive=false; p.unmanned=false; p.root.visible=false; p.hasBomb=false; p.landState=null; });
   fighters.forEach(f=>{ endJumpFx(f); f.alive=false; f.spawned=false; f.jumping=null; f.deck=null; f.g.visible=false; if(f.cshadow) f.cshadow.visible=false; });
   helis.forEach(h=>{ h.alive=false; h.root.visible=false; h.unmanned=false; });
   setupPads(); siteDecor(); buildTerminals(); prepProps();
@@ -316,20 +316,9 @@ function liveSetupRound(){
   fighters[0].botCtl=LIVE.auto;
   for(let i=0;i<planes.length;i++){ LIVE.mode[i]=null; LIVE.bd[i]=rand(.3,1.8); LIVE.landT[i]=0; fighters[i].team=planes[i].team; helis[i].team=planes[i].team; }
   const st=LIVE.start;
-  // alguns caças-bot começam JÁ NO AR, atrás do próprio porta-aviões, voando pro centro: dogfight imediato
-  // ("as aeronaves já estão voando te chamando pra briga") em vez de todo mundo parado no convés esperando decolar.
-  const SCRAMBLE=new Set();
-  if(st==='navio'){ ['A','D'].forEach(t=>{ const pl=[]; planes.forEach((p,i)=>{ if(p.team===t&&(i!==0||LIVE.auto)&&(LIVE.role[i]==='assalto'||LIVE.role[i]==='biplace')) pl.push(i); }); pl.slice(-3).forEach(i=>SCRAMBLE.add(i)); }); }
   ['A','D'].forEach(t=>{ const idx=[]; planes.forEach((p,i)=>{ if(p.team===t) idx.push(i); }); const n=idx.length; idx.sort((x,y)=>x===0?-1:y===0?1:0);
-    let air=0;
     idx.forEach((i,k)=>{
-      if(st==='navio'&&SCRAMBLE.has(i)){ const B=BASES[t], toC=new V3(CITY.x-B.pos.x,0,CITY.z-B.pos.z).normalize(), side=new V3(-toC.z,0,toC.x);
-        planes[i].parkPos=null; helis[i].deckPos=null;
-        const pos=B.pos.clone().addScaledVector(toC,-150-air*80).addScaledVector(side,(air-1)*95); pos.y=B.deckY+160+air*24; air++;
-        LIVE.mode[i]='aviao'; planes[i].spawn(pos,Math.atan2(-toC.x,-toC.z)); planes[i].unmanned=false; planes[i].grace=2.5; planes[i].liftT=undefined; planes[i].scrambleT=time; roleCls(i);
-        // motor ligado e cruzeiro: um avião já em voo precisa de rpm/throttle setados (senão, ao pousar/decolar depois, a física do convés usa rpm indefinido e vira NaN)
-        const p=planes[i]; p.landState=null; p.rpm=1; p.throttle=.85; p.brake=false; p.rotP=0; p.lat=0; p.latV=0; p.rotM=0; p.gT=0; p.launchDelay=0; p.txU=0; const fw=new V3(0,0,-1).applyQuaternion(p.q); p.speed=150; p.vel.copy(fw).multiplyScalar(150); }
-      else if(st==='navio'){ if(!LIVE.role[i]){ LIVE.role[i]='assalto'; LIVE.veh[i]='aviao'; } planes[i].parkPos=null; helis[i].deckPos=null; parkByRole(i); deckSpawn(i,k,n); }
+      if(st==='navio'){ if(!LIVE.role[i]){ LIVE.role[i]='assalto'; LIVE.veh[i]='aviao'; } planes[i].parkPos=null; helis[i].deckPos=null; parkByRole(i); deckSpawn(i,k,n); }
       else if(st==='ar'){ const B=BASES[t], dir=new V3(CITY.x-B.pos.x,0,CITY.z-B.pos.z).normalize(), side=new V3(-dir.z,0,dir.x); const far=t==='A'?1500:900;
         const pos=new V3(CITY.x,0,CITY.z).addScaledVector(dir,-far).addScaledVector(side,(k-(n-1)/2)*90); pos.y=Math.max(240,terrainH(pos.x,pos.z)+190)+k*12;
         LIVE.mode[i]='aviao'; planes[i].spawn(pos,Math.atan2(-dir.x,-dir.z)); planes[i].unmanned=false; }
@@ -386,7 +375,6 @@ function livePlayerHolds(dt){
 function liveBrains(dt){
   const late=LIVE.t>210;
   for(let i=0;i<planes.length;i++){ if(!isBotP(i)||LIVE.mode[i]!=='aviao') continue; const p=planes[i]; if(!p.alive||p.landState) continue;
-    if(p.scrambleT!==undefined&&time-p.scrambleT<16&&hpFrac(p)>.3&&p.fuel>10) continue; // caça que começou já no ar: luta antes de pensar em saltar/pousar
     const hd=cityDist(p.pos), hp=hpFrac(p), t=p.team; if(BOMB.state==='carried'&&crewOf(i).indexOf(BOMB.holder)>=0&&LIVE.mode[BOMB.holder]==='passageiro'){ if(hd<800||hp<.3) setMode(i,'saltando',{why:'saltou com a bomba'}); continue; } if(LIVE.ace[t]===i&&BOMB.holder!==i){ if(hp<.2||p.fuel<=0) setMode(i,'saltando',{why:'saltou'}); continue; } let go=late||p.fuel<=0;
     if(!go){ if(t==='A'){ if(BOMB.holder===i) go=hd<800||hp<.35; else go=((BOMB.state!=='carried'||LIVE.mode[BOMB.holder]!=='aviao')&&hd<(C4.on&&C4.state==='armed'?3500:2400))||hp<.35; }
       else { const bombOff=BOMB.state!=='carried'||LIVE.mode[BOMB.holder]!=='aviao'; go=(bombOff&&hd<2200)||(countMode('A','aviao')===0&&hd<1500)||hp<.25; } }

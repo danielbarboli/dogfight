@@ -749,7 +749,7 @@ function renderLiveBuy(){
   if(tab==='veiculo'){ const cur=LIVE.role[0]||LIVE.wantRole||'assalto', T2=me.team, idx=[]; planes.forEach((p,k)=>{ if(p.team===T2) idx.push(k); });
     const ic={assalto:CLASSES.assalto.icon,biplace:CLASSES.defesa.icon,bi_art:ICO.target,heli:ICO.heli,heli_art:ICO.target};
     $('bclasses').innerHTML=ROLES.map(r=>{ const own=cur===r, who=idx.find(k=>k!==0&&LIVE.role[k]===r); return '<div class="card shop'+(own?' sel own':'')+'" data-role="'+r+'"><div class="ic">'+ic[r]+'</div><b>'+ROLE_INFO[r].nm+'</b><p>'+ROLE_INFO[r].txt+'</p><div class="pr">'+(own?ICO.check+' SUA FUNÇÃO':who!==undefined?'trocar com '+planes[who].name:'livre')+'</div></div>'; }).join('')
-      +'<div class="card" style="grid-column:span 2"><b>10 CONTRA 10 · UMA VIDA POR ROUND</b><p>Cada time tem 7 caças (assalto e biplace) e 3 helicópteros. Alguns caças já começam no ar, atrás do porta-aviões. Se o veículo for destruído, quem está dentro salta e continua a pé. Morreu, só no próximo round.</p></div>';
+      +'<div class="card" style="grid-column:span 2"><b>10 CONTRA 10 · UMA VIDA POR ROUND</b><p>Cada time tem 7 caças (assalto e biplace) e 3 helicópteros, todos saindo do porta-aviões. Se o veículo for destruído, quem está dentro salta e continua a pé. Morreu, só no próximo round.</p></div>';
     $('secB').textContent=''; $('bshop').innerHTML=''; $('secC').style.display='none'; $('butils').innerHTML='';
   } else if(tab==='soldado'){
     $('bclasses').innerHTML=['smg','fuzil','sniper'].map(k=>{ const w=MWEAP[k], st=(l,v)=>'<div class="st">'+l+' <span class="sb"><i style="width:'+Math.round(Math.min(1,v)*100)+'%"></i></span></div>', own=F.weapon===k, can=own||DEV_FREE||me.money>=WPRICE[k];
