@@ -1,5 +1,6 @@
 /* ================= RODADA 3: HELICÓPTEROS ================= */
 const helis=[];
+const _hq=new THREE.Quaternion();
 const HPARTS={cockpit:{label:'Cabine',hp:50},rotor:{label:'Rotor',hp:90},tail:{label:'Cauda',hp:80},engine:{label:'Motor',hp:110},body:{label:'Fuselagem',hp:220}};
 const H_ORDER=['cockpit','rotor','tail','engine','body'];
 const HW_GUN={name:'METRALHADORA',rate:12,dmg:8,speed:420,spread:.006,col:0xfff0b0,len:9,th:.1};
@@ -216,8 +217,14 @@ function heliCamera(dt){
   let h=helis[0];
   if(!h.alive&&R.deathT<=0){ if(!R.spec||!R.spec.alive||!(R.spec instanceof Heli)) R.spec=helis.find(x=>x.alive&&x.team===player.team)||helis.find(x=>x.alive)||h; h=R.spec; }
   if(h===helis[0]&&h.alive&&camMode===0){
-    camera.position.copy(h.root.localToWorld(_o.set(0,.72,-1.75)));
-    _q1.setFromAxisAngle(AX,h.look); camera.quaternion.copy(h.q).multiply(_q1); _q1.setFromAxisAngle(AX,-h.tiltP*.7); camera.quaternion.multiply(_q1);
+    // câmera estável: posição suavizada e orientação montada a partir do RUMO (yaw) com pitch/roll amortecidos,
+    // em vez de copiar a atitude do heli direto — assim não treme junto com o rotor/inclinação.
+    const tp=h.root.localToWorld(_o.set(0,.74,-1.9));
+    camera.position.lerp(tp,1-Math.exp(-20*dt));
+    _hq.setFromAxisAngle(AY,h.yaw);
+    _q1.setFromAxisAngle(AX,h.look-h.tiltP*.5); _hq.multiply(_q1);
+    _q1.setFromAxisAngle(AZ,h.tiltR*.4); _hq.multiply(_q1);
+    camera.quaternion.slerp(_hq,1-Math.exp(-14*dt));
     camera.fov+=(74-camera.fov)*Math.min(1,5*dt); h.parts.rotor.disc.visible=true;
   } else {
     const c=Math.cos(h.yaw), s=Math.sin(h.yaw), hk=h.sc||1; _v1.set(h.pos.x+s*24*hk,h.pos.y+8*hk,h.pos.z+c*24*hk);
