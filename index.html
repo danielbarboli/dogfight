@@ -399,7 +399,16 @@ function waterTex(){
 function waterNormal(){ const S=256, c=document.createElement('canvas'); c.width=c.height=S; const x=c.getContext('2d'), im=x.createImageData(S,S), H=new Float32Array(S*S); const r=mulberry(11); const waves=[]; for(let i=0;i<14;i++) waves.push([r()*6.283,1+Math.floor(r()*6),1+Math.floor(r()*6),r()*6.283,.3+r()*.7]); for(let j=0;j<S;j++) for(let i=0;i<S;i++){ let h=0; for(const w of waves){ h+=Math.sin((i*w[1]*Math.cos(w[0])+j*w[2]*Math.sin(w[0]))*6.283/S*2+w[3])*w[4]; } H[j*S+i]=h; } for(let j=0;j<S;j++) for(let i=0;i<S;i++){ const dx=H[j*S+(i+1)%S]-H[j*S+(i-1+S)%S], dy=H[((j+1)%S)*S+i]-H[((j-1+S)%S)*S+i]; const nx=-dx*.35, ny=-dy*.35, nz=1, l=Math.hypot(nx,ny,nz), k=(j*S+i)*4; im.data[k]=(nx/l*.5+.5)*255; im.data[k+1]=(ny/l*.5+.5)*255; im.data[k+2]=(nz/l*.5+.5)*255; im.data[k+3]=255; } x.putImageData(im,0,0); const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(160,160); return t; }
 const TILE=70, WSIZE=16000;
 const wtex=waterTex(); wtex.repeat.set(WSIZE/TILE,WSIZE/TILE);
-const water=new THREE.Mesh(new THREE.PlaneGeometry(WSIZE,WSIZE).rotateX(-Math.PI/2),new THREE.MeshPhongMaterial({color:0x2a8fc4,map:wtex,specular:0xdff0ff,shininess:90,transparent:true,opacity:.8}));
+// normal map de ondulação: dá brilho/ondas vivas na água (o código já rola este normalMap)
+function waterNorm(){ const c=document.createElement('canvas'); c.width=c.height=256; const g=c.getContext('2d');
+  g.fillStyle='#8080ff'; g.fillRect(0,0,256,256); const r=mulberry(11);
+  for(let i=0;i<1100;i++){ const x=r()*256,y=r()*256,l=6+r()*28,a=(r()-.5)*1.1;
+    const nx=(128+Math.cos(a+1.57)*95)|0, ny=(128+Math.sin(a+1.57)*95)|0;
+    g.strokeStyle='rgba('+nx+','+ny+',255,'+(0.12+r()*0.28)+')'; g.lineWidth=1.4+r()*2.6; g.lineCap='round';
+    for(let ox=-256;ox<=256;ox+=256) for(let oy=-256;oy<=256;oy+=256){ g.beginPath(); g.moveTo(x+ox,y+oy); g.lineTo(x+ox+Math.cos(a)*l,y+oy+Math.sin(a)*l); g.stroke(); } }
+  const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=8; t.repeat.set(WSIZE/TILE*2,WSIZE/TILE*2); return t; }
+const wnorm=waterNorm();
+const water=new THREE.Mesh(new THREE.PlaneGeometry(WSIZE,WSIZE).rotateX(-Math.PI/2),new THREE.MeshPhongMaterial({color:0x2880b6,map:wtex,normalMap:wnorm,normalScale:new THREE.Vector2(.4,.4),specular:0xe6f4ff,shininess:110}));
 water.receiveShadow=true; scene.add(water);
 
 /* ================= terreno: montanhas, vales e mar ================= */
