@@ -543,9 +543,10 @@ class Plane{
       if((this.pos.y<85||terrainH(this.pos.x+_v3.x*150,this.pos.z+_v3.z*150,true)>this.pos.y-40)&&_v3.y<.4) pitchIn=Math.max(pitchIn,.9);
     }
     if((this.flipT||0)>0){ rollIn=0; }
-    S.p+=(pitchIn*auth-S.p)*k; S.r+=(rollIn*(.3+.7*lift)-S.r)*k; S.y+=(I.yaw*auth-S.y)*k;
+    const wA=(P.wingL.alive?1:0)+(P.wingR.alive?1:0); // asas vivas: com só uma, o controle de rolagem cai (um aileron só)
+    S.p+=(pitchIn*auth-S.p)*k; S.r+=(rollIn*(.3+.7*lift)*(wA>=2?1:.5)-S.r)*k; S.y+=(I.yaw*auth-S.y)*k;
     let pb=0; if(!tail.alive) pb-=.45; if(this.speed<22) pb-=(22-this.speed)/22*1.4; if(lift<.3) pb-=(.3-lift)*2; if(this.pos.y>1800) pb-=1;
-    const rb=(lL-lR)*1.2+(lift<.05?Math.sin(time*3+this.aiT)*1.2:0);
+    const rb=(lL-lR)*2.6+(lift<.05?Math.sin(time*3+this.aiT)*1.2:0); // perder uma asa puxa forte pro lado morto (parafuso)
     _q1.setFromAxisAngle(AX,(S.p*(this.assist?1.3:.8)+pb)*dt); this.q.multiply(_q1);
     _q1.setFromAxisAngle(AZ,-(S.r*2+rb)*dt); this.q.multiply(_q1);
     if((this.flipT||0)>0){ this.flipT-=dt; _q1.setFromAxisAngle(AZ,-this.flip*(Math.PI*2/.75)*dt); this.q.multiply(_q1); }
