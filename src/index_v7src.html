@@ -1077,6 +1077,7 @@ function playUpdate(dt){
     if(b.alive){ ai(b,dt); b.fly(dt); weapons(b,dt); b.tr=(b.tr||0)+dt*16; while(b.tr>=1){ b.tr-=1; b.root.localToWorld(_cc.set(0,0,4.2)); pSmoke(_cc.x,_cc.y,_cc.z,false,.55); } }
     else { b.respawnT-=dt; if(b.respawnT<=0) spawnBot(b,false,0); }
   }
+  if(ROBOT.ready) for(let i=0;i<planes.length;i++){ if(!planes[i].robotPilot) planeRobotPilot(planes[i]); }
   for(let i=0;i<planes.length;i++){ if(planes[i].alive) planes[i].tickFx(dt); else if(planes[i].parts) planes[i].tickFx(dt); }
   for(let i=0;i<planes.length;i++) for(let j=i+1;j<planes.length;j++){
     const a=planes[i],b=planes[j]; if(a.alive&&b.alive&&a.pos.distanceTo(b.pos)<9){ const pa=a.center(new V3()); a.kill(b,'colisão'); b.kill(a,'colisão'); if(a.isPlayer||b.isPlayer) alertMsg('COLISÃO'); }
@@ -1088,6 +1089,7 @@ function frame(now){
   requestAnimationFrame(frame);
   let dt=Math.min((now-last)/1000,.05); last=now; if(!(dt>0)) dt=.016;
   if(slowT>0&&!paused){ slowT-=dt; dt*=.3; }
+  if(ROBOT.ready) for(let i=0;i<planes.length;i++){ const pl=planes[i]; if(pl.parts&&!pl.robotPilot) planeRobotPilot(pl); } // piloto robô na cabine (menu e jogo)
   if(!paused){
     time+=dt;
     if(state==='menu') menuUpdate(dt); else playUpdate(dt);

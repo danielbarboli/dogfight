@@ -35,7 +35,7 @@ class Heli{
     add(p,new THREE.BoxGeometry(.9,.25,2.6),col.accent,{},0,.95,1.6);
     sph(p,0,0,0,1.65); sph(p,0,0,1.8,1.35);
     p=mk('cockpit');
-    const gl=new THREE.Mesh(new THREE.SphereGeometry(1.35,22,16,0,Math.PI*2,0,Math.PI*.62),new THREE.MeshStandardMaterial(glass)); gl.scale.set(.95,.9,1.25); gl.position.set(0,.05,-1.85); p.group.add(gl);
+    const gl=new THREE.Mesh(new THREE.SphereGeometry(1.35,22,16,0,Math.PI*2,0,Math.PI*.62),new THREE.MeshStandardMaterial(glass)); gl.scale.set(.95,.9,1.25); gl.position.set(0,.05,-1.85); p.group.add(gl); p.glass=gl;
     [[-.3,.95],[-.95,.8]].forEach(z=>{ const fr=add(p,new THREE.TorusGeometry(1.25,.04,6,24,Math.PI),dark,{},0,.05,-1.85+z[0]*1.2); fr.scale.set(.95*z[1],.9*z[1],1); });
     add(p,new THREE.BoxGeometry(.05,.05,2.6),dark,{},0,1.28,-1.7);
     if(!DASH) DASH=dashTex();
@@ -219,7 +219,8 @@ function heliCamera(dt){
   if(h===helis[0]&&h.alive&&camMode===0){
     // câmera estável: posição suavizada e orientação montada a partir do RUMO (yaw) com pitch/roll amortecidos,
     // em vez de copiar a atitude do heli direto — assim não treme junto com o rotor/inclinação.
-    const tp=h.root.localToWorld(_o.set(0,.74,-1.9));
+    if(h.parts.cockpit.glass) h.parts.cockpit.glass.visible=false; // esconde a cúpula de vidro na visão de dentro — senão ela cobre a tela de azul
+    const tp=h.root.localToWorld(_o.set(0,.45,-1.3));
     camera.position.lerp(tp,1-Math.exp(-20*dt));
     _hq.setFromAxisAngle(AY,h.yaw);
     _q1.setFromAxisAngle(AX,h.look-h.tiltP*.5); _hq.multiply(_q1);
@@ -227,6 +228,7 @@ function heliCamera(dt){
     camera.quaternion.slerp(_hq,1-Math.exp(-14*dt));
     camera.fov+=(74-camera.fov)*Math.min(1,5*dt); h.parts.rotor.disc.visible=true;
   } else {
+    if(helis[0]&&helis[0].parts&&helis[0].parts.cockpit&&helis[0].parts.cockpit.glass) helis[0].parts.cockpit.glass.visible=true; // 3ª pessoa: cúpula de volta
     const c=Math.cos(h.yaw), s=Math.sin(h.yaw), hk=h.sc||1; _v1.set(h.pos.x+s*24*hk,h.pos.y+8*hk,h.pos.z+c*24*hk);
     if(!h.alive&&h.wreck) _v1.copy(h.wreck.position).add(_o.set(20,12,20));
     camera.position.lerp(_v1,1-Math.exp(-6*dt)); camera.lookAt(h.alive?_v2.set(h.pos.x-s*20*hk,h.pos.y+2*hk,h.pos.z-c*20*hk):(h.wreck?h.wreck.position:h.pos)); camera.fov+=(66-camera.fov)*Math.min(1,4*dt);

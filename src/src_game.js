@@ -971,6 +971,7 @@ function frame(now){
   requestAnimationFrame(frame);
   const rawDt=(now-last)/1000;
   let dt=Math.min(rawDt,.05); last=now; if(!(dt>0)) dt=.016;
+  if(ROBOT.ready) for(let i=0;i<planes.length;i++){ const pl=planes[i]; if(pl.parts&&!pl.robotPilot) planeRobotPilot(pl); } // piloto = mesmo robô que anda a pé, na cabine
   try{
     if(rawDt>0&&rawDt<.2&&!paused){ DQ.ema+=(rawDt-DQ.ema)*.05; DQ.t+=rawDt; if(DQ.t>1.5){ DQ.t=0;
         if(DQ.ema>1/38&&DQ.pr>.77){ DQ.pr=Math.max(.75,DQ.pr-.1); DQ.good=0; renderer.setPixelRatio(DQ.pr); if(DQ.pr<.8&&sun.shadow.mapSize.x>1536){ sun.shadow.mapSize.set(1536,1536); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } } }

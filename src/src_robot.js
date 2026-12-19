@@ -42,4 +42,14 @@ function robotTick(F,dt){ if(!F.robo||!F.rmix) return;
   F.rmix.update(dt); }
 function robotSever(F,part){ if(!F.robo||!F.rparts) return; const L=F.rparts[part.name]; if(L) L.forEach(o=>{ o.visible=false; }); }
 
+// piloto do avião = o MESMO robô que anda a pé, afundado na cabine (a fuselagem esconde as pernas; só cabeça+ombros aparecem)
+function planeRobotPilot(pl){
+  if(!ROBOT.ready||pl.robotPilot||!pl.parts||!pl.parts.cockpit) return;
+  const cp=pl.parts.cockpit;
+  const m=THREE.SkeletonUtils.clone(ROBOT.scene); m.scale.setScalar(1.5/ROBOT.h); m.rotation.y=Math.PI; // encara o nariz (-z)
+  const col=ROBO_COL[pl.team]||ROBO_COL.A, seen=new Map();
+  m.traverse(o=>{ if(!o.isMesh) return; o.castShadow=true; o.frustumCulled=false; const src=o.material; let c=seen.get(src); if(!c){ c=src.clone(); if(src.name==='Main') c.color.setHex(col[0]); else if(src.name==='Grey') c.color.setHex(col[1]).multiplyScalar(.85); c.roughness=.45; c.metalness=src.name==='Black'?.2:.1; seen.set(src,c);} o.material=c; });
+  m.position.set(0,-1.12,-.05); cp.group.add(m); pl.robotPilot=m; // afundado: pés dentro da fuselagem
+  if(cp.pilot) cp.pilot.forEach(o=>{ o.visible=false; }); // esconde o busto simples antigo
+}
 loadRobot();
