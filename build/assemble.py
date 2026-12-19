@@ -34,7 +34,7 @@ partC=rep(partC,"sph(p,0,0,-1.4,1.15); sph(p,0,0,.6,1.1); sph(p,0,0,2.5,.95);","
 partC=rep(partC,"const rivet=(x,y)=>{ g.fillStyle='#3a4148'; g.beginPath(); g.arc(x,y,2.6,0,7); g.fill(); g.fillStyle='rgba(255,255,255,.55)'; g.beginPath(); g.arc(x-.8,y-.8,1,0,7); g.fill(); };","const rivet=(x,y)=>{ g.fillStyle='rgba(70,78,86,.35)'; g.beginPath(); g.arc(x,y,1.3,0,7); g.fill(); };")
 partC=rep(partC,"const seamV=x=>{ g.fillStyle='rgba(36,42,50,.9)'; g.fillRect(x-2.5,0,5,512); g.fillStyle='rgba(255,255,255,.6)'; g.fillRect(x+2.5,0,2,512); for(let y=11;y<512;y+=22){ rivet(x+11,y); rivet(x-11,y); } };","const seamV=x=>{ g.fillStyle='rgba(36,42,50,.3)'; g.fillRect(x-1,0,2,512); g.fillStyle='rgba(255,255,255,.25)'; g.fillRect(x+1,0,1,512); for(let y=13;y<512;y+=26){ rivet(x+8,y); } };")
 partC=rep(partC,"const seamH=y=>{ g.fillStyle='rgba(36,42,50,.9)'; g.fillRect(0,y-2.5,512,5); g.fillStyle='rgba(255,255,255,.6)'; g.fillRect(0,y+2.5,512,2); for(let x=11;x<512;x+=22){ rivet(x,y+11); rivet(x,y-11); } };","const seamH=y=>{ g.fillStyle='rgba(36,42,50,.3)'; g.fillRect(0,y-1,512,2); g.fillStyle='rgba(255,255,255,.25)'; g.fillRect(0,y+1,512,1); for(let x=13;x<512;x+=26){ rivet(x,y+8); } };")
-partC=rep(partC,"m.bumpMap=m.map; m.bumpScale=.8;","m.bumpMap=m.map; m.bumpScale=.2;")
+partC=rep(partC,"m.bumpMap=m.map; m.bumpScale=.42;","m.bumpMap=m.map; m.bumpScale=.2;")
 partC=rep(partC,"add(p,G.plate,0x3a3f46,{noDark:true,metalness:.65},-.78,-.2,-.2); add(p,G.plate,0x3a3f46,{noDark:true,metalness:.65},.78,-.2,-.2);","")
 for _n in ['partB','partC','seg6','seg8']:
     pass

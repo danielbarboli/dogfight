@@ -736,14 +736,28 @@ function gunnerHud(){ if(LIVE.mode[0]!=='passageiro') return; const V=hostBody(0
   $('cross').style.display='none'; const xh=$('xhair'); if(xh) xh.style.display='none'; }
 /* ================= ESTILO DESENHO: aviões e helicópteros de madeira, bonecos engraçados que soltam pum ================= */
 let WOODT=null; const WOOD_C=new THREE.Color(0xc08a52), _wc=new THREE.Color();
-function woodTex(){ if(WOODT) return WOODT; const c=document.createElement('canvas'); c.width=c.height=256; const g=c.getContext('2d');
-  for(let k=0;k<8;k++){ const y=k*32, base=175+((k*37)%30); g.fillStyle='rgb('+base+','+Math.round(base*.78)+','+Math.round(base*.52)+')'; g.fillRect(0,y,256,32);
-    for(let i=0;i<14;i++){ g.strokeStyle='rgba(90,55,25,'+(.12+Math.random()*.2).toFixed(2)+')'; g.lineWidth=.6+Math.random()*1.4; g.beginPath(); let yy=y+2+Math.random()*28; g.moveTo(0,yy); for(let x=0;x<=256;x+=16){ yy+=(Math.random()-.5)*2.2; g.lineTo(x,yy); } g.stroke(); }
-    if(Math.random()<.7){ const kx=Math.random()*230+10, ky=y+8+Math.random()*16; g.fillStyle='rgba(80,45,20,.55)'; g.beginPath(); g.ellipse(kx,ky,5+Math.random()*4,3,0,0,7); g.fill(); }
-    g.fillStyle='rgba(50,28,12,.6)'; g.fillRect(0,y,256,2); g.fillStyle='rgba(50,28,12,.75)'; [30,226].forEach(x=>{ g.beginPath(); g.arc(x,y+16,2.2,0,7); g.fill(); }); }
-  WOODT=new THREE.CanvasTexture(c); WOODT.wrapS=WOODT.wrapT=THREE.RepeatWrapping; WOODT.encoding=THREE.sRGBEncoding; return WOODT; }
+// madeira de verniz "premium": alta resolução, grão longo e rico, estrias de verniz e nós — além de brilho que
+// reflete o céu (envMap) pra dar sensação 3D/profissional em vez de madeira fosca tipo papelão.
+function woodTex(){ if(WOODT) return WOODT; const N=512, c=document.createElement('canvas'); c.width=c.height=N; const g=c.getContext('2d');
+  const R=Math.random; const PL=7, ph=N/PL;                          // 7 tábuas largas
+  for(let k=0;k<PL;k++){ const y=k*ph;
+    // base de cada tábua: gradiente vertical (mel claro → âmbar) com variação por tábua
+    const t0=.5+(R()-.5)*.35, hue=28+R()*8; const topc='hsl('+hue+','+(55+R()*12)+'%,'+(60+R()*8)+'%)', botc='hsl('+(hue-4)+','+(58+R()*12)+'%,'+(44+R()*8)+'%)';
+    const lg=g.createLinearGradient(0,y,0,y+ph); lg.addColorStop(0,topc); lg.addColorStop(t0,'hsl('+hue+',60%,54%)'); lg.addColorStop(1,botc); g.fillStyle=lg; g.fillRect(0,y,N,ph);
+    // grão: muitas linhas longas, finas, de tons variados, acompanhando o comprimento
+    for(let i=0;i<13;i++){ const dark=R()>.45; g.strokeStyle=dark?'rgba(78,46,20,'+(.10+R()*.20).toFixed(2)+')':'rgba(255,228,180,'+(.05+R()*.12).toFixed(2)+')'; g.lineWidth=.7+R()*2.2; g.beginPath(); let yy=y+R()*ph; g.moveTo(-4,yy); for(let x=0;x<=N+4;x+=18){ yy+=(R()-.5)*2.4; g.lineTo(x,yy); } g.stroke(); }
+    // nós ocasionais com halo de grão em volta
+    if(R()<.5){ const kx=R()*N, ky=y+ph*.3+R()*ph*.4, rr=3+R()*5; for(let h=4;h>0;h--){ g.strokeStyle='rgba(70,40,18,'+(.5/h).toFixed(2)+')'; g.lineWidth=1; g.beginPath(); g.ellipse(kx,ky,rr+h*2.2,(rr+h*2.2)*.6,0,0,7); g.stroke(); } g.fillStyle='rgba(55,30,14,.8)'; g.beginPath(); g.ellipse(kx,ky,rr,rr*.6,0,0,7); g.fill(); }
+    // emenda entre tábuas (sulco escuro + brilho embaixo)
+    g.fillStyle='rgba(45,25,10,.65)'; g.fillRect(0,y,N,2.5); g.fillStyle='rgba(255,236,196,.28)'; g.fillRect(0,y+2.5,N,1.3);
+    // parafusos de latão nas pontas
+    g.fillStyle='rgba(60,35,15,.7)'; [18,N-18].forEach(x=>{ g.beginPath(); g.arc(x,y+ph*.5,2.4,0,7); g.fill(); g.fillStyle='rgba(255,220,150,.6)'; g.beginPath(); g.arc(x-.7,y+ph*.5-.7,1,0,7); g.fill(); g.fillStyle='rgba(60,35,15,.7)'; });
+  }
+  // estrias longas de verniz (highlights suaves no sentido do comprimento) — leitura de superfície polida
+  for(let i=0;i<28;i++){ g.strokeStyle='rgba(255,240,205,'+(.03+R()*.06).toFixed(2)+')'; g.lineWidth=1+R()*3; g.beginPath(); let yy=R()*N; g.moveTo(0,yy); for(let x=0;x<=N;x+=28){ yy+=(R()-.5)*3; g.lineTo(x,yy); } g.stroke(); }
+  WOODT=new THREE.CanvasTexture(c); WOODT.wrapS=WOODT.wrapT=THREE.RepeatWrapping; WOODT.encoding=THREE.sRGBEncoding; WOODT.anisotropy=8; return WOODT; }
 function woodMat(m,keepMetal){ if(!m||!m.isMeshStandardMaterial||m.transparent||m.userData.wood) return; if(keepMetal&&m.metalness>.55) { m.color.lerp(_wc.set(0x3a2a1c),.5); m.userData.wood=true; return; }
-  m.map=woodTex(); m.bumpMap=m.map; m.bumpScale=.35; m.metalness=.02; m.roughness=.88; m.color.lerp(WOOD_C,.5); m.userData.wood=true; m.needsUpdate=true; }
+  m.map=woodTex(); m.bumpMap=m.map; m.bumpScale=.5; m.metalness=.14; m.roughness=.52; m.envMapIntensity=1.15; m.color.lerp(WOOD_C,.42); m.userData.wood=true; m.needsUpdate=true; }
 function woodParts(parts){ for(const k in parts){ const p=parts[k]; (p.mats||[]).forEach(e=>{ if(e.m.transparent) return; woodMat(e.m,!e.dark); e.base=e.m.color.clone(); e.panel=null; }); } }
 function woodRoot(root){ const share=new Map(); root.traverse(o=>{ if(!o.isMesh||Array.isArray(o.material)) return; woodMat(o.material,true); const m=o.material; if(m.transparent||!m.isMeshStandardMaterial) return; const key=m.color.getHexString().slice(0,4)+(m.map?m.map.uuid:'-'); const s=share.get(key); if(!s) share.set(key,m); else o.material=s; }); }
 /* pum: nuvenzinha verde atrás do boneco + barulhinho */

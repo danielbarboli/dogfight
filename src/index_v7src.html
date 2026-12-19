@@ -407,16 +407,16 @@ function buildParts(cols){
   const parts={};
   function mk(name,pivot,mount){ const d=PART_DEFS[name]; const g=new THREE.Group(); g.name=name; const p={name,label:d.label,max:d.hp,hp:d.hp,alive:true,group:g,mats:[],spheres:[],pivot:new V3(pivot[0],pivot[1],pivot[2]),mount:new V3(mount[0],mount[1],mount[2]),a1:0,a2:0}; parts[name]=p; return p; }
   function add(p,geo,color,opt,x,y,z){
-    opt=opt||{}; const o=Object.assign({color:color,roughness:.5,metalness:.3,envMapIntensity:.85},opt); delete o.tex; delete o.noDark;
+    opt=opt||{}; const o=Object.assign({color:color,roughness:.42,metalness:.45,envMapIntensity:1.0},opt); delete o.tex; delete o.noDark;
     const m=new THREE.MeshStandardMaterial(o); const e={m:m,base:m.color.clone(),dark:!opt.noDark,panel:opt.tex||null};
-    if(opt.tex){ m.map=panelTex(opt.tex.k,false,opt.tex.rx,opt.tex.ry); m.bumpMap=m.map; m.bumpScale=.8; }
+    if(opt.tex){ m.map=panelTex(opt.tex.k,false,opt.tex.rx,opt.tex.ry); m.bumpMap=m.map; m.bumpScale=.42; }
     p.mats.push(e);
     const mesh=new THREE.Mesh(geo,m); mesh.position.set(x||0,y||0,z||0); mesh.castShadow=true; mesh.receiveShadow=true; p.group.add(mesh); return mesh;
   }
   const sph=(p,x,y,z,r)=>p.spheres.push({c:new V3(x,y,z),r:r});
   const METAL=0x30343a, rOpt={polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2};
   let p=mk('body',[0,0,.6],[0,0,.6]);
-  add(p,G.body,cols.body,{side:THREE.DoubleSide,tex:{k:'body',rx:2,ry:2}});
+  add(p,G.body,cols.body,{side:THREE.DoubleSide,tex:{k:'body',rx:1,ry:1.3}});
   add(p,G.torusN,METAL,{noDark:true,metalness:.65},0,0,-2.35);
   add(p,G.torusT,METAL,{noDark:true,metalness:.65},0,0,2.85);
   add(p,G.plate,0x3a3f46,{noDark:true,metalness:.65},-.78,-.2,-.2); add(p,G.plate,0x3a3f46,{noDark:true,metalness:.65},.78,-.2,-.2);

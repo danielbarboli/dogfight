@@ -296,6 +296,16 @@ function ai(b,dt){
     else if(!tgt||(!tgt.hasBomb&&tgt.pos.distanceTo(CITY)>2300&&tgt.pos.distanceTo(b.pos)>1400)){ const a=time*.15+b.aiT; tgt=null; to.set(CITY.x+Math.cos(a)*600-b.pos.x,0,CITY.z+Math.sin(a)*600-b.pos.z); travelAlt(b,to,280); }
     if(tgt){ to.subVectors(tgt.pos,b.pos); const d0=to.length(); if(b.pos.y-Math.max(0,gh)<190&&to.y<0) to.y*=.15; if(d0>600) to.addScaledVector(tgt.vel,Math.min(25,d0/Math.max(40,b.speed))*.8); else to.addScaledVector(_s.subVectors(tgt.vel,b.vel),d0/WEAPONS[0].speed); wantThr=d0>300?1:.65; agg=d0<700?1:.8; if(d0<50||(d0<170&&b.vel.dot(tgt.vel)<0)) b.breakT=1.6; else if(d0>260&&d0<1800) wantTurbo=true; }
   }
+  // separação entre aviões: desvia de outros aviões muito perto (aliados ou inimigos). Sem isso os bots se
+  // amontoam no mesmo alvo/jogador e batem uns nos outros logo no começo do round — bug reportado.
+  if(b.breakT<=0){
+    let sx=0,sy=0,sz=0,ns=0; const RS=75;
+    for(let i=0;i<planes.length;i++){ const q=planes[i]; if(q===b||!q.alive||q.landState) continue;
+      const dx=b.pos.x-q.pos.x, dy=b.pos.y-q.pos.y, dz=b.pos.z-q.pos.z, d2=dx*dx+dy*dy+dz*dz;
+      if(d2<RS*RS&&d2>1){ const d=Math.sqrt(d2), w=(RS-d)/d; sx+=dx*w; sy+=dy*w; sz+=dz*w; ns++; } }
+    if(ns){ const tl=Math.max(to.length(),1), sl=Math.hypot(sx,sy,sz)||1, k=tl*clamp(sl/RS*1.8,.25,2.4);
+      to.x+=sx/sl*k; to.y+=sy/sl*k; to.z+=sz/sl*k; if(sl/RS>.8) b.breakT=Math.max(b.breakT,0); }
+  }
   b.aiTgt=tgt; const ang=steer(b,to,agg);
   // anti-loop (suave): ao se aproximar do vertical e de pé, segura o nariz — não dá a volta por cima e inverte
   if(up.y>0&&fwd.y>.55){ const ex=(fwd.y-.55)/.35; I.pitch=Math.min(I.pitch,clamp(.45-ex*1.1,-.22,.45)); }
