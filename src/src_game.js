@@ -1054,7 +1054,7 @@ function frame(now){
     if(_frErr<12){ _frErr++; console.error('frame error',e); if(window.__showErr) window.__showErr((e&&e.message)+' | '+String(e&&e.stack||'').split('\n').slice(1,3).join(' | ')); }
     try{ if(R.phase!=='menu'&&R.phase!=='over'&&(!player)||(player&&!isFinite(player.pos.x))){ /* estado corrompido demais: nada a fazer além de seguir renderizando */ } }catch(e2){ /* ignore */ }
   }
-  try{ renderScene(); DQ.cpu+=((performance.now()-now0)/1000-DQ.cpu)*.05; }catch(e){ if(_frErr<12){ _frErr++; console.error('render error',e); } }
+  STK.c=performance.now()-now0; try{ renderScene(); DQ.cpu+=((performance.now()-now0)/1000-DQ.cpu)*.05; }catch(e){ if(_frErr<12){ _frErr++; console.error('render error',e); } }
 }
 function resize(){ const w=innerWidth,h=innerHeight; try{ document.documentElement.style.setProperty('--ui',clamp(Math.min(h/800,w/1300),.8,2).toFixed(2)); }catch(e){} renderer.setSize(w,h); camera.aspect=w/h; camera.updateProjectionMatrix(); FX.resize(); }
 addEventListener('resize',resize); resize();
@@ -1071,7 +1071,7 @@ if(!FX.ok) requestAnimationFrame(frame); else (function(){
   const warm=done=>{ const gl=renderer.getContext(), px=gl.getExtension&&gl.getExtension('KHR_parallel_shader_compile'); if(!px||!gl.createProgram){ done(); return; }
     const P=[], own=['getProgramParameter','getProgramInfoLog','getShaderInfoLog','getShaderParameter','createProgram','deleteProgram'], sv={}; own.forEach(k=>{ sv[k]=gl[k]; }); const real=k=>sv[k].bind(gl), rp=real('getProgramParameter'), cp=real('createProgram'), dp=real('deleteProgram'), mats=new Set(), undo=()=>own.forEach(k=>{ delete gl[k]; if(gl[k]!==sv[k]) gl[k]=sv[k]; }), t0=performance.now();
     try{ gl.createProgram=()=>{ const p=cp(); P.push(p); return p; }; gl.deleteProgram=()=>{}; gl.getProgramParameter=(p,k)=>k===gl.ACTIVE_UNIFORMS||k===gl.ACTIVE_ATTRIBUTES?0:true; gl.getProgramInfoLog=gl.getShaderInfoLog=()=>''; gl.getShaderParameter=()=>true;
-      wreckWarm(); renderer.setRenderTarget(FX.main); renderer.compile(scene,camera); renderer.setRenderTarget(null); scene.traverse(o=>{ if(o.material) (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>mats.add(m)); }); }catch(e){ console.warn('preaquecimento',e); renderer.setRenderTarget(null); }
+      wreckWarm(); lateWarm(); renderer.setRenderTarget(FX.main); renderer.compile(scene,camera); renderer.setRenderTarget(null); scene.traverse(o=>{ if(o.material) (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>mats.add(m)); }); }catch(e){ console.warn('preaquecimento',e); renderer.setRenderTarget(null); }
     const fin=()=>{ try{ mats.forEach(m=>m.dispose()); }catch(e){} undo(); BOOT.warm=performance.now()-t0; BOOT.np=P.length; done(); setTimeout(()=>P.forEach(p=>{ try{ dp(p); }catch(e){} }),20000); };
     const poll=()=>{ let n=0; for(const p of P) if(rp(p,px.COMPLETION_STATUS_KHR)) n++; bar.style.width=Math.round(3+n/Math.max(1,P.length)*72)+'%'; if(n>=P.length||performance.now()-t0>45000) fin(); else setTimeout(poll,60); }; setTimeout(poll,30); };
   let w0=3; const st0=step; void st0; requestAnimationFrame(()=>requestAnimationFrame(()=>warm(()=>{ w0=75; requestAnimationFrame(step); }))); BOOT.w0=()=>w0; })();
