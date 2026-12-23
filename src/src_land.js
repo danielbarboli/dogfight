@@ -86,7 +86,7 @@ function landPatch(m,inst){ m.onBeforeCompile=s=>{ s.uniforms.noi=gU.noi; s.unif
 
 /* ================= rochedos e vegetação ================= */
 const VEG=[];   // células com versão perto/longe
-function vegTick(){ const c=camera.position; for(let i=0;i<VEG.length;i++){ const v=VEG[i], d=Math.hypot(v.x-c.x,v.z-c.z,c.y*.6); if(v.hi) v.hi.visible=d<v.near; if(v.lo) v.lo.visible=d>=v.near&&d<v.far; } }
+function vegTick(){ const c=camera.position, low=c.y<CITY.y+75&&(c.x-CITY.x)*(c.x-CITY.x)+(c.z-CITY.z)*(c.z-CITY.z)<300*300, lk=low?.60:1; /* no chão, entre prédios: floresta distante em detalhe médio e sombra só da mata encostada */ for(let i=0;i<VEG.length;i++){ const v=VEG[i], d=Math.hypot(v.x-c.x,v.z-c.z,c.y*.6); if(v.hi) { const nr=v.lo||v.near>=900?v.near*lk:v.near; v.hi.visible=d<nr; if(v.cs===undefined) v.cs=v.hi.castShadow; if(v.cs) v.hi.castShadow=d<(low?330:420); v.nr=nr; } if(v.lo) v.lo.visible=d>=(v.nr||v.near)&&d<v.far; } }
 (function(){
   const r=mulberry(4242), M=new THREE.Matrix4(), Qt=new Q(), S=new V3(), P=new V3(), Cc=new THREE.Color();
   const merge=L=>{ let n=0; L.forEach(g=>n+=g.p.length); const p=new Float32Array(n), nn=new Float32Array(n), c=new Float32Array(n), uv=new Float32Array(n/3*2).fill(-1); let o=0; L.forEach(g=>{ if(g.u) uv.set(g.u,o/3*2); p.set(g.p,o); nn.set(g.n,o); c.set(g.c,o); o+=g.p.length; }); const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(p,3)); g.setAttribute('normal',new THREE.BufferAttribute(nn,3)); g.setAttribute('color',new THREE.BufferAttribute(c,3)); g.setAttribute('uv',new THREE.BufferAttribute(uv,2)); return g; };

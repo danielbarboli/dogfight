@@ -304,7 +304,7 @@ function liveSetupRound(){
   fighters.forEach(f=>{ endJumpFx(f); f.alive=false; f.spawned=false; f.jumping=null; f.deck=null; f.g.visible=false; if(f.cshadow) f.cshadow.visible=false; });
   helis.forEach(h=>{ h.alive=false; h.root.visible=false; h.unmanned=false; });
   setupPads(); siteDecor(); buildTerminals(); prepProps();
-  if(!LIVE.merged){ LIVE.merged=true; city.houses.forEach(h=>{ h.g.updateMatrixWorld(true); mergeJointMeshes(h.g); }); batchCity(); }
+  if(!LIVE.merged){ LIVE.merged=true; city.houses.forEach(h=>{ h.g.updateMatrixWorld(true); mergeJointMeshes(h.g); }); batchCity(); flatCity(); }
   city.people.forEach(q=>{ q.g.visible=false; }); // a multidão antiga (simplificada) sai: quem anda na cidade agora são os moradores de verdade
   spawnGuards();
   fighters[0].botCtl=LIVE.auto;

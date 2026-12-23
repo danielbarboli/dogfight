@@ -308,7 +308,7 @@ function cowTex(){
     [[30,30],[-30,30],[30,-30],[-30,-30],[48,0],[-48,0],[0,48],[0,-48]].forEach(p=>add(P,p[0]*1.0+(p[0]?0:9),p[1]*1.0+(p[1]?0:9),17+rr()*4,1.05)); for(let i=-255;i<=255;i+=34){ if(Math.abs(i)<62) continue; if(free(i,13,1)) add(P,i,13.5,15+rr()*5,1.05); if(free(-13,i,1)) add(P,-13.5,i,15+rr()*5,1.05); }
     for(let t=0;t<2600&&T.length<120;t++){ const x=(rr()-.5)*640,z=(rr()-.5)*640,d=Math.hypot(x,z); if(d>330||d<44||Math.abs(x)<17||Math.abs(z)<17||!free(x,z,3)) continue; if(d<245&&rr()<.45) continue; if(rr()<.35) add(P,x,z,13+rr()*8,1.05); else add(T,x,z,7+rr()*5); }
     for(let t=0;t<4000&&B.length<230;t++){ const x=(rr()-.5)*600,z=(rr()-.5)*600,d=Math.hypot(x,z); if(d>318||d<40||Math.abs(x)<12||Math.abs(z)<12||!free(x,z,.3)) continue; add(B,x,z,1.6+rr()*1.8,1.3); }
-    [[P,VEG.palmHi],[T,VEG.treeHi],[B,VEG.bushHi]].forEach(q=>{ const im=new THREE.InstancedMesh(q[1],VEG.mat,q[0].length); q[0].forEach((e,i)=>{ im.setMatrixAt(i,e[0]); im.setColorAt(i,e[1]); }); im.castShadow=im.receiveShadow=true; im.frustumCulled=false; g.add(im); greens.push(im); }); }
+    [[P,VEG.palmHi],[T,VEG.treeHi],[B,VEG.bushHi]].forEach(q=>{ const im=new THREE.InstancedMesh(q[1],VEG.mat,q[0].length); q[0].forEach((e,i)=>{ im.setMatrixAt(i,e[0]); im.setColorAt(i,e[1]); }); im.castShadow=im.receiveShadow=true; im.frustumCulled=false; g.add(im); greens.push(im); }); city.greens=greens; }
   const poleM=new THREE.MeshStandardMaterial({color:0x3b3f45,metalness:.6}), lampM=new THREE.MeshBasicMaterial({color:0xfff1c1});
   for(let i=-240;i<=240;i+=60){ if(Math.abs(i)<45) continue; [[i,10],[10,i]].forEach(pp=>{ const p=new THREE.Mesh(new THREE.CylinderGeometry(.2,.3,8,6),poleM); p.position.set(pp[0],4,pp[1]); g.add(p); const l=new THREE.Mesh(new THREE.BoxGeometry(1.2,.5,1.2),lampM); l.position.set(pp[0],8.2,pp[1]); g.add(l); }); }
   // carros estacionados: corpos físicos (src_phys monta a malha), levam tiro, capotam e pegam fogo
@@ -449,3 +449,6 @@ function cityUpdate(dt){
   }
 }
 function hideBubbles(){ for(let i=0;i<bubEls.length;i++){ bubEls[i].t=0; bubEls[i].el.style.opacity=0; } }
+
+/* faixas, calçadas, postes e placas soltas da cidade: uma malha por material */
+function flatCity(){ const G=new THREE.Group(), hs=new Set(city.houses.map(h=>h.g)), pp=new Set(city.people.map(p=>p.g)); const L=city.g.children.filter(o=>o.isMesh&&!o.isInstancedMesh&&!o.isSkinnedMesh&&!hs.has(o)&&!pp.has(o)&&!Array.isArray(o.material)&&!o.material.transparent&&o.visible&&o.geometry.attributes.normal&&o.geometry.attributes.position.count<20000), by=new Map(); L.forEach(o=>{ const k=o.material.uuid; by.set(k,(by.get(k)||0)+1); }); const M=L.filter(o=>by.get(o.material.uuid)>1); if(!M.length) return; city.g.add(G); M.forEach(o=>G.add(o)); mergeStatic(G); }

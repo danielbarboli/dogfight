@@ -31,3 +31,8 @@ function nightTick(dt){ const live=R.stage==='live'&&R.phase!=='menu'; if(live&&
   NLP.forEach((p,i)=>{ const w=u*(p.on?1:0)*(p.burn?2.6+Math.sin(time*13+i*2)*.5+Math.sin(time*31+i)*.3:2.5); p.intensity+=(w-p.intensity)*Math.min(1,dt*5); }); }
 BLDM&&BLDM.forEach((m,k)=>litGlass(m,'torre',k)); { const S=new Set(); city.houses.forEach(h=>h.g.traverse(o=>{ if(o.isMesh&&!Array.isArray(o.material)&&o.material.userData.win) S.add(o.material); })); let k=0; S.forEach(m=>litGlass(m,'casa',++k)); }
 nightApply();
+
+/* economia de sombra: navio longe e pecinhas (arma, antena, mochila) não entram no mapa de sombra */
+let shT=0; function shadowDiet(dt){ shT-=dt; if(shT>0) return; shT=1.2; for(const k in BASES){ const B=BASES[k], far=camera.position.distanceTo(B.g.position)>650; if(B._sf===undefined) { B._sl=[]; B.g.traverse(o=>{ if(o.isMesh&&o.castShadow) B._sl.push(o); }); } if(B._sf!==far){ B._sf=far; B._sl.forEach(o=>{ o.castShadow=!far; }); } }
+  for(const L of [fighters,GUARDS,civs]) for(const f of L){ if(!f.g||!f.robo) continue; f.g.traverse(o=>{ if(o.isMesh&&o.castShadow&&!o.isSkinnedMesh){ const p=o.geometry.index?o.geometry.index.count:o.geometry.attributes.position?o.geometry.attributes.position.count:0; if(p<400) o.castShadow=false; } }); } }
+{ const n0=nightTick; nightTick=function(dt){ n0(dt); shadowDiet(dt); }; }

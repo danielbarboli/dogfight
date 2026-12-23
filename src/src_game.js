@@ -1018,7 +1018,7 @@ function frame(now){
   try{
     if(R.phase!==DQ.ph){ DQ.ph=R.phase; DQ.wait=Math.max(DQ.wait,4); DQ.L.length=0; DQ.t=0; } // tela nova compila materiais: espera assentar
     if(rawDt>=.2){ DQ.wait=Math.max(DQ.wait,3); DQ.L.length=0; DQ.t=0; } // aba em segundo plano: o que foi medido não vale
-    if(rawDt>0&&rawDt<.2&&!paused&&!document.hidden){ if(DQ.wait>0) DQ.wait-=rawDt; else { DQ.t+=rawDt; DQ.L.push(rawDt); if(DQ.t>3&&DQ.L.length>40){ const q=DQ.L.sort((a,b)=>a-b), md=DQ.ema=q[q.length>>1], lv=DQ.lv||0, max=DQ.cpu>.6*md?2:6; DQ.t=0; DQ.L=[];
+    if(rawDt>0&&rawDt<.2&&!paused&&!document.hidden){ if(DQ.wait>0) DQ.wait-=rawDt; else { DQ.t+=rawDt; DQ.L.push(rawDt); if(DQ.t>3&&DQ.L.length>40){ const q=DQ.L.sort((a,b)=>a-b), n9=Math.floor(q.length*.94); let sm=0; for(let i=0;i<n9;i++) sm+=q[i]; const md=DQ.ema=sm/n9, /* média sem os piores 6%: engasgo alternado conta, travada de carregamento não */ lv=DQ.lv||0, max=DQ.cpu>.6*md?2:6; DQ.t=0; DQ.L=[];
         // navegador segurando o quadro (economia de energia, janela coberta): baixar a imagem não ajuda, então devolve a nitidez
         if(md>1/51&&DQ.t0&&lv>=max&&md>DQ.t0*.93&&md>.030){ dqLevel(DQ.l0); DQ.hold=time+45; DQ.t0=0; DQ.wait=1; }
         else if(md>1/51&&time<(DQ.hold||0)){}
