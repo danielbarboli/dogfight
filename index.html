@@ -554,7 +554,7 @@ function renderScene(){ gU.t.value=(performance.now()-T0)/1000; if(typeof cloudT
 /* medidor de desempenho: tecla F2 liga/desliga */
 let STAT=null, stN=0, stT=0, stW=0;
 function statTick(){ if(!STAT) return; const n=performance.now(); stN++; stW=Math.max(stW,n-(statTick.l||n)); statTick.l=n; if(n-stT<700) return; const i=FX.info||renderer.info.render; let g=''; try{ const x=renderer.getContext(), e=x.getExtension('WEBGL_debug_renderer_info'); g=e?String(x.getParameter(e.UNMASKED_RENDERER_WEBGL)).slice(0,70):''; }catch(e){}
-  STAT.textContent=Math.round(stN*1000/(n-stT))+' FPS  (pior quadro '+stW.toFixed(0)+' ms)\n'+i.calls+' desenhos · '+(i.triangles/1e6).toFixed(2)+' M triângulos · resolução x'+renderer.getPixelRatio().toFixed(2)+' · nível '+(DQ.lv||0)+' · cpu '+(DQ.cpu*1000).toFixed(1)+' ms'+'\ncarregar: script '+(BOOT.js/1000).toFixed(1)+' s · mundo '+(BOOT.end/1000).toFixed(1)+' s · 1º quadro '+(BOOT.f1/1000).toFixed(1)+' s · 2º '+(BOOT.f2/1000).toFixed(1)+' s\n'+g; stN=0; stW=0; stT=n; }
+  STAT.textContent=Math.round(stN*1000/(n-stT))+' FPS  (pior quadro '+stW.toFixed(0)+' ms)\n'+i.calls+' desenhos · '+(i.triangles/1e6).toFixed(2)+' M triângulos · resolução x'+renderer.getPixelRatio().toFixed(2)+' · nível '+(DQ.lv||0)+' · cpu '+(DQ.cpu*1000).toFixed(1)+' ms'+'\ncarregar: script '+(BOOT.js/1000).toFixed(1)+' s · mundo '+(BOOT.end/1000).toFixed(1)+' s · materiais '+(BOOT.np||0)+' em '+((BOOT.warm||0)/1000).toFixed(1)+' s · 1º quadro '+(BOOT.f1/1000).toFixed(1)+' s · 2º '+(BOOT.f2/1000).toFixed(1)+' s\n'+g; stN=0; stW=0; stT=n; }
 addEventListener('keydown',e=>{ if(e.code!=='F2') return; if(e.preventDefault) e.preventDefault(); if(STAT){ STAT.remove(); STAT=null; return; } STAT=document.createElement('div'); STAT.style.cssText='position:fixed;right:10px;top:10px;z-index:120;font:600 12px/1.5 ui-monospace,monospace;color:#d8ffe0;background:rgba(0,0,0,.62);padding:8px 12px;border-radius:8px;white-space:pre;pointer-events:none'; document.body.appendChild(STAT); stN=0; stT=performance.now(); });
 
 const TREEP=[]; // [x,z,base,altura,raio] de cada árvore, preenchido no plantio
@@ -5880,7 +5880,9 @@ function playUpdate(dt){
   addEventListener('error',e=>show((e.message||'')+' @'+(e.lineno||'?')+':'+(e.colno||'?')));
   window.__showErr=show; }
 let last=performance.now();
-const DQ={ema:1/60,t:0,good:0,L:[],cpu:0,wait:6,cap:Math.min(window.devicePixelRatio||1,1.5),pr:Math.min(window.devicePixelRatio||1,1.5)};
+const DQ={ema:1/60,t:0,good:0,L:[],cpu:0,wait:6,cap:0,pr:0};
+// nitidez: nunca abaixo de 1 ponto por pixel de tela, mesmo com o zoom do navegador reduzido
+DQ.cap=DQ.pr=clamp((window.devicePixelRatio||1)*1.25,1,1.5); renderer.setPixelRatio(DQ.cap);
 /* qualidade automática: mede a MEDIANA dos quadros (engasgo de carregamento não conta), nunca tira o antisserrilhado e só mexe na nitidez
    se a placa de vídeo for mesmo o gargalo. Antes, o engasgo da abertura derrubava a imagem para o pior nível e ela ficava serrilhada */
 function dqLevel(n){ DQ.lv=n; FX.quality=n>=1?1:2; const sm=n>=2?1024:2048; if(sun.shadow.mapSize.x!==sm){ sun.shadow.mapSize.set(sm,sm); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } } const pr=DQ.cap*(n>=6?.7:n>=5?.8:n>=4?.88:n>=3?.94:1); if(Math.abs(pr-DQ.pr)>.01){ DQ.pr=pr; renderer.setPixelRatio(pr); FX.resize(); } }
@@ -5931,9 +5933,17 @@ BOOT.end=performance.now();
 if(!FX.ok) requestAnimationFrame(frame); else (function(){
   const el=document.createElement('div'); el.style.cssText='position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:linear-gradient(#0c2f57,#2c7fae 62%,#0f6d7c);color:#fff;font:900 44px system-ui,sans-serif;letter-spacing:.12em;transition:opacity .5s'; el.innerHTML='DOGFIGHT<div style="width:min(420px,70vw);height:8px;border-radius:9px;background:rgba(0,0,0,.35);overflow:hidden"><div id="ldb" style="height:100%;width:3%;border-radius:9px;background:#ffc53d"></div></div><div id="ldt" style="font:600 14px system-ui;letter-spacing:.02em;opacity:.9">Preparando o arquipélago…</div>'; document.body.appendChild(el);
   const bar=el.querySelector('#ldb'), L=[], fc=[], N=26; scene.children.forEach(c=>{ if(!c.isLight&&c.visible) L.push(c); }); L.forEach(c=>c.traverse(o=>{ if(o.frustumCulled){ fc.push(o); o.frustumCulled=false; } }));
-  let i=0; const vt=vegTick; const step=()=>{ const a=Math.floor(i/N*L.length), b=Math.floor((i+1)/N*L.length); L.forEach((c,k)=>{ c.visible=k>=a&&k<b; }); try{ FX.render(); }catch(e){ console.error(e); } i++; bar.style.width=Math.round(3+i/N*97)+'%';
+  let i=0; const vt=vegTick; const step=()=>{ const a=Math.floor(i/N*L.length), b=Math.floor((i+1)/N*L.length); L.forEach((c,k)=>{ c.visible=k>=a&&k<b; }); try{ FX.render(); }catch(e){ console.error(e); } i++; { const b0=BOOT.w0?BOOT.w0():3; bar.style.width=Math.round(b0+i/N*(100-b0))+'%'; }
     if(i<N) requestAnimationFrame(step); else { L.forEach(c=>{ c.visible=true; }); fc.forEach(o=>{ o.frustumCulled=true; }); last=performance.now(); requestAnimationFrame(frame); requestAnimationFrame(()=>{ el.style.opacity=0; setTimeout(()=>el.remove(),600); }); } };
-  requestAnimationFrame(()=>requestAnimationFrame(step)); })();
+  /* antes das fatias: manda a placa compilar TODOS os materiais ao mesmo tempo, sem esperar um por um. O three pergunta o resultado logo depois de cada
+     programa e isso trava a fila; aqui as respostas são adiadas, a barra anda enquanto a placa trabalha, e depois os materiais são refeitos do cache pronto */
+  const warm=done=>{ const gl=renderer.getContext(), px=gl.getExtension&&gl.getExtension('KHR_parallel_shader_compile'); if(!px||!gl.createProgram){ done(); return; }
+    const P=[], own=['getProgramParameter','getProgramInfoLog','getShaderInfoLog','getShaderParameter','createProgram','deleteProgram'], sv={}; own.forEach(k=>{ sv[k]=gl[k]; }); const real=k=>sv[k].bind(gl), rp=real('getProgramParameter'), cp=real('createProgram'), dp=real('deleteProgram'), mats=new Set(), undo=()=>own.forEach(k=>{ delete gl[k]; if(gl[k]!==sv[k]) gl[k]=sv[k]; }), t0=performance.now();
+    try{ gl.createProgram=()=>{ const p=cp(); P.push(p); return p; }; gl.deleteProgram=()=>{}; gl.getProgramParameter=(p,k)=>k===gl.ACTIVE_UNIFORMS||k===gl.ACTIVE_ATTRIBUTES?0:true; gl.getProgramInfoLog=gl.getShaderInfoLog=()=>''; gl.getShaderParameter=()=>true;
+      renderer.setRenderTarget(FX.main); renderer.compile(scene,camera); renderer.setRenderTarget(null); scene.traverse(o=>{ if(o.material) (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>mats.add(m)); }); }catch(e){ console.warn('preaquecimento',e); renderer.setRenderTarget(null); }
+    const fin=()=>{ try{ mats.forEach(m=>m.dispose()); }catch(e){} undo(); BOOT.warm=performance.now()-t0; BOOT.np=P.length; done(); setTimeout(()=>P.forEach(p=>{ try{ dp(p); }catch(e){} }),20000); };
+    const poll=()=>{ let n=0; for(const p of P) if(rp(p,px.COMPLETION_STATUS_KHR)) n++; bar.style.width=Math.round(3+n/Math.max(1,P.length)*72)+'%'; if(n>=P.length||performance.now()-t0>45000) fin(); else setTimeout(poll,60); }; setTimeout(poll,30); };
+  let w0=3; const st0=step; void st0; requestAnimationFrame(()=>requestAnimationFrame(()=>warm(()=>{ w0=75; requestAnimationFrame(step); }))); BOOT.w0=()=>w0; })();
 })();
 </script>
 </body>

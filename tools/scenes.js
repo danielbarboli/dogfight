@@ -133,3 +133,5 @@ exports.bg10=exports.bg8;
 exports.bg11=exports.bg8;
 exports.sn=`hgStep(2); hgPick(2); hgPick(3); hgPick(4);`+RUN(140);
 exports.sn1=`{ const F=fighters[1]; F.weapon='sniper'; F.setWeapon&&F.setWeapon('sniper'); }`+RUN(30)+`{ const F=fighters[1], y=F.yaw+2.4; cam(F.pos.x+Math.sin(y)*11,F.pos.y+5,F.pos.z+Math.cos(y)*11,F.pos.x,F.pos.y+3,F.pos.z,45); }`;
+const SNV=(a)=>`{ const F=fighters[1]; meleeAI=()=>{}; F.in.x=F.in.z=0; F.in.crouch=false; F.setWeapon('sniper'); F.trig=false; F.ai.see=null; }`+RUN(60)+`{ const F=fighters[1], y=F.yaw+${a}; cam(F.pos.x+Math.sin(y)*12,F.pos.y+4.5,F.pos.z+Math.cos(y)*12,F.pos.x,F.pos.y+3,F.pos.z,40); console.log('#s',F.gunG.position.toArray().map(v=>v.toFixed(2)).join(),F.g.scale.x,F.brdClip,F.showOff,F.aimW,F.crouch,F.deck,LIVE.mode[1]); }`;
+exports.sr=`startRound();`+RUN(200); exports.sn2=SNV(.5); exports.sn3=SNV(1.6); exports.sn4=`{ const F=fighters[1]; F.shotT=time+99; }`+SNV(.9);
