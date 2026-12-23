@@ -952,7 +952,7 @@ function onDeath(v,by,why){
 /* ================= fluxo ================= */
 function menuReset(){ demo=null; $('ov').classList.remove('dim'); clearWorld(); player.team='A'; player.cls='assalto'; player.items={}; player.utils=[]; player.spawn(MENU_POS.clone(),.4); }
 $('goA').addEventListener('click',()=>newMatch('A'));
-['tM','tA','tH'].forEach((id,i)=>{ const b=$(id); if(b) b.addEventListener('click',()=>newMatch('A',['chao','ar','heli'][i])); });
+['tM','tAr','tH'].forEach((id,i)=>{ const b=$(id); if(b) b.addEventListener('click',()=>newMatch('A',['chao','ar','heli'][i])); });
 $('goD').addEventListener('click',()=>newMatch('D'));
 { const w=$('watch'); if(w) w.addEventListener('click',()=>{ LIVE.autoNext=true; newMatch('A'); }); }
 $('demo').addEventListener('click',()=>{

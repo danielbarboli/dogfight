@@ -257,7 +257,7 @@ html,body{margin:0;height:100%;background:#0b1522;overflow:hidden;font-family:ui
 <p id="ovText">10 contra 10. Decole do porta-aviões, derrube quem estiver no caminho, salte sobre a cidade e decida a bomba no chão.</p>
 <div class="big"><button id="goA" class="ra"><b>Terrorista</b><i>Plante a bomba</i></button><button id="goD" class="ba"><b>Polícia</b><i>Impeça o ataque</i></button></div>
 <div class="btns sec2"><button id="watch" class="alt">Assistir bots</button><button id="demo" class="alt">Ver o desmonte</button></div>
-<div class="btns tr"><span>Treinar direto:</span><button id="tM" class="alt"><svg class="ico" viewBox="0 0 24 24"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6"/><path d="m16 16 4 4"/><path d="M9.5 6.5 18 3h3v3l-3.5 8.5"/><path d="m5 14 4 4"/><path d="m7 17-3 3"/></svg> NO CHÃO</button><button id="tA" class="alt"><svg class="ico" viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg> NO AR</button><button id="tH" class="alt"><svg class="ico" viewBox="0 0 24 24"><path d="M3 4h18"/><path d="M12 4v3"/><path d="M5 12a5 5 0 0 1 5-5h4a5 5 0 0 1 0 10h-4a5 5 0 0 1-5-5z"/><path d="M19 12h3l1-3"/><path d="M7 20h10"/><path d="M10 17v3M14 17v3"/></svg> COM HELICÓPTERO</button></div>
+<div class="btns tr"><span>Treinar direto:</span><button id="tM" class="alt"><svg class="ico" viewBox="0 0 24 24"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6"/><path d="m16 16 4 4"/><path d="M9.5 6.5 18 3h3v3l-3.5 8.5"/><path d="m5 14 4 4"/><path d="m7 17-3 3"/></svg> NO CHÃO</button><button id="tAr" class="alt"><svg class="ico" viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg> NO AR</button><button id="tH" class="alt"><svg class="ico" viewBox="0 0 24 24"><path d="M3 4h18"/><path d="M12 4v3"/><path d="M5 12a5 5 0 0 1 5-5h4a5 5 0 0 1 0 10h-4a5 5 0 0 1-5-5z"/><path d="M19 12h3l1-3"/><path d="M7 20h10"/><path d="M10 17v3M14 17v3"/></svg> COM HELICÓPTERO</button></div>
 <details><summary>Controles</summary>
 <div class="keys">
 <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <kbd>MOUSE</kbd></span><span>anda e mira (clique trava o mouse) · <kbd>CLIQUE</kbd> atira · <kbd>R</kbd> recarrega</span>
@@ -5732,7 +5732,7 @@ function onDeath(v,by,why){
 /* ================= fluxo ================= */
 function menuReset(){ demo=null; $('ov').classList.remove('dim'); clearWorld(); player.team='A'; player.cls='assalto'; player.items={}; player.utils=[]; player.spawn(MENU_POS.clone(),.4); }
 $('goA').addEventListener('click',()=>newMatch('A'));
-['tM','tA','tH'].forEach((id,i)=>{ const b=$(id); if(b) b.addEventListener('click',()=>newMatch('A',['chao','ar','heli'][i])); });
+['tM','tAr','tH'].forEach((id,i)=>{ const b=$(id); if(b) b.addEventListener('click',()=>newMatch('A',['chao','ar','heli'][i])); });
 $('goD').addEventListener('click',()=>newMatch('D'));
 { const w=$('watch'); if(w) w.addEventListener('click',()=>{ LIVE.autoNext=true; newMatch('A'); }); }
 $('demo').addEventListener('click',()=>{
