@@ -1836,7 +1836,7 @@ function gunModel(w,big){
     { const tg=new THREE.Mesh(new THREE.TorusGeometry(.055*s,.009*s,6,12),gunM); tg.position.set(0,-.045*s,.135*s); tg.rotation.y=Math.PI/2; tg.castShadow=true; g.add(tg); }
     { const fs=new THREE.Mesh(new THREE.CylinderGeometry(.006*s,.006*s,.05*s,6),gunM); fs.position.set(0,.052*s,.665*s); fs.castShadow=true; g.add(fs); const fsr=new THREE.Mesh(new THREE.TorusGeometry(.016*s,.0035*s,5,10),gunM); fsr.position.set(0,.064*s,.665*s); fsr.rotation.x=Math.PI/2; fsr.castShadow=true; g.add(fsr); }
     tip=.66; }
-  g.userData.tip=tip*s; return g;
+  mergeStatic(g); g.userData.tip=tip*s; return g;
 }
 /* ---------- colisão da cidade (casas, igreja, celeiro, obstáculos) ---------- */
 const COL=[], PLAT=[], RAMPS=[], STEPUP=2.4;
@@ -1860,7 +1860,7 @@ function buildCol(){
   COL.push({x:CITY.x+70,z:CITY.z-100,hx:4.8,hz:4.8,y0:CITY.y,y1:CITY.y+42});
   COL.push({x:CITY.x+PASTURE.x+28,z:CITY.z+PASTURE.z-30,hx:8.3,hz:6.3,y0:CITY.y,y1:CITY.y+15});
   COL.push({x:CITY.x,z:CITY.z,hx:7.5,hz:7.5,y0:CITY.y,y1:CITY.y+4.5});
-  buildArenaProps(); OBST.forEach(o=>COL.push({x:o.x,z:o.z,hx:o.hx,hz:o.hz,y0:CITY.y,y1:CITY.y+(o.h||4)})); cityGrass();
+  buildArenaProps(); mergeStatic(arenaProps); OBST.forEach(o=>COL.push({x:o.x,z:o.z,hx:o.hx,hz:o.hz,y0:CITY.y,y1:CITY.y+(o.h||4)})); cityGrass();
 }
 function colPush(f,rad){ for(const o of COL){ if(o.house&&!o.house.alive) continue; if(o.y1<=f.pos.y+STEPUP) continue; const dx=f.pos.x-o.x, dz=f.pos.z-o.z, px=o.hx+rad-Math.abs(dx), pz=o.hz+rad-Math.abs(dz); if(px>0&&pz>0&&f.pos.y<o.y1){ if(px<pz){ f.pos.x+=Math.sign(dx||1)*px; f.vel.x*=.2; } else { f.pos.z+=Math.sign(dz||1)*pz; f.vel.z*=.2; } } } }
 function rayBox(o,d,b,maxT){ let t0=0,t1=maxT; const ax=[[o.x,d.x,b.x-b.hx,b.x+b.hx],[o.y,d.y,b.y0,b.y1],[o.z,d.z,b.z-b.hz,b.z+b.hz]];
@@ -2590,6 +2590,10 @@ function bodySvg(f,label){
 /* ---- obstáculos do campinho (servem de cobertura) ---- */
 const OBST=[]; let arenaProps=null;
 function texCanvas(w,h,fn){ const c=document.createElement('canvas'); c.width=w; c.height=h; fn(c.getContext('2d'),mulberry(w+h)); const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.encoding=THREE.sRGBEncoding; t.anisotropy=8; return t; }
+/* junta malhas paradas que usam o mesmo material: centenas de caixas e sacos de areia viram poucas chamadas de desenho */
+function mergeStatic(root){ root.updateMatrixWorld(true); const inv=new THREE.Matrix4().copy(root.matrixWorld).invert(), by=new Map(), M=new THREE.Matrix4(); const L=[]; root.traverse(o=>{ if(o!==root&&o.isMesh&&!o.isInstancedMesh&&!o.isSkinnedMesh&&!Array.isArray(o.material)&&!o.material.transparent&&o.geometry.attributes.normal) L.push(o); });
+  L.forEach(o=>{ let g=o.geometry; g=g.index?g.toNonIndexed():g.clone(); M.multiplyMatrices(inv,o.matrixWorld); g.applyMatrix4(M); const uv=!!g.attributes.uv, vc=!!g.attributes.color, k=o.material.uuid+uv+vc+o.castShadow; let b=by.get(k); if(!b) by.set(k,b={m:o.material,cs:o.castShadow,uv,vc,g:[]}); b.g.push(g); });
+  L.forEach(o=>{ if(o.parent) o.parent.remove(o); }); by.forEach(b=>{ let n=0; b.g.forEach(g=>n+=g.attributes.position.count); const G2=new THREE.BufferGeometry(); [['position',3],['normal',3],b.uv?['uv',2]:0,b.vc?['color',3]:0].forEach(a=>{ if(!a) return; const A=new Float32Array(n*a[1]); let o=0; b.g.forEach(g=>{ const q=g.attributes[a[0]]; if(q){ A.set(q.array.subarray(0,q.count*a[1]),o); } o+=g.attributes.position.count*a[1]; }); G2.setAttribute(a[0],new THREE.BufferAttribute(A,a[1])); }); b.g.forEach(g=>g.dispose()); const me=new THREE.Mesh(G2,b.m); me.castShadow=b.cs; me.receiveShadow=true; root.add(me); }); }
 /* textura em tamanho de mundo: a pedra tem o mesmo tamanho em toda parede, sem esticar */
 function worldUV(g,S){ if(g.index){ const q=g.toNonIndexed(); g.index=null; for(const k in q.attributes) g.setAttribute(k,q.attributes[k]); g.clearGroups(); } g.computeVertexNormals(); const p=g.attributes.position, n=g.attributes.normal, u=new Float32Array(p.count*2); for(let i=0;i<p.count;i++){ const ax=Math.abs(n.getX(i)), ay=Math.abs(n.getY(i)), az=Math.abs(n.getZ(i)); let a,b; if(ay>ax&&ay>az){ a=p.getX(i); b=p.getZ(i); } else if(ax>az){ a=p.getZ(i); b=p.getY(i); } else { a=p.getX(i); b=p.getY(i); } u[i*2]=a/S; u[i*2+1]=b/S; } g.setAttribute('uv',new THREE.BufferAttribute(u,2)); return g; }
 function buildArenaProps(){
@@ -3106,7 +3110,7 @@ const ROBOT_B64='Z2xURgIAAAB0FAcAEEMBAEpTT057ImFzc2V0Ijp7ImdlbmVyYXRvciI6IkZCWDJ
    O esqueleto antigo continua por baixo, invisível: é ele que recebe os tiros por parte do corpo, a mira e a física. O modelo só desenha e anima. */
 const ROBOT={ready:false,scene:null,clips:{},h:1};
 function loadRobot(){ try{ if(!THREE.GLTFLoader||!THREE.SkeletonUtils) return; const bin=window.atob(ROBOT_B64), u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i);
-    new THREE.GLTFLoader().parse(u.buffer,'',g=>{ ROBOT.scene=g.scene; g.animations.forEach(a=>{ ROBOT.clips[a.name]=a; }); g.scene.traverse(o=>{ if(o.isMesh) o.geometry=smoothGeo(o.geometry,48); }); g.scene.updateMatrixWorld(true); const b=new THREE.Box3().setFromObject(g.scene); ROBOT.h=Math.max(.01,b.max.y-b.min.y); ROBOT.ready=true; },()=>{}); }catch(e){} }
+    new THREE.GLTFLoader().parse(u.buffer,'',g=>{ ROBOT.scene=g.scene; g.animations.forEach(a=>{ a.tracks=a.tracks.filter(t=>!/morphTargetInfluences/.test(t.name)); ROBOT.clips[a.name]=a; }); g.scene.traverse(o=>{ if(o.isMesh) o.geometry=smoothGeo(o.geometry,48); }); g.scene.updateMatrixWorld(true); const b=new THREE.Box3().setFromObject(g.scene); ROBOT.h=Math.max(.01,b.max.y-b.min.y); ROBOT.ready=true; },()=>{}); }catch(e){} }
 const ROBO_COL={A:[0xe2463a,0xffd7c4],D:[0x2f7de1,0xd6e6ff],G:[0x24448f,0xd8e0f2]}, CIV_COLS=[0x3fb56b,0xf0b429,0x9a6cf0,0x22b8c7,0xf27aa8,0x8cc63f];
 // 'Arm.R'/'Hand.R' (e os pares .L) existem no modelo mas são ossos "mortos": não fazem parte do skin e não têm
 // nenhum canal de animação em nenhum clipe (Idle/Walking/Running/etc) — ficam sempre parados na pose de descanso.
@@ -3115,7 +3119,12 @@ const ROBO_COL={A:[0xe2463a,0xffd7c4],D:[0x2f7de1,0xd6e6ff],G:[0x24448f,0xd8e0f2
 // Trocamos pro "Palm2.R"/"Palm2.L" (a palma, de onde saem os dedos), que É parte do skin e acompanha o braço real.
 // o carregador tira os pontos dos nomes ('UpperArm.R' vira 'UpperArmR'): com ponto nada era encontrado, a arma nunca chegava na mão
 const RBP={armL:['ShoulderL_1','ArmL','HandL_1','HandL_2'],armR:['ShoulderR_1','ArmR','HandR_1','HandR_2'],legL:['LegL','LowerLegL_1','FootL_1'],legR:['LegR','LowerLegR_1','FootR_1'],head:['Head_2','Head_3','Head_4']};
-function paintRobot(m,col){ const mats=new Map(); m.traverse(o=>{ if(!o.isMesh) return; o.castShadow=true; o.receiveShadow=true; o.frustumCulled=false; const src=o.material; let c=mats.get(src); if(!c){ c=src.clone(); c.flatShading=false; if(src.name==='Main') c.color.setHex(col[0]); else if(src.name==='Grey') c.color.setHex(col[1]).multiplyScalar(.85); else c.color.setHex(0x17191d); c.roughness=src.name==='Black'?.18:src.name==='Main'?.36:.5; c.metalness=src.name==='Black'?.35:.12; mats.set(src,c); } o.material=c; }); return mats; }
+const RMG={};
+/* cor na malha: peças irmãs do mesmo osso viram uma só por cor de time (menos chamadas de desenho, mesma aparência) */
+function paintRobot(m,col){ const mats=new Map(), body=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.38,metalness:.12}), eye=new THREE.MeshStandardMaterial({color:0x17191d,roughness:.18,metalness:.35}), sk=body.clone(); eye.name='Black'; body.name=sk.name='Main'; sk.skinning=true; mats.set('b',body); mats.set('s',sk); mats.set('e',eye);
+  const grey=new THREE.Color(col[1]).multiplyScalar(.85), C1=new THREE.Color().setHex(col[0]), H=new Map(); m.traverse(o=>{ if(!o.isMesh) return; o.castShadow=!/Foot|Hand|Shoulder/.test(o.name); o.receiveShadow=true; o.frustumCulled=false; if(o.material.name==='Black'){ o.material=eye; o.castShadow=false; return; } let L=H.get(o.parent); if(!L) H.set(o.parent,L=[]); L.push(o); });
+  H.forEach(L=>{ const a=L[0], id=a.name+'|'+col.join(); let g=RMG[id]; if(!g){ const gs=L.map(o=>o.geometry.index?o.geometry.toNonIndexed():o.geometry); let n=0; gs.forEach(q=>n+=q.attributes.position.count); g=new THREE.BufferGeometry(); for(const k in gs[0].attributes){ if(k==='uv'||k==='color') continue; const A0=gs[0].attributes[k], z=A0.itemSize, arr=new A0.array.constructor(n*z); let p=0; gs.forEach(q=>{ const at=q.attributes[k]; for(let i=0;i<at.count;i++) for(let c=0;c<z;c++) arr[p++]=c===0?at.getX(i):c===1?at.getY(i):c===2?at.getZ(i):at.getW(i); }); g.setAttribute(k,new THREE.BufferAttribute(arr,z,A0.normalized)); } const c=new Float32Array(n*3); let p=0; L.forEach((o,i)=>{ const q=o.material.name==='Grey'?grey:C1; for(let v=0;v<gs[i].attributes.position.count;v++){ c[p++]=q.r; c[p++]=q.g; c[p++]=q.b; } }); g.setAttribute('color',new THREE.BufferAttribute(c,3)); RMG[id]=g; }
+    a.geometry=g; a.material=a.isSkinnedMesh?sk:body; for(let k=1;k<L.length;k++) L[k].parent.remove(L[k]); }); return mats; }
 function robotify(F){ if(!ROBOT.ready||!F.j) return false; const g=F.g, j=F.j;
   // tira as malhas do boneco antigo (as juntas continuam) e encolhe o esqueleto para o tamanho do robô
   const strip=o=>{ for(let k=o.children.length-1;k>=0;k--){ const c=o.children[k]; if(c.isMesh) o.remove(c); } };
@@ -4217,9 +4226,12 @@ function equipTick(dt){ eqAnim(dt); const live=R.stage==='live', warm=typeof HNG
   for(let i=0;i<planes.length;i++){ const p=planes[i]; if(!p.parts||!p.root.visible) continue; const late=warm&&i>0&&HNG.warm&&HNG.el<(i*.9%9)+1.2; fitEquip(p,late?{}:eqWant(p),warm&&(i===0?true:HNG.warm)); }
   if(live) for(let i=0;i<helis.length;i++){ const h=helis[i]; if(!h.parts||!h.root.visible) continue; if(h.parts.rotor.disc) h.parts.rotor.disc.visible=h.alive&&h.rotW>9; const late=warm&&i>0&&HNG.warm&&HNG.el<(i*.9%9)+1.2; fitEquip(h,late?{}:heliWant(h),warm&&(i===0?true:HNG.warm)); } }
 
+/* do piloto só aparece da cintura para cima: pernas e pés não são desenhados, e de longe fica só a cabeça */
+function pilotLod(cp,d){ const m=cp.robot; if(!cp.lodL){ cp.lodL=[]; m.traverse(o=>{ if(!o.isMesh) return; let k=0, q=o; while(q&&q!==m){ if(/Leg|Foot/.test(q.name)) k=2; else if(/Arm|Shoulder|Torso_[23]|Hand/.test(q.name)&&k<1&&!/Head/.test(o.name)&&!/Head/.test(q.name)) k=1; if(q.name==='Head_1'||q.name==='Head'){ k=0; break; } q=q.parent; } o.castShadow=false; cp.lodL.push([o,k]); }); } const L=d>140*140?1:0; if(cp.lod!==L){ cp.lod=L; cp.lodL.forEach(e=>{ e[0].visible=e[1]===0||(e[1]===1&&!L); }); } }
 /* ---------- quem está de verdade na cabine ---------- */
 function pilotsTick(dt){ if(!ROBOT.ready) return; const live=R.stage==='live'&&R.phase!=='menu';
   for(let i=0;i<planes.length;i++){ const pl=planes[i]; if(!pl.parts||!pl.root.visible) continue; planeRobotPilot(pl); const cp=pl.parts.cockpit; if(!cp.robot) continue; cp.robot.visible=!live||(LIVE.mode[i]==='aviao'&&!pl.unmanned); { const en=pl.parts.engine; if(en&&en.alive&&en.disc&&!en.propGone&&(GSTATES[pl.landState]||!pl.alive)) en.disc.visible=pl.alive&&(pl.rpm||0)>.4; if(en&&en.blades) en.blades.visible=!(en.disc&&en.disc.visible&&(!GSTATES[pl.landState]||(pl.rpm||0)>.75)); if(i===0&&cp.needles&&pl.alive){ const nd=(k,v)=>{ cp.needles[k].rotation.z=(135-270*clamp(v,0,1))*Math.PI/180; }; nd(0,pl.speed*3.6/600); nd(1,pl.pos.y/600); nd(2,GSTATES[pl.landState]?(pl.rpm||0)*(.35+.5*pl.throttle):.35+.5*pl.throttle+(pl.turboOn?.12:0)); } }
+    if(cp.robot.visible) pilotLod(cp,pl.pos.distanceToSquared(camera.position));
     // o piloto olha para onde a curva vai
     if(cp.headBone&&cp.robot.visible){ const S=pl.sm||{r:0,p:0}, w=pl.alive&&!pl.landState?1:0, id=Math.sin(time*.9+i*2)*.12; cp.lookY=(cp.lookY||0)+((-S.r*.55*w+id)-(cp.lookY||0))*Math.min(1,dt*4); cp.lookP=(cp.lookP||0)+((-S.p*.30*w)-(cp.lookP||0))*Math.min(1,dt*4); cp.headBone.quaternion.copy(cp.headQ); _ge.set(cp.lookP,cp.lookY,0); _hq1.setFromEuler(_ge); cp.headBone.quaternion.multiply(_hq1); } } }
 /* robô sentado atrás de uma metralhadora dupla (banco de trás do biplace e porta do helicóptero) */
@@ -4266,7 +4278,7 @@ function camBlend(d){ CB.d=CB.t=d; CB.p.copy(camera.position); CB.q.copy(camera.
 function camBlendTick(dt){ if(CB.t<=0) return; CB.t-=dt; if(CB.t<=0||CB.p.distanceTo(camera.position)>160) { CB.t=0; return; } const k=ease2(1-CB.t/CB.d); camera.position.lerpVectors(CB.p,camera.position,k); _hq1.copy(camera.quaternion); camera.quaternion.copy(CB.q).slerp(_hq1,k); }
 
 /* ---------- equipe do convés: os mesmos robôs, com colete da função (amarelo orienta, verde catapulta, vermelho arma, roxo abastece) ---------- */
-const CREW_AT=[[-25.5,88,1.6,0],[25,92,-1.6,2],[-26,44,1.3,3],[25,46,-1.2,1],[-9,2,.2,0],[24,-34,-1.4,2],[-26,-44,1.7,1]], CREW_C=[0xf2b430,0x3aa65c,0xc8402f,0x7a56c4];
+const CREW_AT=[[-25.5,88,1.6,0],[25,92,-1.6,2],[-26,44,1.3,3],[25,46,-1.2,1],[-16.5,2,.4,0],[24,-34,-1.4,2],[-26,-44,1.7,1]], CREW_C=[0xf2b430,0x3aa65c,0xc8402f,0x7a56c4];
 let CREWM=null;
 function crewTick(dt){ if(!ROBOT.ready) return; for(const t in BASES){ const B=BASES[t]; if(!B.robots){ B.crew.forEach(c=>{ c.g.visible=false; }); B.robots=CREW_AT.map((a,i)=>{ const g=new THREE.Group(), m=THREE.SkeletonUtils.clone(ROBOT.scene); m.scale.setScalar(1.5/ROBOT.h); paintRobot(m,[0xd9dee2,0x59626b]); g.add(m); g.scale.setScalar(FS*DECK_SZ*.94); g.position.set(a[0],12.2,a[1]); g.rotation.y=a[2];
         const f={robot:m}; ['vest','helmet'].forEach(k=>{ const e=robotGearAdd(m,k,'D'); if(!e) return; const q=e.geometry.clone(), c=q.attributes.color, C=new THREE.Color(CREW_C[a[3]]), dk=C.clone().multiplyScalar(.45); for(let v=0;v<c.count;v++){ const lum=c.getX(v)+c.getY(v)+c.getZ(v), h=lum>.5?null:lum>.02?C:dk; if(h) c.setXYZ(v,h.r,h.g,h.b); } e.geometry=q; });

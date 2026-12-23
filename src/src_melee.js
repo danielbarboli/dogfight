@@ -112,7 +112,7 @@ function gunModel(w,big){
     { const tg=new THREE.Mesh(new THREE.TorusGeometry(.055*s,.009*s,6,12),gunM); tg.position.set(0,-.045*s,.135*s); tg.rotation.y=Math.PI/2; tg.castShadow=true; g.add(tg); }
     { const fs=new THREE.Mesh(new THREE.CylinderGeometry(.006*s,.006*s,.05*s,6),gunM); fs.position.set(0,.052*s,.665*s); fs.castShadow=true; g.add(fs); const fsr=new THREE.Mesh(new THREE.TorusGeometry(.016*s,.0035*s,5,10),gunM); fsr.position.set(0,.064*s,.665*s); fsr.rotation.x=Math.PI/2; fsr.castShadow=true; g.add(fsr); }
     tip=.66; }
-  g.userData.tip=tip*s; return g;
+  mergeStatic(g); g.userData.tip=tip*s; return g;
 }
 /* ---------- colisão da cidade (casas, igreja, celeiro, obstáculos) ---------- */
 const COL=[], PLAT=[], RAMPS=[], STEPUP=2.4;
@@ -136,7 +136,7 @@ function buildCol(){
   COL.push({x:CITY.x+70,z:CITY.z-100,hx:4.8,hz:4.8,y0:CITY.y,y1:CITY.y+42});
   COL.push({x:CITY.x+PASTURE.x+28,z:CITY.z+PASTURE.z-30,hx:8.3,hz:6.3,y0:CITY.y,y1:CITY.y+15});
   COL.push({x:CITY.x,z:CITY.z,hx:7.5,hz:7.5,y0:CITY.y,y1:CITY.y+4.5});
-  buildArenaProps(); OBST.forEach(o=>COL.push({x:o.x,z:o.z,hx:o.hx,hz:o.hz,y0:CITY.y,y1:CITY.y+(o.h||4)})); cityGrass();
+  buildArenaProps(); mergeStatic(arenaProps); OBST.forEach(o=>COL.push({x:o.x,z:o.z,hx:o.hx,hz:o.hz,y0:CITY.y,y1:CITY.y+(o.h||4)})); cityGrass();
 }
 function colPush(f,rad){ for(const o of COL){ if(o.house&&!o.house.alive) continue; if(o.y1<=f.pos.y+STEPUP) continue; const dx=f.pos.x-o.x, dz=f.pos.z-o.z, px=o.hx+rad-Math.abs(dx), pz=o.hz+rad-Math.abs(dz); if(px>0&&pz>0&&f.pos.y<o.y1){ if(px<pz){ f.pos.x+=Math.sign(dx||1)*px; f.vel.x*=.2; } else { f.pos.z+=Math.sign(dz||1)*pz; f.vel.z*=.2; } } } }
 function rayBox(o,d,b,maxT){ let t0=0,t1=maxT; const ax=[[o.x,d.x,b.x-b.hx,b.x+b.hx],[o.y,d.y,b.y0,b.y1],[o.z,d.z,b.z-b.hz,b.z+b.hz]];
@@ -866,6 +866,10 @@ function bodySvg(f,label){
 /* ---- obstáculos do campinho (servem de cobertura) ---- */
 const OBST=[]; let arenaProps=null;
 function texCanvas(w,h,fn){ const c=document.createElement('canvas'); c.width=w; c.height=h; fn(c.getContext('2d'),mulberry(w+h)); const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.encoding=THREE.sRGBEncoding; t.anisotropy=8; return t; }
+/* junta malhas paradas que usam o mesmo material: centenas de caixas e sacos de areia viram poucas chamadas de desenho */
+function mergeStatic(root){ root.updateMatrixWorld(true); const inv=new THREE.Matrix4().copy(root.matrixWorld).invert(), by=new Map(), M=new THREE.Matrix4(); const L=[]; root.traverse(o=>{ if(o!==root&&o.isMesh&&!o.isInstancedMesh&&!o.isSkinnedMesh&&!Array.isArray(o.material)&&!o.material.transparent&&o.geometry.attributes.normal) L.push(o); });
+  L.forEach(o=>{ let g=o.geometry; g=g.index?g.toNonIndexed():g.clone(); M.multiplyMatrices(inv,o.matrixWorld); g.applyMatrix4(M); const uv=!!g.attributes.uv, vc=!!g.attributes.color, k=o.material.uuid+uv+vc+o.castShadow; let b=by.get(k); if(!b) by.set(k,b={m:o.material,cs:o.castShadow,uv,vc,g:[]}); b.g.push(g); });
+  L.forEach(o=>{ if(o.parent) o.parent.remove(o); }); by.forEach(b=>{ let n=0; b.g.forEach(g=>n+=g.attributes.position.count); const G2=new THREE.BufferGeometry(); [['position',3],['normal',3],b.uv?['uv',2]:0,b.vc?['color',3]:0].forEach(a=>{ if(!a) return; const A=new Float32Array(n*a[1]); let o=0; b.g.forEach(g=>{ const q=g.attributes[a[0]]; if(q){ A.set(q.array.subarray(0,q.count*a[1]),o); } o+=g.attributes.position.count*a[1]; }); G2.setAttribute(a[0],new THREE.BufferAttribute(A,a[1])); }); b.g.forEach(g=>g.dispose()); const me=new THREE.Mesh(G2,b.m); me.castShadow=b.cs; me.receiveShadow=true; root.add(me); }); }
 /* textura em tamanho de mundo: a pedra tem o mesmo tamanho em toda parede, sem esticar */
 function worldUV(g,S){ if(g.index){ const q=g.toNonIndexed(); g.index=null; for(const k in q.attributes) g.setAttribute(k,q.attributes[k]); g.clearGroups(); } g.computeVertexNormals(); const p=g.attributes.position, n=g.attributes.normal, u=new Float32Array(p.count*2); for(let i=0;i<p.count;i++){ const ax=Math.abs(n.getX(i)), ay=Math.abs(n.getY(i)), az=Math.abs(n.getZ(i)); let a,b; if(ay>ax&&ay>az){ a=p.getX(i); b=p.getZ(i); } else if(ax>az){ a=p.getZ(i); b=p.getY(i); } else { a=p.getX(i); b=p.getY(i); } u[i*2]=a/S; u[i*2+1]=b/S; } g.setAttribute('uv',new THREE.BufferAttribute(u,2)); return g; }
 function buildArenaProps(){
