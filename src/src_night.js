@@ -35,4 +35,8 @@ nightApply();
 /* economia de sombra: navio longe e pecinhas (arma, antena, mochila) não entram no mapa de sombra */
 let shT=0; function shadowDiet(dt){ shT-=dt; if(shT>0) return; shT=1.2; for(const k in BASES){ const B=BASES[k], far=camera.position.distanceTo(B.g.position)>650; if(B._sf===undefined) { B._sl=[]; B.g.traverse(o=>{ if(o.isMesh&&o.castShadow) B._sl.push(o); }); } if(B._sf!==far){ B._sf=far; B._sl.forEach(o=>{ o.castShadow=!far; }); } }
   for(const L of [fighters,GUARDS,civs]) for(const f of L){ if(!f.g||!f.robo) continue; f.g.traverse(o=>{ if(o.isMesh&&o.castShadow&&!o.isSkinnedMesh){ const p=o.geometry.index?o.geometry.index.count:o.geometry.attributes.position?o.geometry.attributes.position.count:0; if(p<400) o.castShadow=false; } }); } }
-{ const n0=nightTick; nightTick=function(dt){ n0(dt); shadowDiet(dt); }; }
+{ const n0=nightTick; nightTick=function(dt){ n0(dt); shadowDiet(dt); if(R.stage==='live'&&R.phase==='play'&&LIVE.t>1) stillWorld(); }; }
+
+/* matriz só para quem precisa: casa que virou lote, avião abatido e cenário parado não recalculam centenas de peças por quadro */
+{ const U=THREE.Object3D.prototype.updateMatrixWorld, hid=o=>{ if(o) o.updateMatrixWorld=function(f){ if(this.visible||f) U.call(this,f); }; }; planes.forEach(p=>hid(p.root)); helis.forEach(h=>hid(h.root)); city.houses.forEach(h=>hid(h.g)); }
+let STILL=false; function stillWorld(){ if(STILL||!arenaProps) return; STILL=true; const U=THREE.Object3D.prototype.updateMatrixWorld; const freeze=o=>{ o.updateMatrixWorld(true); o.updateMatrixWorld=function(f){ if(f) U.call(this,f); }; }; freeze(arenaProps); const dyn=new Set(city.people.map(p=>p.g)); city.g.children.forEach(o=>{ if(!dyn.has(o)&&!o.isSkinnedMesh) freeze(o); }); }
