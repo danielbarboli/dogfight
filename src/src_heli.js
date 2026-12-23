@@ -1,5 +1,5 @@
 /* ================= RODADA 3: HELICÓPTEROS ================= */
-const helis=[];
+const helis=[], HCAM={fp:false,p:null};
 const _hq=new THREE.Quaternion();
 const HPARTS={cockpit:{label:'Cabine',hp:50},rotor:{label:'Rotor',hp:90},tail:{label:'Cauda',hp:80},engine:{label:'Motor',hp:110},body:{label:'Fuselagem',hp:220}};
 const H_ORDER=['cockpit','rotor','tail','engine','body'];
@@ -224,7 +224,7 @@ let heliCam=0;
 function heliCamera(dt){
   let h=helis[0];
   if(!h.alive&&R.deathT<=0){ if(!R.spec||!R.spec.alive||!(R.spec instanceof Heli)) R.spec=helis.find(x=>x.alive&&x.team===player.team)||helis.find(x=>x.alive)||h; h=R.spec; }
-  if(h===helis[0]&&h.alive&&camMode===0){
+  if(h===helis[0]&&h.alive&&HCAM.fp&&!LIVE.auto){
     // câmera estável: posição suavizada e orientação montada a partir do RUMO (yaw) com pitch/roll amortecidos,
     // em vez de copiar a atitude do heli direto — assim não treme junto com o rotor/inclinação.
     if(h.parts.cockpit.glass) h.parts.cockpit.glass.visible=false; // esconde a cúpula de vidro na visão de dentro — senão ela cobre a tela de azul
@@ -237,6 +237,9 @@ function heliCamera(dt){
     camera.fov+=(74-camera.fov)*Math.min(1,5*dt); h.parts.rotor.disc.visible=true;
   } else {
     if(helis[0]&&helis[0].parts&&helis[0].parts.cockpit&&helis[0].parts.cockpit.glass) helis[0].parts.cockpit.glass.visible=true; // 3ª pessoa: cúpula de volta
+    if(h.alive&&!h.isPlayer===false&&!LIVE.auto){ // por fora, mas mirando de verdade: a câmera olha para onde os tiros vão
+      const hk=h.sc||1, d=h.aimDir(_o), fy=_v2.set(-Math.sin(h.yaw),0,-Math.cos(h.yaw)); HCAM.p=HCAM.p||new V3(); _v1.copy(h.pos).addScaledVector(d,-11*hk).addScaledVector(fy,-5*hk); _v1.y=h.pos.y+(5.4-h.look*3)*hk-d.y*5*hk; const gy=Math.max(0,terrainH(_v1.x,_v1.z))+2; if(_v1.y<gy) _v1.y=gy;
+      if(HCAM.p.distanceTo(_v1)>60) HCAM.p.copy(_v1); HCAM.p.lerp(_v1,1-Math.exp(-11*dt)); camera.position.copy(HCAM.p); _hq.setFromAxisAngle(AY,h.yaw); _q1.setFromAxisAngle(AX,h.look-.05); _hq.multiply(_q1); camera.quaternion.slerp(_hq,1-Math.exp(-16*dt)); camera.fov+=(66-camera.fov)*Math.min(1,4*dt); return h.pos; }
     const c=Math.cos(h.yaw), s=Math.sin(h.yaw), hk=h.sc||1; _v1.set(h.pos.x+s*24*hk,h.pos.y+8*hk,h.pos.z+c*24*hk);
     if(!h.alive&&h.wreck) _v1.copy(h.wreck.position).add(_o.set(20,12,20));
     camera.position.lerp(_v1,1-Math.exp(-6*dt)); camera.lookAt(h.alive?_v2.set(h.pos.x-s*20*hk,h.pos.y+2*hk,h.pos.z-c*20*hk):(h.wreck?h.wreck.position:h.pos)); camera.fov+=(66-camera.fov)*Math.min(1,4*dt);

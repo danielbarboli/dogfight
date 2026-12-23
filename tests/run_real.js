@@ -1,6 +1,6 @@
 const fs=require('fs');
 const els={}; const listeners={};
-function mkEl(tag){ const e={tag,style:{},dataset:{},children:[],_l:{},textContent:'',innerHTML:'',className:'',width:300,height:150,
+function mkEl(tag){ const e={tag,style:{setProperty(){}},dataset:{},children:[],_l:{},textContent:'',innerHTML:'',className:'',width:300,height:150,
   classList:{_s:new Set(),add(...c){c.forEach(x=>this._s.add(x));},remove(...c){c.forEach(x=>this._s.delete(x));},toggle(c,f){ if(f===undefined) f=!this._s.has(c); f?this._s.add(c):this._s.delete(c); return f;},contains(c){return this._s.has(c);}},
   appendChild(c){this.children.push(c);return c;}, insertAdjacentHTML(){}, addEventListener(t,f){(this._l[t]=this._l[t]||[]).push(f);}, querySelector(){return mkEl('q');}, querySelectorAll(){return [];},
   closest(){return null;}, remove(){}, setAttribute(){}, getContext(){ const P=new Proxy(function(){},{get:(t,k)=>k==='canvas'?e:(k==='width'?10:(typeof k==='string'?(()=>P):undefined)),set:()=>true}); return P; } }; return e; }

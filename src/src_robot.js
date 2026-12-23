@@ -43,7 +43,7 @@ function robotTick(F,dt){ if(!F.robo||!F.rmix) return; if(F.gear){ dressRobot(F)
     if(air) robotPlay(F,'Jump',.12); else if(spd>RUN*(F.deck?.36:.55)){ robotPlay(F,'Running',.18); F.ract.Running&&F.ract.Running.setEffectiveTimeScale(clamp(spd/(RUN*.8),.7,1.6)); }
     else if(spd>1.2){ robotPlay(F,'Walking',.2); F.ract.Walking&&F.ract.Walking.setEffectiveTimeScale(clamp(spd/6,.6,1.5)); } else robotPlay(F,F.planting||F.defusing?'Punch':'Idle',.25);
   }
-  F.rmix.update(dt); gearTick(F,dt); if(F.gunG&&F.arms&&(F.showOff||camera.position.distanceToSquared(F.pos)<48400)) holdGun(F,dt); }
+  F.rmix.update(dt); gearTick(F,dt); if(F.gunG&&F.arms&&(F.showOff||camera.position.distanceToSquared(F.pos)<48400)) holdGun(F,dt); if(F.jumping&&F.arms&&camera.position.distanceToSquared(F.pos)<48400) jumpArms(F); }
 function robotSever(F,part){ if(!F.robo||!F.rparts) return; const L=F.rparts[part.name]; if(L) L.forEach(o=>{ o.visible=false; }); }
 
 // piloto do avião = o MESMO robô que anda a pé. O avião é remontado a cada decolagem, então conferimos se o robô está

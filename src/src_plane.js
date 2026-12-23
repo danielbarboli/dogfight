@@ -50,7 +50,7 @@ const WX=s=>.45+5.35*s, wuv=v=>[(Math.abs(v[0])-.45)/5.35,1-(v[2]+1.45)/2.6];
   G.canopy=loft([arch(.26,.52,.70,.94,14),arch(.62,.50,.66,.96,14),arch(1.05,.42,.48,.98,14),arch(1.38,.30,.24,.97,14)]);
   const frame=(z,w,h,y,r,c)=>{ const R=arch(z,w,h,y,14), L=[]; for(let i=0;i<14;i++) L.push(vrod(R[i],R[i+1],r,c,5)); return L; };
   { const L=[], F=0x23262a; L.push(...frame(-.80,.50,.66,.94,.028,F),...frame(-1.30,.36,.10,.96,.022,F),...frame(.26,.52,.70,.94,.030,F),...frame(.72,.49,.63,.96,.022,F),...frame(1.38,.30,.24,.97,.022,F)); [.32,.5,.68].forEach(k=>{ const a=arch(-1.30,.36,.10,.96,50), b=arch(-.80,.50,.66,.94,50), i=Math.round(k*50); L.push(vrod(a[i],b[i],.02,F,5)); }); L.push(vrod([.0,1.64,.26],[0,1.62,.62],.02,F),vrod([0,1.62,.62],[0,1.21,1.38],.02,F));
-    const rim=new THREE.TorusGeometry(1,.075,8,36).rotateX(Math.PI/2).scale(.56,.9,.62).translate(0,.99,-.30); L.push(vpaint(rim,0x3a2417)); L.push(vbox(.62,.70,.12,0,.92,.16,0x4b3020),vbox(.42,.26,.12,0,1.34,.18,0x5a3a26)); L.push(vbox(.66,.24,.10,0,.93,-.80,0x15171a)); [-.2,0,.2].forEach(o=>L.push(vpaint(new THREE.CircleGeometry(.07,12).translate(o,.95,-.745),0xd9e6d2))); L.push(vrod([0,1.18,-.92],[0,1.30,-.92],.012,0x111111),vbox(.13,.08,.05,0,1.17,-.92,0x1b1d20)); G.cpFrame=vmerge(L); }
+    const rim=new THREE.TorusGeometry(1,.075,8,36).rotateX(Math.PI/2).scale(.56,.9,.62).translate(0,.99,-.30); L.push(vpaint(rim,0x3a2417)); L.push(vbox(.62,.70,.12,0,.92,.16,0x4b3020),vbox(.42,.26,.12,0,1.34,.18,0x5a3a26)); L.push(vbox(.66,.24,.10,0,.93,-.80,0x15171a)); L.push(vrod([0,1.18,-.92],[0,1.30,-.92],.012,0x111111),vbox(.13,.08,.05,0,1.17,-.92,0x1b1d20)); G.cpFrame=vmerge(L); }
   { const L=[], K=0x24272b; L.push(vrod([0,1.02,1.62],[0,1.72,1.70],.022,K),vrod([0,1.70,1.70],[0,2.0,3.35],.007,0x111111,4)); L.push(vrod([0,-.22,3.0],[0,-.42,4.05],.03,0xe8e2d0),vbox(.16,.07,.09,0,-.42,4.05,K)); G.bodyDet=vmerge(L); }
   { const L=[], W=0x101112, S=0xb9bfc4; [-1.55,1.55].forEach(x=>{ L.push(vrod([x,-.35,-.62],[x,-1.42,-.72],.065,S),vrod([x,-.55,-.05],[x,-1.05,-.68],.035,S),vcyl(.36,.36,.20,18,'x',x,-1.52,-.72,W),vcyl(.19,.19,.23,14,'x',x,-1.52,-.72,0xc9ced2),vbox(.05,.86,.58,x+(x>0?.17:-.17),-.88,-.66,0x8f979e)); }); L.push(vrod([0,.0,3.35],[0,-.66,3.62],.04,S),vcyl(.15,.15,.11,12,'x',0,-.70,3.62,W)); G.gear=vmerge(L); }
   G.stump=new THREE.IcosahedronGeometry(1,1);
@@ -112,7 +112,7 @@ function buildParts(cols){
 
   p=mk('engine',[0,0,-3.2],[0,0,-2.9]);
   put(p,G.cowl,skin(p,'cowl',{side:THREE.DoubleSide,roughness:.34})); const em=metal(p,{metalness:.6}); put(p,G.radial,em,0,0,0,false);
-  const prop=new THREE.Group(); prop.position.set(0,0,-3.98); p.group.add(prop); p.prop=prop; put({group:prop},G.prop,metal(p,{roughness:.35}));
+  const prop=new THREE.Group(); prop.position.set(0,0,-3.98); p.group.add(prop); p.prop=prop; p.blades=put({group:prop},G.prop,metal(p,{roughness:.35}));
   const spinM=put({group:prop},G.spinner,new THREE.MeshStandardMaterial({color:team==='A'?0xf0e6d2:0xc9cfd4,roughness:.25,metalness:.7})); p.subs={spinner:spinM,stacks:[]};
   const sm=metal(p,{emissive:0xff5010,emissiveIntensity:.10}); [-1,1].forEach(s=>{ const m=put(p,G.stack,sm,s*.985,-.28,-2.22); m.rotation.y=s*.12; p.subs.stacks.push(m); });
   const disc=new THREE.Mesh(G.disc,DISC_M||(DISC_M=new THREE.MeshBasicMaterial({map:discTex(),transparent:true,opacity:.75,side:THREE.DoubleSide,depthWrite:false}))); prop.add(disc); p.disc=disc;
@@ -121,6 +121,8 @@ function buildParts(cols){
   p=mk('cockpit',[0,1.25,-.3],[0,1.25,-.3]);
   put(p,G.cpFrame,metal(p,{roughness:.6,metalness:.2}));
   const gl=GLASS_M||(GLASS_M=new THREE.MeshStandardMaterial({color:0x9fc4d8,roughness:.05,metalness:.0,transparent:true,opacity:.20,side:THREE.DoubleSide,depthWrite:false}));
+  put(p,G.dash,DASHM||(DASHM=new THREE.MeshStandardMaterial({map:dialTex(),roughness:.45,emissive:0xffffff,emissiveMap:dialTex(),emissiveIntensity:.22})),0,0,0,false);
+  p.needles=[-.2,0,.2].map(o=>{ const n=put(p,G.needle,NEEDM||(NEEDM=new THREE.MeshBasicMaterial({color:0xffb52e})),o,.95,-.738,false); return n; });
   put(p,G.wind,gl,0,0,0,false); const cn=put(p,G.canopy,gl,0,0,0,false); p.subs={canopy:cn}; p.pilot=[]; sph(p,0,1.35,-.3,.9);
 
   [['wingL',-1,G.wingL,G.tipL,0xff3030],['wingR',1,G.wingR,G.tipR,0x30ff60]].forEach(w=>{ const s=w[1]; p=mk(w[0],[s*3,-.2,-.2],[s*.9,-.2,-.1]);
@@ -134,5 +136,12 @@ function buildParts(cols){
   Object.keys(parts).forEach(k=>{ const q=parts[k]; q.group.children.forEach(ch=>ch.position.sub(q.pivot)); q.group.position.copy(q.pivot); });
   return parts;
 }
+let DASHM=null, NEEDM=null, DIALT=null;
+G.dash=new THREE.PlaneGeometry(.64,.22).translate(0,.95,-.7445); G.needle=new THREE.BoxGeometry(.007,.056,.002).translate(0,.022,0);
+function dialTex(){ if(DIALT) return DIALT; const c=document.createElement('canvas'); c.width=768; c.height=264; const g=c.getContext('2d'); g.fillStyle='#17191c'; g.fillRect(0,0,768,264); g.fillStyle='#24272b'; for(let i=0;i<60;i++) g.fillRect(i*13,0,1,264);
+  [['km/h',0,8,'0'],['alt',4,10,''],['rpm',2,6,'']].forEach((d,i)=>{ const x=144+i*240,y=132,r=98; g.fillStyle='#0b0c0e'; g.beginPath(); g.arc(x,y,r,0,7); g.fill(); g.lineWidth=9; g.strokeStyle='#6d747b'; g.beginPath(); g.arc(x,y,r-3,0,7); g.stroke(); g.fillStyle='#e9eedd'; g.strokeStyle='#e9eedd';
+    for(let k=0;k<=24;k++){ const a=(-225+k/24*270)*Math.PI/180, b=k%4===0; g.lineWidth=b?6:2.5; g.beginPath(); g.moveTo(x+Math.cos(a)*(r-12),y+Math.sin(a)*(r-12)); g.lineTo(x+Math.cos(a)*(r-(b?32:24)),y+Math.sin(a)*(r-(b?32:24))); g.stroke(); if(b){ g.font='bold 20px Arial'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(String(k/4),x+Math.cos(a)*(r-46),y+Math.sin(a)*(r-46)); } }
+    g.lineWidth=6; g.strokeStyle='#e2452f'; g.beginPath(); g.arc(x,y,r-13,.45,.78); g.stroke(); g.font='bold 18px Arial'; g.fillText(d[0],x,y+46); [[-108,-104],[108,-104],[-108,104],[108,104]].forEach(q=>{ g.fillStyle='#4a5057'; g.beginPath(); g.arc(x+q[0],y+q[1],7,0,7); g.fill(); g.fillStyle='#e9eedd'; }); });
+  DIALT=new THREE.CanvasTexture(c); DIALT.encoding=THREE.sRGBEncoding; DIALT.anisotropy=8; return DIALT; }
 let GEAR_M=null, DISC_M=null, GLASS_M=null;
 

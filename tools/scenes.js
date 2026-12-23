@@ -64,3 +64,27 @@ exports.hh2=`HNG.yaw=.9;HNG.pit=.1;HNG.idle=-5;HNG.dist=13;HNG.look.set(0,0,0);`
 exports.hhs=`hgStep(2); hgPick(0); hgPick(3);`+RUN(130);
 exports.hgo=`startRound();`+RUN(80);
 exports.hb0=exports.bd0; 
+exports.wa=`LIVE.autoNext=true; newMatch('D');`+RUN(500);
+for(let i=1;i<40;i++) exports['wa'+i]=RUN(420);
+exports.lg=`console.log('#log',LIVE.log.filter(x=>/VOC/.test(x)).join(' | '),'hp',player.parts?hpFrac(player).toFixed(2):'');`+RUN(1);
+const JP=(k,h)=>`setMode(0,'saltando',{pos:new V3(CITY.x-500,${h},CITY.z+300),vel:new V3(40,0,-20),kind:'${k}'});`+RUN(60);
+exports.s0=`LIVE.noHangar=true; document.getElementById('goD').click(); fighters[0].items={armor:true,helmet:true}; fighters[0].buyW='fuzil';`+RUN(20);
+exports.jw=JP('wing',420); exports.jc=JP('chute',300);
+exports.jx=`{ const F=fighters[0]; cam(F.pos.x+9,F.pos.y+5,F.pos.z+9,F.pos.x,F.pos.y+3,F.pos.z,60);}`;
+exports.gr=`setMode(0,'morto'); fighters[0].alive=false; LIVE.mode[0]='navio'; setMode(0,'chao',{pos:new V3(CITY.x-20,CITY.y,CITY.z+60),yaw:2.6}); TPC.yaw=2.6;`+RUN(60);
+exports.gr1=`mouse.down=true;`+RUN(20);
+exports.gr2=`mouse.down=false; { const F=fighters[0]; const y=F.g.rotation.y; cam(F.pos.x+Math.sin(y-1.1)*11,F.pos.y+5,F.pos.z+Math.cos(y-1.1)*11,F.pos.x+Math.sin(y)*2,F.pos.y+3.2,F.pos.z+Math.cos(y)*2,46); }`;
+exports.gr3=`keys.KeyW=true;`+RUN(40); exports.gr4=`{ const F=fighters[0]; const y=F.g.rotation.y; cam(F.pos.x+Math.sin(y-.8)*11,F.pos.y+5,F.pos.z+Math.cos(y-.8)*11,F.pos.x,F.pos.y+3.2,F.pos.z,46); }`;
+exports.gr5=`keys.KeyW=false; mouse.right=true;`+RUN(40)+`mouse.right=false;`;
+exports.hv=`setMode(0,'morto'); `;
+exports.hf=`helis[0].items={guns:1,rockets:1,armor:1}; setMode(0,'heli',{pad:0}); helis[0].pos.y+=90; helis[0].landed=false; keys.KeyW=true; mouse.down=true;`+RUN(90)+`mouse.down=false;keys.KeyW=false;`;
+
+exports.jy=`{ const F=fighters[0]; cam(F.pos.x-6,F.pos.y+9,F.pos.z-14,F.pos.x,F.pos.y+(F.jumping&&F.jumping.kind==='chute'?7:3),F.pos.z,60);}`; exports.jz=exports.jy;
+exports.dbg=`{ const F=fighters[0], J=F.jumping; const s=J.gear.suit; s.geometry.computeBoundingBox(); console.log('#dbg',J.kind,s.visible,!!s.parent,s.parent===F.g,JSON.stringify(s.geometry.boundingBox),!!F.arms,F.sz,F.g.scale.x, camera.position.distanceTo(F.pos), F.g.visible); }`+RUN(1);
+exports.a0=`LIVE.noHangar=true; document.getElementById('goA').click(); Object.assign(player.items,{guns:true,rockets:true,engine:true,armor:true,fuel:true}); player.utils=[{k:'missile',n:2},{k:'tailgun',n:2}];`+RUN(10)+`{ setMode(0,'aviao',{}); player.landState=null; player.parkPos=null; const e=planes.findIndex(p=>p.team!==player.team); setMode(e,'aviao',{}); window.__e=e; const E=planes[e]; const c=new V3(1900,260,300); const place=(p,x,y,z)=>{ p.landState=null; p.pos.set(x,y,z); p.q.setFromAxisAngle(AY,1.2); p.speed=70; p.throttle=.7; p.grace=9; p.vel.set(0,0,-1).applyQuaternion(p.q).multiplyScalar(70); p.svcDone=true; p.liftT=time; }; place(player,1900,260,300); place(E,1900-85,268,300-30); syncAim(player); }`+RUN(50);
+exports.a1=`mouse.down=true;`+RUN(14)+`mouse.down=false;`;
+exports.a2=`player.weapon=1; mouse.down=true;`+RUN(16)+`mouse.down=false;`;
+exports.a3=`useUtil(player,0);`+RUN(20);
+exports.a4=RUN(40); exports.a5=`camMode=1;`+RUN(30); exports.a6=`camMode=0; useUtil(player,1);`+RUN(30);
+exports.a7=`{ player.root.updateMatrixWorld(true); const q=player.root.localToWorld(new V3(-6,2.6,-7)), w=player.root.localToWorld(new V3(0,.4,-.5)); cam(q.x,q.y,q.z,w.x,w.y,w.z,46); }`;
+exports.a8=`{ const E=planes[window.__e]; E.root.updateMatrixWorld(true); const q=E.root.localToWorld(new V3(5,2.2,-7)), w=E.root.localToWorld(new V3(0,.3,0)); cam(q.x,q.y,q.z,w.x,w.y,w.z,46); }`;

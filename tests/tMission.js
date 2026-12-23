@@ -8,7 +8,7 @@ console.log('== MISSÃO TERRORISTA (piloto do caça, com a bomba)');
 T.LIVE.wantRole='assalto'; click('goA'); step(5);
 chk('round começou no convés',T.R.phase==='play'&&T.LIVE.mode[0]==='navio');
 chk('você leva a bomba',T.BOMB.holder===0&&T.BOMB.state==='carried');
-chk('objetivo manda ir ao painel',/PAINEL/.test(document.getElementById('obj').innerHTML));
+chk('objetivo manda ir ao avião',/AVIÃO/.test(document.getElementById('obj').innerHTML));
 const tw=T.LIVE.terms[P.team].w; F.pos.x=tw.x; F.pos.z=tw.z; step(2); hold('KeyE',12); chk('painel abriu',T.LIVE.panel); hold('KeyE',1); chk('painel fechou',!T.LIVE.panel);
 F.pos.x=P.parkPos.x+3; F.pos.z=P.parkPos.z+3; step(2); for(let k=0;k<3;k++) hold('KeyE',160); chk('preparou: abasteceu, municiou e checou',T.LIVE.prep[0]&&T.LIVE.prep[0].fuel&&T.LIVE.prep[0].ammo&&T.LIVE.prep[0].check); hold('KeyE',40); step(230); step(80); chk('embarcou no avião',T.LIVE.mode[0]==='aviao'&&P.landState==='cold');
 hold('KeyE',60); let t=untilT(()=>P.landState==='hold',40); chk('motor aqueceu e alinhou',P.landState==='hold','em '+t.toFixed(1)+' s');

@@ -390,7 +390,7 @@ class Fighter{
     if(a.mag<=0){ this.reload(); if(this.isPlayer) tone(900,0,.04,'square',.03); this.fireT=.2; return false; }
     if(!this.canShoot()) return false;
     a.mag--; this.shotT=time; this.fireT=1/W.rate; this.shots++; this.kick=1;
-    this.eye(_ro); this.aimDir(_rd);
+    this.eye(_ro); this.aimDir(_rd); if(this.isPlayer&&!this.botCtl&&R.stage==='live'&&!mcam.fp) camAim(_ro,_rd);
     // recuo: o tiro vai um pouco acima da mira conforme o spray
     const rp=this.recoil, sp=this.spreadNow(); const r1=rand(-1,1)*sp, r2=rand(-1,1)*sp;
     _v4.set(Math.cos(this.yaw),0,-Math.sin(this.yaw)); _rd.y+=rp*1.2+r2; _rd.addScaledVector(_v4,r1+Math.sin(this.shots*.7)*rp*.35); _rd.normalize();
@@ -524,6 +524,10 @@ function hitHouseWall(house,end){
   }
 }
 function boxNormal(b,p){ const dx=(p.x-b.x)/b.hx, dz=(p.z-b.z)/b.hz, dy=(p.y-(b.y0+b.y1)/2)/((b.y1-b.y0)/2); const ax=Math.abs(dx), az=Math.abs(dz), ay=Math.abs(dy); return ay>ax&&ay>az?_kb.set(0,Math.sign(dy),0):ax>az?_kb.set(Math.sign(dx),0,0):_kb.set(0,0,Math.sign(dz)); }
+/* em 3ª pessoa a câmera fica de lado: o tiro sai do cano e vai exatamente para o que está no centro da tela */
+const _qa=new V3(), _qb=new V3();
+function camAim(o,d){ camera.getWorldDirection(_qa); let t=rayWorld(camera.position,_qa,MWEAP.sniper.range).t; const c=camera.position; const chk=(p,r)=>{ _qb.subVectors(p,c); const al=_qb.dot(_qa); if(al<8||al>t) return; if(_qb.lengthSq()-al*al<r*r) t=al; };
+  for(const L of [fighters,GUARDS]) for(const f of L){ if(!f.alive||f.isPlayer||f.team===player.team) continue; f.center(_kc); chk(_kc,3); } for(const h of helis) if(h.alive&&h.team!==player.team) chk(h.pos,6); t=Math.max(t,14); _qb.copy(c).addScaledVector(_qa,t).sub(o); if(_qb.dot(_qa)>1) d.copy(_qb).normalize(); }
 let mspI=0; const MSP=[];
 function muzzleSpark(p,W){ // faísca bem visível na ponta do cano, sempre, não importa o ângulo da câmera
   let m=MSP[mspI]; if(!m){ m=new THREE.Sprite(new THREE.SpriteMaterial({map:blobSpriteTex(),color:0xffcf7a,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending})); m.frustumCulled=false; scene.add(m); MSP[mspI]=m; }
@@ -532,7 +536,7 @@ let blobSprT=null; function blobSpriteTex(){ if(blobSprT) return blobSprT; const
 function updateMuzzleSparks(dt){ for(const m of MSP){ if(m&&m.visible){ m.userData.t-=dt; if(m.userData.t<=0) m.visible=false; else m.scale.setScalar(m.scale.x+dt*2.2); } } }
 function muzzle(f){ if(f.isPlayer&&mcam.fp&&VM.g){ VM.flashT=.07; VM.tip(_kc); } else if(f.gunMesh) f.gunMesh.localToWorld(_kc.set(0,.01,(f.gunMesh.userData.tip||.6)+.05)); else f.eye(_kc);
   muzzleSpark(_kc,MWEAP[f.weapon]);
-  flash.position.copy(_kc); flash.intensity=Math.max(flash.intensity,f.isPlayer?11:6); flash.distance=90; flashT=.08;
+  flash.position.copy(_kc); flash.intensity=Math.max(flash.intensity,f.isPlayer?2.4:1.6); flash.distance=46; flashT=.08;
   if(f.isPlayer&&mcam.fp){ camera.fov+=f.weapon==='sniper'?4:1.1; shake+=f.weapon==='sniper'?.12:.025; }
   { const c=Math.cos(f.yaw), s=Math.sin(f.yaw), ex=_kc.x-s*1.2, ez=_kc.z-c*1.2; fireS.add(ex,_kc.y,ez,-c*rand(5,9)+rand(-1,1),rand(4,8),s*rand(5,9)+rand(-1,1),.7,.22,.18,[1,.8,.35],[.7,.5,.2],1,-38,.1); }
   for(let i=0;i<2;i++) smokeS.add(_kc.x,_kc.y,_kc.z,rand(-1,1),rand(.5,2),rand(-1,1),rand(.3,.6),.3,1.4,[.75,.75,.75],[.6,.6,.6],.22,1,1.5); for(let i=0;i<3;i++) fireS.add(_kc.x,_kc.y,_kc.z,rand(-2,2),rand(-2,2),rand(-2,2),.05,.9,.3,[1,.85,.5],[1,.5,.2],1,0,0); }
