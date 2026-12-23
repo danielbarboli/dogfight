@@ -134,6 +134,7 @@ function buildBase(team,pos){
 buildBase('A',RED_BASE); buildBase('D',BLUE_BASE);
 
 /* ================= a cidade e seus moradores ================= */
+const CARS=[];
 const city={g:new THREE.Group(),houses:[],people:[],alive:true,queue:[],burn:[]};
 const PASTURE={x:195,z:175,r:52};
 function houseTex(hex,variant){ // fachada mediterrânea: reboco claro, venezianas, floreiras, barrado de pedra
@@ -310,10 +311,8 @@ function cowTex(){
     [[P,VEG.palmHi],[T,VEG.treeHi],[B,VEG.bushHi]].forEach(q=>{ const im=new THREE.InstancedMesh(q[1],VEG.mat,q[0].length); q[0].forEach((e,i)=>{ im.setMatrixAt(i,e[0]); im.setColorAt(i,e[1]); }); im.castShadow=im.receiveShadow=true; im.frustumCulled=false; g.add(im); greens.push(im); }); }
   const poleM=new THREE.MeshStandardMaterial({color:0x3b3f45,metalness:.6}), lampM=new THREE.MeshBasicMaterial({color:0xfff1c1});
   for(let i=-240;i<=240;i+=60){ if(Math.abs(i)<45) continue; [[i,10],[10,i]].forEach(pp=>{ const p=new THREE.Mesh(new THREE.CylinderGeometry(.2,.3,8,6),poleM); p.position.set(pp[0],4,pp[1]); g.add(p); const l=new THREE.Mesh(new THREE.BoxGeometry(1.2,.5,1.2),lampM); l.position.set(pp[0],8.2,pp[1]); g.add(l); }); }
-  const carC=[0x6b2a24,0x2d3a46,0x8a8a82,0xc8c2b4,0x3f4a3a,0x4a3d36], glassM=new THREE.MeshStandardMaterial({color:0x223344,roughness:.1,metalness:.6}), tireM=new THREE.MeshStandardMaterial({color:0x151515}); const wheelG=new THREE.CylinderGeometry(.55,.55,.4,10); wheelG.rotateZ(Math.PI/2);
-  for(let i=0;i<10;i++){ const c=new THREE.Group(); const along=(r()<.5?-1:1)*(60+r()*180), alongX=r()<.5; c.position.set(alongX?along:(r()<.5?-11:11),0,alongX?(r()<.5?-11:11):along); c.rotation.y=alongX?Math.PI/2:0;
-    const bm=new THREE.MeshStandardMaterial({color:carC[i%carC.length],roughness:.35,metalness:.5}); const b1=new THREE.Mesh(new THREE.BoxGeometry(2.2,1,4.6),bm); b1.position.y=1.05; b1.castShadow=true; c.add(b1); const b2=new THREE.Mesh(new THREE.BoxGeometry(2,1,2.4),glassM); b2.position.set(0,1.95,-.2); c.add(b2);
-    [[-1.1,1.4],[1.1,1.4],[-1.1,-1.4],[1.1,-1.4]].forEach(w=>{ const wh=new THREE.Mesh(wheelG,tireM); wh.position.set(w[0],.55,w[1]); c.add(wh); }); g.add(c); }
+  // carros estacionados: corpos físicos (src_phys monta a malha), levam tiro, capotam e pegam fogo
+  { const carC=[0xc8402f,0x2f6fb0,0xf0ead8,0xe0a828,0x3f8a5a,0x6b7780,0x8c3f6a,0x3aa0a8]; const spots=[[5.2,62,0],[-5.2,-66,0],[5.2,128,0],[-5.2,-140,0],[-5.2,104,0],[-66,5.2,1],[70,-5.2,1],[-148,-5.2,1],[152,5.2,1],[176,-5.2,1],[20,95.3,1],[74,86.8,1],[-80,-91.8,1],[-26,-100.2,1],[52.6,140,0],[-52.4,-140,0]]; spots.forEach((q,k)=>CARS.push({x:q[0]+(q[2]?(r()-.5)*8:0),z:q[1]+(q[2]?0:(r()-.5)*8),ry:(q[2]?Math.PI/2:0)+(r()<.5?Math.PI:0)+(r()-.5)*.06,c:carC[k%carC.length]})); }
   // pasto com cerca
   const postM=new THREE.MeshStandardMaterial({color:0x7a5a3a,roughness:.9});
   for(let i=0;i<26;i++){ const a=i/26*Math.PI*2; const p=new THREE.Mesh(new THREE.BoxGeometry(.5,3.4,.5),postM); p.position.set(PASTURE.x+Math.cos(a)*PASTURE.r,1.7,PASTURE.z+Math.sin(a)*PASTURE.r); g.add(p); }

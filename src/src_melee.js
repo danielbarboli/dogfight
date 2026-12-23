@@ -207,7 +207,7 @@ function c4Update(dt){
   // desarme
   let d=null; for(const f of fighters){ if(f.alive&&f.team==='D'&&f.defusing&&f.pos.distanceTo(C4.pos)<6.5) { d=f; break; } }
   if(d&&d===C4.by){ C4.prog+=dt; } else { C4.by=d; C4.prog=0; if(d&&(d.isPlayer||d===fighters[0])) sfx.buy(); }
-  const need=R.stage==='live'?(d&&d.items&&d.items.kit?3:6):(d&&d.items&&d.items.kit?3:DEFUSE_T);
+  const need=R.stage==='live'?(d&&d.items&&d.items.kit?DEF_KIT:DEF_LIVE):(d&&d.items&&d.items.kit?3:DEFUSE_T);
   if(d&&C4.prog>=need){ if(d===fighters[0]&&R.stage==='live'&&LIVE.jour) LIVE.jour.desarmou=true; giveMoney(d,300); C4.state='defused'; C4.led.material.color.setHex(0x20ff40); feed(d.name+' desarmou a bomba!',d.team===player.team?'p':'e'); sfx.heal&&sfx.heal(); return; }
   if(C4.t<=0){ C4.state='exploded'; C4.mesh.visible=false; explode(C4.pos.clone().setY(C4.pos.y+6),3); explode(C4.pos.clone().add(new V3(12,4,-8)),1.5); shake+=1.5; slowT=Math.max(slowT,.8);
     for(const f of fighters.concat(civs,R.stage==='live'?GUARDS:[])){ if(!f.alive) continue; const dd=f.pos.distanceTo(C4.pos); if(dd<75){ f.hitDirV.subVectors(f.pos,C4.pos).setY(0).normalize(); f.vel.addScaledVector(f.hitDirV,40*(1-dd/75)); blood(f.center(_cc),60,14); if(dd<60) { f.hp=0; f.die(null,'bomba'); } } } }
@@ -291,6 +291,7 @@ class Fighter{
   aimDir(out){ const cp=Math.cos(this.pitch); return out.set(Math.sin(this.yaw)*cp,Math.sin(this.pitch),Math.cos(this.yaw)*cp); }
   grounded(){ return this.pos.y<=mGroundY(this.pos.x,this.pos.z,this.pos.y)+.06; }
   hit(part,dmg,by,pt,dir){
+    if(this.jumping&&R.stage==='live') dmg*=.4; // descendo de paraquedas é difícil de acertar em cheio
     if(!this.alive) return;
     if(this.civ) civHurt(this,by);
     let mul=PMUL[part.name]||1; if(part.name==='head'&&this.items.helmet) mul*=.55; if(part.name==='torso'&&this.items.armor) mul*=.6;
@@ -375,7 +376,7 @@ class Fighter{
     const px0=this.pos.x, pz0=this.pos.z;
     this.pos.x+=this.vel.x*dt; this.pos.z+=this.vel.z*dt;
     this.vy-=42*dt; this.pos.y+=this.vy*dt;
-    const gy=mGroundY(this.pos.x,this.pos.z,this.pos.y); if(this.pos.y<gy){ if(this.vy<-26&&!this.civ){ const f=Math.min(42,(-this.vy-26)*1.4); this.hp-=f; if(this.isPlayer&&f>4){ shake+=.3; alertMsg('QUEDA!'); } if(this.hp<=0){ this.die(null,'queda'); return; } } this.pos.y=gy; this.vy=0; } else if(this.grounded2&&this.vy<=0&&this.pos.y-gy<.95&&!(this.kbT>0)){ this.pos.y=gy; this.vy=0; } // descendo rampa/degrau o pé acompanha o chão em vez de quicar
+    const gy=this.sea?-99:mGroundY(this.pos.x,this.pos.z,this.pos.y); if(this.pos.y<gy){ if(this.vy<-26&&!this.civ){ const f=Math.min(42,(-this.vy-26)*1.4); this.hp-=f; if(this.isPlayer&&f>4){ shake+=.3; alertMsg('QUEDA!'); } if(this.hp<=0){ this.die(null,'queda'); return; } } this.pos.y=gy; this.vy=0; } else if(this.grounded2&&this.vy<=0&&this.pos.y-gy<.95&&!(this.kbT>0)){ this.pos.y=gy; this.vy=0; } // descendo rampa/degrau o pé acompanha o chão em vez de quicar
     else if(this.pos.y>gy+.05&&this.vy===0&&this.grounded2) this.vy=-.1;
     const wasAir=!this.grounded2, landV=this.vy0||0; this.grounded2=this.pos.y<=gy+.02; this.vy0=this.vy;
     if(R.stage==='live'&&this.grounded2){ this.lastG=time; if(this.jumpBuf&&time-this.jumpBuf<.16){ this.jumpBuf=0; this.vy=14.5; this.lastG=-9; liveJumpFx(this); } else if(wasAir&&landV<-9) liveLandFx(this,landV); }
@@ -701,6 +702,7 @@ function meleeAI(f,dt){
   if(R.stage==='live'&&LIVE.heliBot[f.team]===fighters.indexOf(f)&&!(armed&&CT&&C4.t<25)){ const L=liveGoal(f); if(L.stop) return; if(L.heliGo){ if(unstick(f,dt)) return; const wp=pathWP(f,L.goal,dt); if(wp){ const dy6=angTo(Math.atan2(wp.x-f.pos.x,wp.z-f.pos.z)-f.yaw); f.yaw+=clamp(dy6,-5*dt,5*dt); f.in.z=Math.cos(dy6); f.in.x=-Math.sin(dy6)*.9; } else moveTo(f,L.goal,true); return; } }
   // objetivo
   let goal=null, run=true;
+  if(R.stage==='live'&&!(armed&&C4.t<30)){ const sg=supGoal(f); if(sg){ if(unstick(f,dt)) return; const wp=pathWP(f,sg,dt)||sg; moveTo(f,wp,true); f.in.walk=false; return; } }
   if(armed){
     if(CT){ const dd=f.pos.distanceTo(C4.pos);
       if(dd<5.5){ f.defusing=true; f.in.crouch=true; f.yaw+=(Math.atan2(C4.pos.x-f.pos.x,C4.pos.z-f.pos.z)-f.yaw)*Math.min(1,dt*4); return; }
@@ -791,7 +793,7 @@ function meleeUpdate(dt){
   for(let i=me.botCtl?0:1;i<fighters.length;i++){ const f=fighters[i]; if(f.alive&&!f.jumping) meleeAI(f,dt); }
   for(const f of fighters){ if(!f.spawned||f.jumping||!f.j) continue; f.update(dt); }
   guardsUpdate(dt);
-  for(let i=0;i<fighters.length;i++) for(let k=i+1;k<fighters.length;k++){ const a=fighters[i], b=fighters[k]; if(!a.alive||!b.alive||a.jumping||b.jumping) continue; _v1.subVectors(a.pos,b.pos); _v1.y=0; const d=_v1.length(), m=.66*FS; if(d<m&&d>1e-3){ _v1.multiplyScalar((m-d)/d*.5); a.pos.add(_v1); b.pos.sub(_v1); } }
+  for(let i=0;i<fighters.length;i++) for(let k=i+1;k<fighters.length;k++){ const a=fighters[i], b=fighters[k]; if(!a.alive||!b.alive||a.jumping||b.jumping) continue; _v1.subVectors(a.pos,b.pos); _v1.y=0; const d=_v1.length(), m=(R.stage==='live'?.92:.66)*FS*(a.sz||1); if(d<m&&d>1e-3&&Math.abs(a.pos.y-b.pos.y)<6){ _v1.multiplyScalar((m-d)/d*.5); a.pos.add(_v1); b.pos.sub(_v1); } }
   if(R.phase==='play'&&meleePrep<=0) c4Update(dt);
   nadeUpdate(dt); smokeUpdate(dt); if(me.alive&&!me.jumping&&(frameN++%3===0)) meleeRadar(me);
   if(C4.mesh&&C4.mesh.visible&&C4.state!=='armed'&&C4.state!=='defused'&&C4.state!=='dropped') C4.mesh.visible=false;
