@@ -304,7 +304,7 @@ function liveSetupRound(){
   fighters.forEach(f=>{ endJumpFx(f); f.alive=false; f.spawned=false; f.jumping=null; f.deck=null; f.g.visible=false; if(f.cshadow) f.cshadow.visible=false; });
   helis.forEach(h=>{ h.alive=false; h.root.visible=false; h.unmanned=false; });
   setupPads(); siteDecor(); buildTerminals(); prepProps();
-  if(!LIVE.merged){ LIVE.merged=true; city.houses.forEach(h=>{ h.g.updateMatrixWorld(true); mergeJointMeshes(h.g); }); batchCity(); flatCity(); city.houses.forEach(h=>{ if(!h.W) wreckBuild(h); }); /* todo o corte das casas fica no carregamento */ }
+  cityMerge();
   city.people.forEach(q=>{ q.g.visible=false; }); // a multidão antiga (simplificada) sai: quem anda na cidade agora são os moradores de verdade
   spawnGuards();
   fighters[0].botCtl=LIVE.auto;
@@ -402,6 +402,9 @@ function liveGoal(f){ const i=fighters.indexOf(f), T=f.team==='A';
   if(h&&h.alive&&LIVE.mode[BOMB.holder]==='chao') return {goal:h.pos,run:true};
   if(!f.ai.watchSite) f.ai.watchSite=Math.random()<.6?(LIVE.site||SITES[0]):pick(SITES); return {goal:sitePos(f.ai.watchSite),run:true};
 }
+/* junta e corta a cidade; roda no carregamento (cityPrep) para o clique em jogar ser imediato */
+function cityMerge(){if(!LIVE.merged){ LIVE.merged=true; city.houses.forEach(h=>{ h.g.updateMatrixWorld(true); mergeJointMeshes(h.g); }); batchCity(); flatCity(); city.houses.forEach(h=>{ if(!h.W) wreckBuild(h); }); /* todo o corte das casas fica no carregamento */ } }
+function cityPrep(){ initDecks(); nightBuild(); buildCol(); houseTight(); buildNav(); cityMerge(); }
 /* ---------- laço principal ---------- */
 function liveUpdate(dt){
   LIVE.t+=dt;
