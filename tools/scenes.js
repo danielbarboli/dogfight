@@ -175,3 +175,19 @@ const RC=`{ const g=GUARDS[1], b=g.rag&&g.rag.b, p=b?b.p:g.pos; cam(p.x+9,p.y+5,
 exports.rh0=exports.rg1.replace(RG,'')+RC; exports.rh1=RUN(16)+RC; exports.rh2=RUN(20)+RC; exports.rh3=RUN(160)+RC;
 exports.wd0=`{ window.__H=city.houses.filter(h=>h.tower&&h.alive)[3]; for(const h of city.houses.filter(h=>h.tower).slice(2,7)) wreckHit(h,new V3(CITY.x+h.x+h.hx,CITY.y+h.h*.5,CITY.z+h.z),3.5,9,8); }`+RUN(200)+`{ const h=window.__H; cam(CITY.x+h.x+62,CITY.y+26,CITY.z+h.z+28,CITY.x+h.x,CITY.y+h.h*.42,CITY.z+h.z,52); }`;
 exports.wd1=`{ const h=city.houses.filter(h=>h.tower)[5]; cam(CITY.x+h.x+62,CITY.y+26,CITY.z+h.z-28,CITY.x+h.x,CITY.y+h.h*.42,CITY.z+h.z,52); }`;
+
+const NV=(v)=>`NIGHT.to=0; NIGHT.v=${v}; nightTick=(function(t0){ return function(dt){ const v=NIGHT.v; NIGHT.to=v; t0(dt); NIGHT.v=v; }; })(window.__nt||(window.__nt=nightTick)); nightApply();`;
+const C1=`cam(CITY.x+14,CITY.y+9,CITY.z+96,CITY.x-14,CITY.y+14,CITY.z+20,62);`, C2=`cam(CITY.x-20,CITY.y+7,CITY.z+44,CITY.x-60,CITY.y+10,CITY.z+62,62);`, C3=`cam(CITY.x+230,CITY.y+110,CITY.z+260,CITY.x,CITY.y+10,CITY.z,55);`;
+[['d',0],['s',.3],['m',.44],['n',1]].forEach(([k,v])=>{ exports['n'+k+'1']=NV(v)+RUN(30)+C1; exports['n'+k+'2']=RUN(4)+C2; exports['n'+k+'3']=RUN(2)+C3; });
+
+const SOLO=`fighters.forEach((f,i)=>{ if(i){ f.alive=false; f.spawned=false; f.g.visible=false; } }); GUARDS.forEach((g,k)=>{ if(k>2) g.g.visible=false; });`;
+const AT=(x,z,yaw)=>`{ const F=fighters[0]; F.vt=null; F.pos.set(CITY.x+${x},CITY.y+.25,CITY.z+${z}); F.vel.set(0,0,0); F.yaw=${yaw}; F.hp=100; F.alive=true; TPC.init=F.g; TPC.yaw=${yaw}; TPC.p=-.12; TPC.pos=null; }`;
+const WL=`(window.__W||(window.__W=COL.filter(o=>!o.house&&!o.dyn&&!o.ob&&!o.r&&o.y0<CITY.y+1&&o.y1-CITY.y>5&&o.y1-CITY.y<8&&Math.min(o.hx,o.hz)<1.4).filter(o=>{ const t=o.hx<o.hz; for(let k=3;k<16;k+=2){ const x=o.x-(t?k:0), z=o.z-(t?0:k); if(COL.some(q=>q!==o&&q.y1>CITY.y+2&&mvBox(x,z,2.4,q))||RAMPS.some(r=>Math.abs(x-r.x)<r.hx+2&&Math.abs(z-r.z)<r.hz+2)) return false; } return true; })[0]))`;
+exports.mv0=`meleeAI=()=>{};`+SOLO+`{ const o=${WL}, tx=o.hx<o.hz; window.__d=tx?[1,0]:[0,1]; const F=fighters[0]; F.vt=null; F.hp=1e9; F.pos.set(o.x-__d[0]*14,CITY.y+.25,o.z-__d[1]*14); F.yaw=Math.atan2(__d[0],__d[1]); TPC.init=F.g; TPC.yaw=F.yaw; TPC.p=-.12; TPC.pos=null; F.setWeapon('fuzil'); keys.KeyW=true; }`+RUN(22);
+const SIDE=`{ const F=fighters[0]; cam(F.pos.x+__d[1]*15-__d[0]*2,F.pos.y+3.5,F.pos.z+__d[0]*15-__d[1]*2,F.pos.x,F.pos.y+3.2,F.pos.z,48); }`;
+exports.mv1=SIDE; for(let i=2;i<7;i++) exports['mv'+i]=RUN(i===2?14:9)+SIDE;
+exports.mv7=`keys.KeyW=false;`+RUN(30)+SIDE;
+exports.sq0=`{ const F=fighters[0]; F.setWeapon('sniper'); F.weapon='sniper'; }`+AT(4,70,Math.PI)+RUN(40);
+exports.sq1=`mouse.right=true;`+RUN(50); exports.sq2=`{ const F=fighters[0],y=F.yaw+1.2; cam(F.pos.x+Math.sin(y)*12,F.pos.y+4.4,F.pos.z+Math.cos(y)*12,F.pos.x,F.pos.y+3,F.pos.z,40); }`;
+exports.sq3=`mouse.right=false; { const F=fighters[0]; F.setWeapon('fuzil'); F.weapon='fuzil'; }`+RUN(60)+`{ const F=fighters[0],y=F.yaw+.8; cam(F.pos.x+Math.sin(y)*12,F.pos.y+4.4,F.pos.z+Math.cos(y)*12,F.pos.x,F.pos.y+3,F.pos.z,40); }`;
+exports.gr1=`{ const s=SITES[0]; cam(CITY.x+s.x+20,CITY.y+s.y+8,CITY.z+s.z+26,CITY.x+s.x,CITY.y+s.y+1,CITY.z+s.z,60); }`; exports.gr2=NV(1)+RUN(60)+`{ const s=SITES[0]; cam(CITY.x+s.x+20,CITY.y+s.y+8,CITY.z+s.z+26,CITY.x+s.x,CITY.y+s.y+1,CITY.z+s.z,60); }`; exports.gr3=RUN(30)+`cam(CITY.x+30,CITY.y+9,CITY.z+98,CITY.x+80,CITY.y+9,CITY.z+90,62);`;

@@ -624,7 +624,7 @@ function stageHud(dt){
     if(C4.on){ const need=R.stage==='live'?(me.items.kit?DEF_KIT:DEF_LIVE):(me.items.kit?3:5); html+='<div class="c4"><span>'+ICO.bomb+' BOMBA · PONTO '+C4.site.name+'</span><b class="'+(C4.t<10?'hot':'')+'">'+Math.max(0,C4.t).toFixed(1)+' s</b></div>'; if(C4.by===me) html+=bar('Desarmando',Math.min(1,C4.prog/need),true); else if(me.team==='D'&&me.alive&&me.pos.distanceTo(C4.pos)<6.5) html+='<div class="tip">Segure <b>E</b> para desarmar</div>'; } }
   const defs=melee?{}:HPARTS; for(const k in defs){ const p=me.parts&&me.parts[k]; if(!p) continue; html+=bar(defs[k].label,p.alive?p.hp/p.max:0,p.alive); }
   if(melee&&R.stage==='live'){ /* no modo missão o painel fica só com vida e arma */ }
-  else if(melee){ html+='<div class="ctl"><b>CLIQUE</b> atira · <b>R</b> recarrega · <b>1/2/Q</b> troca de arma · <b>SHIFT</b> anda em silêncio · <b>CTRL/C</b> agacha · <b>ESPAÇO</b> pula · <b>E</b> desarma · <b>G</b> granada · <b>H</b> fumaça · <b>BOTÃO DIR.</b> luneta (sniper) · <b>V</b> câmera</div>'; }
+  else if(melee){ html+='<div class="ctl"><b>CLIQUE</b> atira · <b>R</b> recarrega · <b>1/2/Q</b> troca de arma · <b>SHIFT</b> anda em silêncio · <b>CTRL/C</b> agacha · <b>ESPAÇO</b> pula · <b>E</b> desarma · <b>G</b> granada · <b>H</b> fumaça · <b>BOTÃO DIR.</b> mira apertada · <b>V</b> câmera</div>'; }
   else { const gh=Math.max(0,terrainH(me.pos.x,me.pos.z)); html+='<div class="hi"><b>ALT</b> '+Math.max(0,Math.round(me.pos.y-gh-2))+' m · <b>VEL</b> '+Math.round((me.speed||0)*3.6)+' km/h<br><b>FOGUETES</b> '+(me.rockets||0)+' · <b>FLARES</b> '+(me.flares||0)+'</div><div class="bar"><i style="width:'+(me.heat||0)+'%;background:'+(me.over?'var(--red)':'var(--amber)')+'"></i></div><div class="ctl"><b>W/S</b> frente/trás · <b>A/D</b> lados · <b>ESPAÇO/X</b> sobe/desce · <b>MOUSE</b> vira e mira · <b>CLIQUE</b> metralhadora · <b>BOTÃO DIR.</b> foguetes · <b>G</b> flares · <b>V</b> câmera</div>'; }
   setH('stp',html);
   if(R.stage!=='live') $('obj').innerHTML=melee?(me.team==='D'?'SUBA ATÉ O PONTO '+(C4.site?C4.site.name:'')+' E DESARME A BOMBA':'DEFENDA O ALTO DO PONTO '+(C4.site?C4.site.name:'')+' ATÉ A BOMBA EXPLODIR'):'DERRUBE OS AVIÕES DOS TERRORISTAS';
@@ -700,7 +700,7 @@ function updateCamera(dt){
   sky.position.copy(camera.position);
   water.position.set(Math.round(camera.position.x/TILE)*TILE,0,Math.round(camera.position.z/TILE)*TILE);
   { const ml=melCam, sz=ml?55:110; if(sun.shadow.camera.right!==sz){ Object.assign(sun.shadow.camera,{left:-sz,right:sz,top:sz,bottom:-sz}); sun.shadow.camera.updateProjectionMatrix(); }
-    const fn=1600, ff=ml?6200:7500; if(scene.fog.near!==fn){ scene.fog.near=fn; scene.fog.far=ff; } }
+    const ff=ml?6200:7500; if(scene.fog.far!==ff) scene.fog.far=ff; scene.fog.near=NIGHT.v; }
   sun.position.set(focus.x+skyU.sunDir.value.x*200,focus.y+skyU.sunDir.value.y*200,focus.z+skyU.sunDir.value.z*200); sun.target.position.copy(focus);
   const px=renderer.domElement.height/(2*Math.tan(camera.fov*Math.PI/360)); smokeS.mat.uniforms.scale.value=px; fireS.mat.uniforms.scale.value=px;
 }
@@ -1026,6 +1026,7 @@ function frame(now){
         else if(md>1/51&&lv<max){ if(!DQ.t0){ DQ.t0=md; DQ.l0=lv; } DQ.good=0; if(DQ.upAt&&time-DQ.upAt<15) DQ.up=Math.min(24,(DQ.up||2)*3); dqLevel(lv+1); DQ.wait=1; }
         else if(md<1/57){ DQ.t0=0; DQ.hold=0; if(++DQ.good>=(DQ.up||2)&&lv>0){ DQ.good=0; DQ.upAt=time; dqLevel(lv-1); DQ.wait=1; } } else DQ.good=0; } } }
     if(!paused) wreckIdle();
+    if(!paused) nightTick(dt);
     if(slowT>0&&!paused){ slowT-=dt; dt*=.3; }
     if(!paused){
       time+=dt;

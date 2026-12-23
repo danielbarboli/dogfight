@@ -285,12 +285,12 @@ class PS{
     const A=(a,k)=>{ const b=new THREE.BufferAttribute(a,k); b.setUsage(THREE.DynamicDrawUsage); return b; };
     geo.setAttribute('position',A(this.pos,3)); geo.setAttribute('pcolor',A(this.col,3)); geo.setAttribute('psize',A(this.size,1)); geo.setAttribute('palpha',A(this.alpha,1));
     { const sd=f(1); for(let i=0;i<max;i++) sd[i]=Math.random(); geo.setAttribute('pseed',new THREE.BufferAttribute(sd,1)); }
-    this.mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:additive?THREE.AdditiveBlending:THREE.NormalBlending,uniforms:{scale:{value:600},noi:gU.noi},
+    this.mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:additive?THREE.AdditiveBlending:THREE.NormalBlending,uniforms:{scale:{value:600},noi:gU.noi,tn:{value:new V3(1,1,1)}},
       vertexShader:'uniform float scale; attribute float psize,palpha,pseed; attribute vec3 pcolor; varying float vA,vS; varying vec3 vC; void main(){ vA=palpha; vC=pcolor; vS=pseed; vec4 mv=modelViewMatrix*vec4(position,1.0); gl_PointSize=palpha>.003?min(psize*1.35*scale/max(-mv.z,0.1),900.0):0.; gl_Position=projectionMatrix*mv; }',
       // novelo de fumaça/fogo: contorno comido por ruído, topo iluminado, miolo quente
-      fragmentShader:'uniform sampler2D noi; varying float vA,vS; varying vec3 vC; void main(){ vec2 q=gl_PointCoord-.5; float r=vS*6.283, cs=cos(r), sn=sin(r); vec2 p=vec2(q.x*cs-q.y*sn,q.x*sn+q.y*cs); vec4 a=texture2D(noi,p*.30+vS*7.), b=texture2D(noi,p*.75+vS*3.); float n=a.r*.62+b.r*.38, d=length(q); float s=smoothstep(.50,.20,d+(.5-n)*.42); s*=smoothstep(.5,.40,d); if(s*vA<.004) discard; vec3 c='+(additive?'pow(vC,vec3(2.2))':'pow(vC,vec3(1.7))*.8+.045')+';'+
+      fragmentShader:'uniform sampler2D noi; uniform vec3 tn; varying float vA,vS; varying vec3 vC; void main(){ vec2 q=gl_PointCoord-.5; float r=vS*6.283, cs=cos(r), sn=sin(r); vec2 p=vec2(q.x*cs-q.y*sn,q.x*sn+q.y*cs); vec4 a=texture2D(noi,p*.30+vS*7.), b=texture2D(noi,p*.75+vS*3.); float n=a.r*.62+b.r*.38, d=length(q); float s=smoothstep(.50,.20,d+(.5-n)*.42); s*=smoothstep(.5,.40,d); if(s*vA<.004) discard; vec3 c='+(additive?'pow(vC,vec3(2.2))':'pow(vC,vec3(1.7))*.8+.045')+';'+
        (additive?' float h=clamp((1.-d*2.1)*.75+(n-.5)*1.5,0.,1.); gl_FragColor=vec4(mix(c*vec3(1.,.42,.22),c*vec3(1.35,1.1,.85),h*h)*(.35+2.1*h*h),s*vA*.62); }':
-                 ' float l=clamp(.52-q.y*1.25+(n-.5)*.9,.16,1.25); gl_FragColor=vec4(c*(vec3(1.75,1.58,1.32)*l+vec3(.26,.32,.40)),s*vA); }')});
+                 ' float l=clamp(.52-q.y*1.25+(n-.5)*.9,.16,1.25); gl_FragColor=vec4(c*(vec3(1.75,1.58,1.32)*l+vec3(.26,.32,.40))*tn,s*vA); }')});
     this.pts=new THREE.Points(geo,this.mat); this.pts.frustumCulled=false; this.pts.renderOrder=5; scene.add(this.pts); this.geo=geo;
   }
   add(x,y,z,vx,vy,vz,life,s0,s1,c0,c1,a0,grav,drag){

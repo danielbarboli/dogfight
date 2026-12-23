@@ -232,7 +232,7 @@ function cowTex(){
 (function(){
   const r=mulberry(1971), g=city.g; g.position.copy(CITY); scene.add(g);
   const wallC=[0xf3ead8,0xf0d3a2,0xe8b193,0xb9d6d4,0xf6f2ea,0xe6c3b2,0xd8e2c6,0xf0c079], WVAR=2, wm=[];
-  wallC.forEach(c=>{ for(let v=0;v<WVAR;v++){ const t=houseTex(c,v); wm.push(new THREE.MeshStandardMaterial({color:0xffffff,map:t,roughness:.88})); } });
+  wallC.forEach(c=>{ for(let v=0;v<WVAR;v++){ const t=houseTex(c,v); wm.push(new THREE.MeshStandardMaterial({color:0xffffff,map:t,roughness:.88})); wm[wm.length-1].userData.win=1; } });
   const roofC=[0xc65a3a,0xb34a30,0xd07048,0xa24a38], RVAR=2, roofMs=[];
   roofC.forEach(c=>{ for(let v=0;v<RVAR;v++){ const t=roofTex(c,v); roofMs.push(new THREE.MeshStandardMaterial({color:0xffffff,map:t,roughness:.85})); } });
   const box=new THREE.BoxGeometry(1,1,1); box.translate(0,.5,0); const roof=(function(){ // quatro águas com cumeeira e beiral
@@ -245,7 +245,7 @@ function cowTex(){
     for(let i=0;i<14;i++){ const px=rr()*256, py=rr()*256, rad=20+rr()*50; const gr=x.createRadialGradient(px,py,1,px,py,rad); gr.addColorStop(0,dark?'rgba(0,0,0,.08)':'rgba(120,100,40,.12)'); gr.addColorStop(1,'rgba(0,0,0,0)'); x.fillStyle=gr; x.fillRect(0,0,256,256); }
     const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(rep,rep); t.encoding=THREE.sRGBEncoding; t.anisotropy=8; return t; };
   const ground=new THREE.Mesh(new THREE.CircleGeometry(352,72),landPatch(new THREE.MeshStandardMaterial({color:0xffffff,roughness:.96,metalness:0}))); ground.rotation.x=-Math.PI/2; ground.position.y=.25; ground.receiveShadow=true; g.add(ground);
-  const roadT=gtex('#8d7f6c',6000,9,1,true), road=new THREE.MeshStandardMaterial({color:0xffffff,map:roadT,roughness:.95}), line=new THREE.MeshBasicMaterial({color:0xe8e2c8}), walkT=gtex('#a89a80',4000,13,22), walk=new THREE.MeshStandardMaterial({color:0xffffff,map:walkT,roughness:1});
+  const roadT=gtex('#6c6a67',6000,9,1,true), road=new THREE.MeshStandardMaterial({color:0xffffff,map:roadT,roughness:.95}), line=new THREE.MeshStandardMaterial({color:0xe9e4d2,roughness:.8}), walkT=gtex('#aaa398',4000,13,22), walk=new THREE.MeshStandardMaterial({color:0xffffff,map:walkT,roughness:1});
   [[560,14],[14,560]].forEach(a=>{ const rt=road.map.clone(); rt.needsUpdate=true; rt.repeat.set(a[0]/14,a[1]/14); const rdm=road.clone(); rdm.map=rt; const s=new THREE.Mesh(new THREE.PlaneGeometry(a[0]+6,a[1]+6),walk); s.rotation.x=-Math.PI/2; s.position.y=.38; s.receiveShadow=true; g.add(s); const m=new THREE.Mesh(new THREE.PlaneGeometry(a[0],a[1]),rdm); m.rotation.x=-Math.PI/2; m.position.y=.45; m.receiveShadow=true; g.add(m); });
   // ruas do centro com calçada, faixa tracejada e faixas de pedestre nos cruzamentos
   STREETS.forEach((q,k)=>{ const H=q[2]>q[3], rt=road.map.clone(); rt.needsUpdate=true; rt.repeat.set(q[2]/14,q[3]/14); const rm=road.clone(); rm.map=rt; const F=(w,d,x,y,z,m)=>{ const p=new THREE.Mesh(new THREE.PlaneGeometry(w,d),m); p.rotation.x=-Math.PI/2; p.position.set(x,y,z); p.receiveShadow=true; g.add(p); }; F(q[2]+(H?0:5),q[3]+(H?5:0),q[0],.36+k*.004,q[1],walk); F(q[2],q[3],q[0],.41+k*.006,q[1],rm);
@@ -263,7 +263,7 @@ function cowTex(){
     im.count=n; if(im.instanceColor) im.instanceColor.needsUpdate=true; g.add(im); }
   // igreja
   const ch=new THREE.Group(); ch.position.set(70,0,-80);
-  const wch=new THREE.MeshStandardMaterial({color:0xffffff,map:houseTex(0xf3efe6),roughness:.8}), roofM=roofMs[0];
+  const wch=new THREE.MeshStandardMaterial({color:0xffffff,map:houseTex(0xf3efe6),roughness:.8}), roofM=roofMs[0]; wch.userData.win=1;
   const c1=new THREE.Mesh(box,wch); c1.scale.set(18,14,32); ch.add(c1); const c2=new THREE.Mesh(roof,roofM); c2.scale.set(18,8,32); c2.position.y=14; ch.add(c2);
   const tw=new THREE.Mesh(box,wch); tw.scale.set(9,30,9); tw.position.z=-20; ch.add(tw); const tr=new THREE.Mesh(roof,roofM); tr.scale.set(10,12,10); tr.position.set(0,30,-20); ch.add(tr);
   const bellM=new THREE.MeshStandardMaterial({color:0xd9c27a,metalness:.7,roughness:.3}); const bell=new THREE.Mesh(new THREE.SphereGeometry(1.6,10,8,0,6.3,0,1.7),bellM); bell.position.set(0,24,-24.6); ch.add(bell);

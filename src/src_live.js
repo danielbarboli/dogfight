@@ -294,7 +294,7 @@ function liveSetupRound(){
   // usando posições do avião/convés da rodada anterior (já desmontados) e acaba teleportando o personagem
   // e forçando ele pra dentro do avião sem o jogador ter pedido
   LIVE.board=null; LIVE.brd={}; LIVE.boardCamPos=null; fighters.forEach(f=>{ f.brdClip=null; f.pose=null; });
-  initDecks(); buildCol(); buildNav(); meleePrep=0; LIVE.t=0; LIVE.spec=-1; LIVE.jHold=0; LIVE.eHold=0; LIVE.nextLaunch={A:0,D:0}; LIVE.rwy={A:null,D:null}; LIVE.eStart=false; LIVE.panel=false; LIVE.panelSeen=false; LIVE.jour={}; LIVE.appr=null; LIVE.prep=[]; LIVE.prepT=[]; LIVE.hLast={A:-99,D:-99}; LIVE.boom=[]; RND.hot=0; supClear(); LIVE.site=null; LIVE.heliBot={A:-1,D:-1}; LIVE.heliPlan={A:Math.random()<.75,D:Math.random()<.45}; LIVE.jc=null; LIVE.log.length=0;
+  initDecks(); nightReset(); nightBuild(); buildCol(); buildNav(); meleePrep=0; LIVE.t=0; LIVE.spec=-1; LIVE.jHold=0; LIVE.eHold=0; LIVE.nextLaunch={A:0,D:0}; LIVE.rwy={A:null,D:null}; LIVE.eStart=false; LIVE.panel=false; LIVE.panelSeen=false; LIVE.jour={}; LIVE.appr=null; LIVE.prep=[]; LIVE.prepT=[]; LIVE.hLast={A:-99,D:-99}; LIVE.boom=[]; RND.hot=0; supClear(); LIVE.site=null; LIVE.heliBot={A:-1,D:-1}; LIVE.heliPlan={A:Math.random()<.75,D:Math.random()<.45}; LIVE.jc=null; LIVE.log.length=0;
   BOMB.state='none'; BOMB.holder=-1; BOMB.prog=0; C4.on=false; C4.state=''; C4.keep=false; if(C4.mesh) C4.mesh.visible=false; if(LIVE.beam) LIVE.beam.visible=false;
   // o controle de voo volta pro padrão (mouse/cursor estilo War Thunder) a cada round. A tecla T alterna pra
   // "só teclado", mas isso é um interruptor global que ficava grudado: se fosse apertado uma vez, TODO voo
@@ -863,7 +863,7 @@ function prepProps(){ if(LIVE.props) return; LIVE.props=true;
 /* ================= CONTROLE DE AÇÃO EM 3ª PESSOA: câmera orbital no mouse, boneco vira para onde anda, mira trava ao atirar ================= */
 const TPC={yaw:0,p:-.22,init:null,fireT:-9,aimK:0,pos:null};
 const _tc1=new V3(), _tc2=new V3(), _tc3=new V3(), _tc4=new V3();
-function liveMouse(dx,dy){ const me=fighters[0]; const z=me&&me.scoped?.3:1; TPC.yaw-=dx*.0024*(mouse.sens||1)*z; TPC.p=clamp(TPC.p-dy*.0024*(mouse.sens||1)*z,-1.05,.75); }
+function liveMouse(dx,dy){ const me=fighters[0]; const z=me&&me.scoped?.5:1; TPC.yaw-=dx*.0024*(mouse.sens||1)*z; TPC.p=clamp(TPC.p-dy*.0024*(mouse.sens||1)*z,-1.05,.75); }
 function tpAiming(me){ return !!(mouse.right||mouse.down||time-TPC.fireT<.8||me.scoped||me.defusing||me.planting); }
 function liveMoveInput(me,dt){
   if(TPC.init!==me.g){ TPC.init=me.g; TPC.yaw=me.yaw; TPC.p=-.22; }
@@ -884,7 +884,7 @@ function liveMoveInput(me,dt){
 function liveTPCamera(f,dt){
   if(TPC.init!==f.g&&f!==fighters[0]){ /* assistindo outro: a câmera segue o olhar dele */ TPC.yaw+=angTo(f.yaw-TPC.yaw)*Math.min(1,dt*3); }
   const me=fighters[0], aim=f===me&&f.alive&&!!(mouse.right||me.scoped); TPC.aimK+=((aim?1:0)-TPC.aimK)*Math.min(1,dt*9);
-  const k=TPC.aimK, dist=(f.alive?15-6*k:20)*(f.deck?.74:1), side=2.5+.7*k, cp=Math.cos(TPC.p), fx=Math.sin(TPC.yaw)*cp, fy=Math.sin(TPC.p), fz=Math.cos(TPC.yaw)*cp;
+  const k=TPC.aimK, dist=(f.alive?15-(f.scoped?6.6:6)*k:20)*(f.deck?.74:1), side=2.5+(f.scoped?.35:.7)*k, cp=Math.cos(TPC.p), fx=Math.sin(TPC.yaw)*cp, fy=Math.sin(TPC.p), fz=Math.cos(TPC.yaw)*cp;
   const rx=-Math.cos(TPC.yaw), rz=Math.sin(TPC.yaw);
   const piv=_tc1.set(f.pos.x+rx*side,f.pos.y+(6.4-k*.4)*(f.sz||1),f.pos.z+rz*side);
   const want=_tc2.set(piv.x-fx*dist,piv.y-fy*dist,piv.z-fz*dist);
@@ -892,6 +892,7 @@ function liveTPCamera(f,dt){
   // câmera pra frente da parede pra ela não atravessar. O lerp abaixo suaviza o puxão. Ignora o "chão" (já tratado).
   _tc4.subVectors(want,piv); const cDist=_tc4.length(); if(cDist>.1){ _tc4.multiplyScalar(1/cDist);
     const ch=rayWorld(piv,_tc4,cDist+.4); if(ch.hit&&ch.hit!=='ground') want.copy(piv).addScaledVector(_tc4,Math.max(2.4,ch.t-.7)); }
+  { let bt=cDist; const L=mvNear(piv.x,piv.z)||[], L2=mvNear(want.x,want.z)||[]; for(const A of [L,L2]) for(const o of A){ if(!o.house||!o.house.alive) continue; const e=2.1; if(Math.abs(piv.x-o.x)<o.hx+e&&Math.abs(piv.z-o.z)<o.hz+e) continue; const t=rayBox(piv,_tc4,{x:o.x,z:o.z,hx:o.hx+e,hz:o.hz+e,y0:o.y0,y1:o.y1+1},bt); if(t>0&&t<bt) bt=t; } if(bt<cDist) want.copy(piv).addScaledVector(_tc4,Math.max(2.4,Math.min(bt-.4,want.distanceTo(piv)))); } // beiral do telhado não entra na câmera
   const gy=Math.max(mGroundY(want.x,want.z,want.y+2),f.deck?f.deck.deckY:-99); if(want.y<gy+1.6) want.y=gy+1.6;
   // seguimento um pouco mais suave: absorve o tremidinho da posição do personagem (colisão/passo) em vez de copiar
   // cada micro-movimento, deixando a câmera mais estável/"profissional", sem ficar lenta a ponto de desgrudar
@@ -901,7 +902,7 @@ function liveTPCamera(f,dt){
   // antes mirava a partir do "piv" (sem suavização), o que descolava o olhar da posição real da câmera a cada frame
   // e fazia a mira tremer enquanto a câmera ainda estava alcançando seu lugar (ex.: andando/virando rápido)
   camera.lookAt(_tc3.set(TPC.pos.x+fx*40,TPC.pos.y+fy*40,TPC.pos.z+fz*40));
-  camera.fov+=((f.scoped?20:62-6*k)-camera.fov)*Math.min(1,6*dt);
+  camera.fov+=((f.scoped?36:62-6*k)-camera.fov)*Math.min(1,(f.scoped?9:7)*dt);
   // mira: aponta onde o tiro vai de verdade (sai do olho do boneco), projetada na tela
   const ch=$('xhair'); if(ch&&f===me&&me.alive){ me.eye(_tc1); const pp=me.pitch; _tc1.add(_tc2.set(Math.sin(me.yaw)*Math.cos(pp),Math.sin(pp),Math.cos(me.yaw)*Math.cos(pp)).multiplyScalar(70)); _tc1.project(camera);
     ch.style.left=((_tc1.x*.5+.5)*innerWidth)+'px'; ch.style.top=((-_tc1.y*.5+.5)*innerHeight)+'px'; ch.style.opacity=aim?1:.55; }

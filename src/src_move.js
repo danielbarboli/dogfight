@@ -1,7 +1,7 @@
 /* ================= MOVIMENTO E COLISÃO DO SOLDADO =================
    O corpo é um cilindro contra caixas (que podem estar giradas), troncos e laterais de rampa. Ele desliza na parede em vez de travar,
    sobe degrau de forma contínua e passa por cima de mureta, caixa, carro, muro e contêiner (salto de apoio ou escalada). */
-const BODY_R=1.55, BODY_H=5.1, VLOW=4.7, VMAX=8.4;
+const BODY_R=1.75, BODY_H=5.1, VLOW=4.7, VMAX=8.4;
 const MGR={n:-1,m:new Map()}, MHIT={nx:0,nz:0,d:0}, MWALL={o:null,nx:0,nz:0,top:0,th:0};
 function mvNear(x,z){ if(MGR.n!==COL.length){ MGR.n=COL.length; MGR.m.clear(); for(const o of COL){ if(o.dyn) continue; const p=2.6, x0=Math.floor((o.x-o.hx-p)/20),x1=Math.floor((o.x+o.hx+p)/20),z0=Math.floor((o.z-o.hz-p)/20),z1=Math.floor((o.z+o.hz+p)/20); for(let i=x0;i<=x1;i++) for(let j=z0;j<=z1;j++){ const k=i*8192+j; let L=MGR.m.get(k); if(!L) MGR.m.set(k,L=[]); L.push(o); } } } return MGR.m.get(Math.floor(x/20)*8192+Math.floor(z/20)); }
 /* círculo contra retângulo girado: devolve normal e quanto entrou */
@@ -27,7 +27,7 @@ function mvVault(f,ix,iz,max){ const W=MWALL, feet=f.pos.y, h=W.top-feet; if(!W.
   const low=h<=VLOW, T=end&&low?.44:low?.40:.30+h*.062; f.vt={t:0,T,x0:f.pos.x,z0:f.pos.z,y0:feet,top,x1:tx,z1:tz,end:low?end:null,nx,nz,h,low,wx:f.pos.x+nx*BODY_R,wz:f.pos.z+nz*BODY_R}; f.vy=0; f.reloadT=f.reloadT; if(AC&&!muted){ const a=f.isPlayer?.12:Math.min(.12,att(f.pos)*.6); if(a>.015){ noise(a,.12,380,1,'lowpass',140); noise(a*.5,.22,1400,.9,'bandpass',500); } } return true; }
 function mvVaultStep(f,dt){ const V=f.vt; V.t+=dt; const u=Math.min(1,V.t/V.T), e=u*u*(3-2*u);
   if(V.end){ const [x,z]=V.end, k=u; f.pos.x=V.x0+(x-V.x0)*k; f.pos.z=V.z0+(z-V.z0)*k; const up=Math.min(1,u/.42), dn=Math.max(0,(u-.62)/.38); f.pos.y=V.y0+(V.top+.15-V.y0)*Math.sin(up*Math.PI/2)-dn*dn*1.6; }
-  else { const up=Math.min(1,u/.66), fw=clamp((u-.42)/.58,0,1), uy=1-Math.pow(1-up,V.low?2:1.5); f.pos.y=V.y0+(V.top+.05-V.y0)*uy; const q=fw*fw*(3-2*fw); f.pos.x=V.x0+(V.x1-V.x0)*q; f.pos.z=V.z0+(V.z1-V.z0)*q; }
+  else { const up=Math.min(1,u/.66), fw=clamp((u-.42)/.58,0,1), uy=1-Math.pow(1-up,V.low?2:1.5); f.pos.y=V.y0+(V.top+.05-V.y0)*uy; const q=fw*fw*(3-2*fw); const bk=.75*Math.sin(Math.min(1,u/.5)*Math.PI)*(u<.5?1:0); f.pos.x=V.x0+(V.x1-V.x0)*q-V.nx*bk; f.pos.z=V.z0+(V.z1-V.z0)*q-V.nz*bk; }
   const wy=Math.atan2(V.nx,V.nz); if(!f.isPlayer||!(mouse.down||mouse.right)) f.yaw+=clamp(angTo(wy-f.yaw),-14*dt,14*dt); f.walk+=dt*9;
   if(u>=1){ f.vt=null; f.vtE=time; const s=V.low?17:9; f.vel.set(V.nx*s,0,V.nz*s); f.vy=V.end?-6:0; f.vy0=0; f.grounded2=!V.end; f.lastG=time; if(!V.end){ f.pos.y=V.top; mvPush(f,BODY_R); } if(f.an) f.an.land=.35; } else { f.vel.set((V.x1-V.x0)/V.T*.8,0,(V.z1-V.z0)/V.T*.8); f.grounded2=false; } }
 /* mãos na borda enquanto sobe */
