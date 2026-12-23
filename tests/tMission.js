@@ -37,6 +37,6 @@ console.log('== MISSÃO POLÍCIA (desarmar)');
 T.LIVE.wantRole='assalto'; T.newMatch('D','chao'); key('Enter'); step(10);
 const S=T.SITES[0]; T.C4.site=S; T.C4.pos.set(C.x+S.x,C.y+S.y+.45,C.z+S.z); T.C4.on=true; T.C4.state='armed'; T.C4.t=40; T.C4.tMax=50; T.C4.keep=true; T.C4.handled=false; T.C4.prog=0; T.BOMB.state='none'; T.BOMB.holder=-1; if(T.C4.mesh) T.C4.mesh.visible=true;
 for(let i=0;i<T.planes.length;i++) if(T.planes[i].team==='A') T.fighters[i].alive&&(T.fighters[i].hp=1e9);
-F.pos.set(C.x+S.x+1,C.y+S.y+1,C.z+S.z); F.vel.set(0,0,0); F.hp=1e9; step(5); F.hp=1e9; T.RND.ch=1; hold('KeyE',620);
+F.pos.set(C.x+S.x+1,C.y+S.y+1,C.z+S.z); F.vel.set(0,0,0); F.hp=1e9; step(5); F.hp=1e9; T.RND.ch=1; hold('KeyE',620); for(let k=0;k<2&&T.R.phase!=='end';k++){ /* granada pode interromper: tenta de novo */ T.C4.t=40; F.pos.set(C.x+S.x+1,C.y+S.y+1,C.z+S.z); F.vel.set(0,0,0); hold('KeyE',620); }
 chk('desarmou',T.R.phase==='end'&&/DESARMADA/.test(T.R.reason),T.R.reason);
 console.log('\nOK',ok,'· falhas',bad,'· erros de console',errs.length,errs.slice(0,3));
