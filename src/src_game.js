@@ -1001,6 +1001,7 @@ function playUpdate(dt){
   window.__showErr=show; }
 let last=performance.now();
 const DQ={ema:1/60,t:0,good:0,cap:Math.min(window.devicePixelRatio||1,1.75),pr:Math.min(window.devicePixelRatio||1,1.75)};
+function dqLevel(n){ DQ.lv=n; FX.quality=n>=5?0:n>=1?1:2; const sm=n>=2?1024:2048; if(sun.shadow.mapSize.x!==sm){ sun.shadow.mapSize.set(sm,sm); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } } const pr=DQ.cap*(n>=6?.62:n>=5?.7:n>=4?.8:n>=3?.9:1); if(Math.abs(pr-DQ.pr)>.01){ DQ.pr=pr; renderer.setPixelRatio(pr); FX.resize(); } }
 let _frErr=0;
 function frame(now){
   requestAnimationFrame(frame);
@@ -1008,8 +1009,9 @@ function frame(now){
   let dt=Math.min(rawDt,.05); last=now; if(!(dt>0)) dt=.016;
   try{
     if(rawDt>0&&rawDt<.2&&!paused){ DQ.ema+=(rawDt-DQ.ema)*.05; DQ.t+=rawDt; if(DQ.t>1.5){ DQ.t=0;
-        if(DQ.ema>1/38&&DQ.pr>.77){ DQ.pr=Math.max(.75,DQ.pr-.1); DQ.good=0; renderer.setPixelRatio(DQ.pr); FX.resize(); if(DQ.pr<1.0) FX.quality=1; if(DQ.pr<.8&&sun.shadow.mapSize.x>1536){ sun.shadow.mapSize.set(1536,1536); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } } if(DQ.ema>1/30&&DQ.pr<.8) FX.quality=0; }
-        else if(DQ.ema<1/56){ if(++DQ.good>=3&&DQ.pr<DQ.cap){ DQ.pr=Math.min(DQ.cap,DQ.pr+.1); DQ.good=0; renderer.setPixelRatio(DQ.pr); FX.resize(); } } else DQ.good=0; } }
+        // desce um degrau por vez: antisserrilhado, resolução das sombras e só então a nitidez. Sobe de volta quando sobra folga
+        const lv=DQ.lv||0; if(DQ.ema>1/47&&lv<6){ DQ.good=0; dqLevel(lv+1); }
+        else if(DQ.ema<1/58){ if(++DQ.good>=(DQ.up||6)&&lv>0){ DQ.good=0; DQ.up=Math.min(60,(DQ.up||6)*2); dqLevel(lv-1); } } else DQ.good=0; } }
     if(slowT>0&&!paused){ slowT-=dt; dt*=.3; }
     if(!paused){
       time+=dt;

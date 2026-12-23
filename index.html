@@ -3549,6 +3549,7 @@ function livePlayerHolds(dt){
 function liveBrains(dt){
   const late=LIVE.t>210;
   for(let i=0;i<planes.length;i++){ if(!isBotP(i)||LIVE.mode[i]!=='aviao') continue; const p=planes[i]; if(!p.alive||p.landState) continue;
+    if(time-(p.liftT||-99)<9&&hpFrac(p)>.25&&p.fuel>0) continue; // acabou de decolar: não abandona o avião em cima do próprio navio
     const hd=cityDist(p.pos), hp=hpFrac(p), t=p.team; if(BOMB.state==='carried'&&crewOf(i).indexOf(BOMB.holder)>=0&&LIVE.mode[BOMB.holder]==='passageiro'){ if(hd<800||hp<.3) setMode(i,'saltando',{why:'saltou com a bomba'}); continue; } if(LIVE.ace[t]===i&&BOMB.holder!==i){ if(hp<.2||p.fuel<=0) setMode(i,'saltando',{why:'saltou'}); continue; } let go=late||p.fuel<=0;
     if(!go){ if(t==='A'){ if(BOMB.holder===i) go=hd<800||hp<.35; else go=((BOMB.state!=='carried'||LIVE.mode[BOMB.holder]!=='aviao')&&hd<(C4.on&&C4.state==='armed'?3500:2400))||hp<.35; }
       else { const bombOff=BOMB.state!=='carried'||LIVE.mode[BOMB.holder]!=='aviao'; go=(bombOff&&hd<2200)||(countMode('A','aviao')===0&&hd<1500)||hp<.25; } }
@@ -4396,7 +4397,7 @@ function hgStep(n){ if(n<0||n>2) return; HNG.step=n; HNG.hover=null; hgClearGhos
 function hgNext(){ if(!HNG.warm){ closePanel(); return; } if(HNG.step<2) hgStep(HNG.step+1); else startRound(); }
 function hgAim(){ HNG.idle=0; const h=hgHeli(); if(HNG.step===2){ HNG.yaw=-.42; HNG.pit=.10; HNG.dist=7.2; HNG.look.set(0,1.75,0); } else { HNG.yaw=HNG.step===0?.95:.72; HNG.pit=.20; HNG.dist=h?14.5:12.4; HNG.look.set(0,h?.2:.05,h?.8:-.3); } }
 function hangarOpen(warm){ HNG.on=true; HNG.warm=warm; HNG.first=warm&&R.round<=1; HNG.step=warm?0:1; HNG.t=HG_T; HNG.el=0; HNG.hover=null; HNG.pos=null; HNG.lastS=99; hgAim(); hgDom().classList.add('on'); hgRender(); HNG.cy=HNG.yaw-.9; HNG.cp=HNG.pit+.25; HNG.cd=HNG.dist*1.7; HNG.cl.copy(HNG.look); if(!warm) camBlend(.8); const F=fighters[0]; F.showOff=false; }
-function hangarClose(){ if(!HNG.on) return; HNG.on=false; hgClearGhost(); hgDom().classList.remove('on'); const F=fighters[0]; for(let i=0;i<planes.length;i++){ const f=fighters[i]; if(f.deck&&f.alive&&LIVE.mode[i]==='navio') f.g.visible=true; } F.showOff=false; F.pose=null; const v=vehPos(0); if(v&&HNG.warm){ F.yaw=Math.atan2(v.x-F.pos.x,v.z-F.pos.z); TPC.yaw=F.yaw; TPC.init=F.g; TPC.p=-.16; TPC.pos=null; } HNG.pos=null; }
+function hangarClose(){ if(!HNG.on) return; HNG.on=false; hgClearGhost(); hgDom().classList.remove('on'); for(const t in BASES) (BASES[t].robots||[]).forEach(c=>c.g.scale.setScalar(FS*DECK_SZ*.94)); const F=fighters[0]; for(let i=0;i<planes.length;i++){ const f=fighters[i]; if(f.deck&&f.alive&&LIVE.mode[i]==='navio') f.g.visible=true; } F.showOff=false; F.pose=null; const v=vehPos(0); if(v&&HNG.warm){ F.yaw=Math.atan2(v.x-F.pos.x,v.z-F.pos.z); TPC.yaw=F.yaw; TPC.init=F.g; TPC.p=-.16; TPC.pos=null; } HNG.pos=null; }
 function hangarKey(c){ if(c==='Enter'||c==='NumpadEnter'){ hgNext(); return true; } if(!HNG.warm&&(c==='KeyE'||c==='Escape')){ closePanel(); return true; } if(c==='Backspace'||c==='Escape'){ hgStep(HNG.step-1); return true; }
   const d=/^(?:Digit|Numpad)(\d)$/.exec(c); if(d){ hgPick(+d[1]?+d[1]-1:9); return true; } if(c==='Minus'){ hgPick(10); return true; } return HNG.warm; }
 function hangarTick(dt){ if(!HNG.on) return; if(R.stage!=='live'||(HNG.warm&&R.phase!=='buy')||(!HNG.warm&&!LIVE.panel)){ hangarClose(); return; }
@@ -4409,7 +4410,7 @@ function hangarTick(dt){ if(!HNG.on) return; if(R.stage!=='live'||(HNG.warm&&R.p
   else { K.textContent=''; document.getElementById('hgKs').textContent=''; }
   hgHide();
   if(F.alive&&HNG.step===2){ F.showOff=!F.pose; const B=BASES[player.team]; const v=vehPos(0); let y=v?Math.atan2(F.pos.x-v.x,F.pos.z-v.z):F.yaw; y+=.5; void B; F.yaw+=clamp(angTo(y-F.yaw),-6*dt,6*dt); F.g.rotation.y=F.yaw; HNG.fy=y; } }
-function hgHide(){ const T=hgBody(), step=HNG.step; for(let i=0;i<planes.length;i++){ const f=fighters[i]; if(!f.deck||LIVE.mode[i]!=='navio') continue; let v=true; if(i===0) v=step===2; else if(HNG.pos){ const d=f.pos.distanceTo(HNG.pos); v=d>(step===2?6:9); if(v&&step<2&&T){ const ax=T.root.position.x-HNG.pos.x, az=T.root.position.z-HNG.pos.z, bx=f.pos.x-HNG.pos.x, bz=f.pos.z-HNG.pos.z, L=Math.hypot(ax,az), t=(bx*ax+bz*az)/L; if(t<L&&Math.abs(bx*az-bz*ax)/L<11) v=false; } } f.g.visible=v; if(f.cshadow) f.cshadow.visible=v; } }
+function hgHide(){ const T=hgBody(), step=HNG.step; for(let i=0;i<planes.length;i++){ const f=fighters[i]; if(!f.deck||LIVE.mode[i]!=='navio') continue; let v=true; if(i===0) v=step===2; else if(HNG.pos){ const d=f.pos.distanceTo(HNG.pos); v=d>(step===2?6:9); if(v&&step<2&&T){ const ax=T.root.position.x-HNG.pos.x, az=T.root.position.z-HNG.pos.z, bx=f.pos.x-HNG.pos.x, bz=f.pos.z-HNG.pos.z, L=Math.hypot(ax,az), t=(bx*ax+bz*az)/L; if(t<L&&Math.abs(bx*az-bz*ax)/L<11) v=false; } } f.g.visible=v; if(f.cshadow) f.cshadow.visible=v; } const rb=BASES[player.team].robots; if(rb&&HNG.pos) rb.forEach(c=>{ const dx=c.w.x-HNG.pos.x, dz=c.w.z-HNG.pos.z; c.g.scale.setScalar(dx*dx+dz*dz<100?.0001:FS*DECK_SZ*.94); }); }
 /* câmera que gira em volta do que está sendo montado */
 const _hc1=new V3(), _hc2=new V3(), _hc3=new V3();
 function hangarCamera(dt){ const k=1-Math.exp(-4.2*dt), auto=HNG.idle>1.2&&!HNG.drag?Math.sin((HNG.idle-1.2)*.32)*.34:0; HNG.cy+=angTo(HNG.yaw+auto-HNG.cy)*k; HNG.cp+=(HNG.pit-HNG.cp)*k; HNG.cd+=(HNG.dist-HNG.cd)*k; HNG.cl.lerp(HNG.look,k);
@@ -5421,6 +5422,7 @@ function playUpdate(dt){
   window.__showErr=show; }
 let last=performance.now();
 const DQ={ema:1/60,t:0,good:0,cap:Math.min(window.devicePixelRatio||1,1.5),pr:Math.min(window.devicePixelRatio||1,1.5)};
+function dqLevel(n){ DQ.lv=n; FX.quality=n>=5?0:n>=1?1:2; const sm=n>=2?1024:2048; if(sun.shadow.mapSize.x!==sm){ sun.shadow.mapSize.set(sm,sm); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } } const pr=DQ.cap*(n>=6?.62:n>=5?.7:n>=4?.8:n>=3?.9:1); if(Math.abs(pr-DQ.pr)>.01){ DQ.pr=pr; renderer.setPixelRatio(pr); FX.resize(); } }
 let _frErr=0;
 function frame(now){
   requestAnimationFrame(frame);
@@ -5428,8 +5430,9 @@ function frame(now){
   let dt=Math.min(rawDt,.05); last=now; if(!(dt>0)) dt=.016;
   try{
     if(rawDt>0&&rawDt<.2&&!paused){ DQ.ema+=(rawDt-DQ.ema)*.05; DQ.t+=rawDt; if(DQ.t>1.5){ DQ.t=0;
-        if(DQ.ema>1/38&&DQ.pr>.77){ DQ.pr=Math.max(.75,DQ.pr-.1); DQ.good=0; renderer.setPixelRatio(DQ.pr); FX.resize(); if(DQ.pr<1.0) FX.quality=1; if(DQ.pr<.8&&sun.shadow.mapSize.x>1536){ sun.shadow.mapSize.set(1536,1536); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } } if(DQ.ema>1/30&&DQ.pr<.8) FX.quality=0; }
-        else if(DQ.ema<1/56){ if(++DQ.good>=3&&DQ.pr<DQ.cap){ DQ.pr=Math.min(DQ.cap,DQ.pr+.1); DQ.good=0; renderer.setPixelRatio(DQ.pr); FX.resize(); } } else DQ.good=0; } }
+        // desce um degrau por vez: antisserrilhado, resolução das sombras e só então a nitidez. Sobe de volta quando sobra folga
+        const lv=DQ.lv||0; if(DQ.ema>1/47&&lv<6){ DQ.good=0; dqLevel(lv+1); }
+        else if(DQ.ema<1/58){ if(++DQ.good>=(DQ.up||6)&&lv>0){ DQ.good=0; DQ.up=Math.min(60,(DQ.up||6)*2); dqLevel(lv-1); } } else DQ.good=0; } }
     if(slowT>0&&!paused){ slowT-=dt; dt*=.3; }
     if(!paused){
       time+=dt;
