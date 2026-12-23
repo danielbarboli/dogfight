@@ -60,14 +60,14 @@ function reachArm(A,T,pole){ const U=A.up,Lo=A.lo,E=A.end; U.updateWorldMatrix(t
 function robotArms(m){ const g=n=>robotBone(m,n), a={R:{up:g('UpperArmR'),lo:g('LowerArmR'),end:g('Palm2R')},L:{up:g('UpperArmL'),lo:g('LowerArmL'),end:g('Palm2L')},torso:g('Torso_1')}; return a.R.up&&a.L.up&&a.R.end&&a.L.end?a:null; }
 const GRIP={pistola:{r:[0,-.05,-.03],l:[.03,-.055,.0],s:1.5},smg:{r:[0,-.07,-.03],l:[0,-.06,.17],s:1.35},fuzil:{r:[0,-.07,-.06],l:[0,-.02,.26],s:1.25},sniper:{r:[0,-.06,-.06],l:[0,-.03,.24],s:1.25}};
 const _g1=new V3(),_g2=new V3(),_g3=new V3(),_ge=new THREE.Euler(0,0,0,'YXZ');
-function holdGun(F,dt){ const G=F.gunG, A=F.arms; if(!G||!A||!G.visible||!F.alive||F.jumping||F.brdClip) return;
+function holdGun(F,dt){ const G=F.gunG, A=F.arms; if(!G||!A||!G.visible||!F.alive||F.jumping||F.brdClip||F.vt) return;
   const w=F.weapon, g=GRIP[w]||GRIP.fuzil, pist=w==='pistola', hot=F.trig||F.scoped||(F.ai&&F.ai.see&&!F.isPlayer)||(F.isPlayer&&!F.botCtl&&(mouse.right||mouse.down))||time-(F.shotT||-9)<1;
   F.aimW=(F.aimW||0)+((hot?1:0)-(F.aimW||0))*Math.min(1,dt*(hot?16:6)); const k=F.aimW, rl=F.reloadT>0?Math.sin(Math.min(1,(MWEAP[w].reload-F.reloadT)/MWEAP[w].reload)*Math.PI):0;
   const run=Math.min(1,Math.hypot(F.vel.x,F.vel.z)/RUN), ph=F.walk||0, by=Math.abs(Math.sin(ph))*.03*run, bx=Math.sin(ph)*.02*run, kk=F.kick||0;
   // pronto-baixo (cano para o chão, cruzado no peito) -> mirando (na altura do ombro, na direção do tiro)
   const ax=pist?-.10:-.15, ay=pist?.66:.63, az=pist?.50:.34, lx=pist?-.16:-.13, ly=pist?.50:.52, lz=pist?.46:.43;
   G.position.set(lx+(ax-lx)*k+bx,ly+(ay-ly)*k+by-rl*.08,lz+(az-lz)*k-kk*.06); const pit=clamp(F.pitch||0,-1.1,1.1);
-  _ge.set((pist?.55:w==='sniper'?.16:.26)*(1-k)-pit*k-kk*.09+rl*.5,(pist?.31:w==='sniper'?.98:.82)*(1-k),rl*.5); // arma comprida fica atravessada no peito, sem o cano bater no pé G.quaternion.setFromEuler(_ge); G.scale.setScalar(g.s);
+  _ge.set((pist?.55:w==='sniper'?.16:.26)*(1-k)-pit*k-kk*.09+rl*.5,(pist?.31:w==='sniper'?.98:.82)*(1-k),rl*.5); /* arma comprida fica atravessada no peito, sem o cano bater no pé */ G.quaternion.setFromEuler(_ge); G.scale.setScalar(g.s);
   if(F.showOff){ // vitrine: arma comprida atravessada na altura da barriga, cano para fora do corpo, sem cruzar o rosto nem a perna
     if(pist){ G.position.set(-.06,.55,.47); _ge.set(-.75,.95,-.25,'YXZ'); } else { G.position.set(-.13,.50,.47); _ge.set(-.16,1.22,.10,'YXZ'); } G.quaternion.setFromEuler(_ge); }
   if(pit&&k>.01&&!F.showOff){ const c=Math.cos(pit*k), s=Math.sin(pit*k), dy=G.position.y-.66, dz=G.position.z; G.position.y=.66+dy*c+dz*s; G.position.z=dz*c-dy*s; }

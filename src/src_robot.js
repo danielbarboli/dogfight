@@ -57,12 +57,13 @@ function robotTick(F,dt){ if(!F.robo||!F.rmix) return; if(F.gear){ dressRobot(F)
   // pose de voo "de verdade" (o modelo não tem uma).
   else if(F.brdClip){ robotPlay(F,F.brdClip,.12); const a=F.ract[F.brdClip]; if(a) a.setEffectiveTimeScale(F.brdClip==='Running'?1.25:F.brdClip==='Walking'?1.5:1); }
   else if(F.pose){ robotPlay(F,F.pose,.2); }
+  else if(F.vt){ robotPlay(F,'Jump',.08); }
   else if(F.jumping){ robotPlay(F,'Jump',.15); }
   else { const spd=Math.hypot(F.vel.x,F.vel.z), air=!F.grounded2&&Math.abs(F.vy)>2;
     if(air) robotPlay(F,'Jump',.12); else if(spd>RUN*(F.deck?.36:.55)){ robotPlay(F,'Running',.18); F.ract.Running&&F.ract.Running.setEffectiveTimeScale(clamp(spd/(RUN*.8),.7,1.6)); }
     else if(spd>1.2){ robotPlay(F,'Walking',.2); F.ract.Walking&&F.ract.Walking.setEffectiveTimeScale(clamp(spd/6,.6,1.5)); } else robotPlay(F,F.planting||F.defusing?'Punch':'Idle',.25);
   }
-  F.rmix.update(dt); gearTick(F,dt); if(F.gunG&&F.arms&&(F.showOff||camera.position.distanceToSquared(F.pos)<48400)) holdGun(F,dt); if(F.jumping&&F.arms&&camera.position.distanceToSquared(F.pos)<48400) jumpArms(F); }
+  F.rmix.update(dt); gearTick(F,dt); if(F.gunG&&F.arms&&(F.showOff||camera.position.distanceToSquared(F.pos)<48400)) holdGun(F,dt); if(F.vt&&F.arms) vaultArms(F); if(F.jumping&&F.arms&&camera.position.distanceToSquared(F.pos)<48400) jumpArms(F); }
 function robotSever(F,part){ if(!F.robo||!F.rparts) return; const L=F.rparts[part.name]; { const one=F.robot.userData.one; if(one&&one.s.visible) robotOne(F.robot,false); } if(L) L.forEach(o=>{ o.visible=false; }); }
 
 // piloto do avião = o MESMO robô que anda a pé. O avião é remontado a cada decolagem, então conferimos se o robô está

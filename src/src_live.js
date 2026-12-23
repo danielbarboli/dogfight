@@ -876,11 +876,11 @@ function liveMoveInput(me,dt){
   me.pitch=clamp(TPC.p+.2,-1.2,1.2);
   if(meleePrep>0||LIVE.panel){ me.in.x=0; me.in.z=0; return; }
   // mirando/atirando: gira rápido (mas suave, não teleporta) até encarar exatamente a câmera, pra precisão
-  if(aim){ me.yaw+=clamp(angTo(TPC.yaw-me.yaw),-20*dt,20*dt); me.in.z=kz; me.in.x=-kx; return; }
+  if(aim){ me.yaw+=clamp(angTo(TPC.yaw-me.yaw),-20*dt,20*dt); me.in.z=kz; me.in.x=-kx; if(kx||kz){ const l=Math.hypot(kx,kz); me.in.wd=[(sy*kz-cy*kx)/l,(cy*kz+sy*kx)/l]; } return; }
   // só andando, sem mirar: o corpo gira pra encarar pra onde está indo de verdade — assim a animação de
   // correr/andar bate com o movimento (antes o corpo sempre travava na câmera e podia "deslizar" de lado/costas)
   if(kx||kz){ const mx=sy*kz-cy*kx, mz=cy*kz+sy*kx, want=Math.atan2(mx,mz), d=angTo(want-me.yaw);
-    me.yaw+=clamp(d,-15*dt,15*dt); me.in.z=Math.abs(d)<1.4?1:.35; me.in.x=0; } else { me.in.x=0; me.in.z=0; } }
+    const l=Math.hypot(mx,mz)||1; me.yaw+=clamp(d*Math.min(1,dt*16),-18*dt,18*dt); me.in.z=1; me.in.x=0; me.in.wd=[mx/l,mz/l]; } else { me.in.x=0; me.in.z=0; } }
 function liveTPCamera(f,dt){
   if(TPC.init!==f.g&&f!==fighters[0]){ /* assistindo outro: a câmera segue o olhar dele */ TPC.yaw+=angTo(f.yaw-TPC.yaw)*Math.min(1,dt*3); }
   const me=fighters[0], aim=f===me&&f.alive&&!!(mouse.right||me.scoped); TPC.aimK+=((aim?1:0)-TPC.aimK)*Math.min(1,dt*9);

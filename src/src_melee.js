@@ -122,6 +122,7 @@ function gunModel(w,big){
 }
 /* ---------- colisão da cidade (casas, igreja, celeiro, obstáculos) ---------- */
 const COL=[], PLAT=[], RAMPS=[], STEPUP=2.4;
+const inOb=(o,x,z,m)=>{ const dx=x-o.x, dz=z-o.z, b=o.ob; return Math.abs(dx*b.c-dz*b.s)<=b.hx+m&&Math.abs(dx*b.s+dz*b.c)<=b.hz+m; };
 function mGroundY(x,z,feet){
   if(DECKS.length&&(Math.abs(x-CITY.x)>600)){ const D=deckAt(x,z); if(D) return D.B.deckY; }
   const base=Math.max(CITY.y,terrainH(x,z))+GROUND_OFF, lim=feet+STEPUP; // piso segue a montanha fora do planalto: quem pousa de paraquedas na encosta fica em cima do terreno, não atravessa o mapa
@@ -132,7 +133,7 @@ function mGroundY(x,z,feet){
     if(h>rh){ rh=h; onRamp=true; } }
   if(onRamp&&rh<=lim) return Math.max(base,rh);
   let g=base;
-  for(let i=0;i<PLAT.length;i++){ const p=PLAT[i]; if(p.y1>g&&p.y1<=lim&&Math.abs(x-p.x)<=p.hx&&Math.abs(z-p.z)<=p.hz) g=p.y1; }
+  for(let i=0;i<PLAT.length;i++){ const p=PLAT[i]; if(p.y1>g&&p.y1<=lim&&Math.abs(x-p.x)<=p.hx&&Math.abs(z-p.z)<=p.hz&&(!p.ob||inOb(p,x,z,0))&&(!p.r||(x-p.x)*(x-p.x)+(z-p.z)*(z-p.z)<p.r*p.r)) g=p.y1; }
   if(onRamp&&rh>g&&rh<=lim) g=rh;
   return g;
 }
@@ -141,17 +142,19 @@ function buildCol(){
   city.houses.forEach(h=>{ if(h.hx) COL.push({x:CITY.x+h.x,z:CITY.z+h.z,hx:h.hx,hz:h.hz,y0:CITY.y,y1:CITY.y+h.h,house:h}); });
   COL.push({x:CITY.x+70,z:CITY.z-100,hx:4.8,hz:4.8,y0:CITY.y,y1:CITY.y+42});
   COL.push({x:CITY.x+PASTURE.x+28,z:CITY.z+PASTURE.z-30,hx:8.3,hz:6.3,y0:CITY.y,y1:CITY.y+15});
-  COL.push({x:CITY.x,z:CITY.z,hx:7.5,hz:7.5,y0:CITY.y,y1:CITY.y+4.5});
-  buildArenaProps(); mergeStatic(arenaProps); makeDyn(); OBST.forEach(o=>COL.push({x:o.x,z:o.z,hx:o.hx,hz:o.hz,y0:CITY.y,y1:CITY.y+(o.h||4)})); cityGrass();
+  { const c=(r,h)=>{ const o={x:CITY.x,z:CITY.z,hx:r,hz:r,r,y0:CITY.y,y1:CITY.y+h}; COL.push(o); PLAT.push({x:o.x,z:o.z,hx:r,hz:r,r,y1:o.y1}); }; c(7.7,2.3); c(1.3,6.2); }
+  buildArenaProps(); mergeStatic(arenaProps); COL.slice().forEach(o=>{ if(!o.house&&!o.dyn&&!PLAT.some(p=>p.x===o.x&&p.z===o.z&&Math.abs(p.y1-o.y1)<.01)) PLAT.push({x:o.x,z:o.z,hx:o.hx,hz:o.hz,y1:o.y1,ob:o.ob,r:o.r}); });
+  (city.trunks||[]).forEach(t=>COL.push({x:CITY.x+t[0],z:CITY.z+t[1],hx:t[2],hz:t[2],r:t[2],y0:CITY.y,y1:CITY.y+t[3]}));
+  makeDyn(); OBST.forEach(o=>COL.push({x:o.x,z:o.z,hx:o.hx,hz:o.hz,y0:CITY.y,y1:CITY.y+(o.h||4)})); cityGrass();
 }
-function colPush(f,rad){ for(const o of COL){ if(o.house&&!o.house.alive) continue; if(o.y1<=f.pos.y+STEPUP) continue; const dx=f.pos.x-o.x, dz=f.pos.z-o.z, px=o.hx+rad-Math.abs(dx), pz=o.hz+rad-Math.abs(dz); if(px>0&&pz>0&&f.pos.y<o.y1){ if(px<pz){ f.pos.x+=Math.sign(dx||1)*px; f.vel.x*=.2; } else { f.pos.z+=Math.sign(dz||1)*pz; f.vel.z*=.2; } } } }
-function rayBox(o,d,b,maxT){ let t0=0,t1=maxT; const ax=[[o.x,d.x,b.x-b.hx,b.x+b.hx],[o.y,d.y,b.y0,b.y1],[o.z,d.z,b.z-b.hz,b.z+b.hz]];
+function colPush(f,rad){ mvPush(f,rad); return; for(const o of COL){ if(o.house&&!o.house.alive) continue; if(o.y1<=f.pos.y+STEPUP) continue; const dx=f.pos.x-o.x, dz=f.pos.z-o.z, px=o.hx+rad-Math.abs(dx), pz=o.hz+rad-Math.abs(dz); if(px>0&&pz>0&&f.pos.y<o.y1){ if(px<pz){ f.pos.x+=Math.sign(dx||1)*px; f.vel.x*=.2; } else { f.pos.z+=Math.sign(dz||1)*pz; f.vel.z*=.2; } } } }
+function rayBox(o,d,b,maxT){ let t0=0,t1=maxT; let ax; if(b.ob){ const q=b.ob, x=o.x-b.x, z=o.z-b.z; ax=[[x*q.c-z*q.s,d.x*q.c-d.z*q.s,-q.hx,q.hx],[o.y,d.y,b.y0,b.y1],[x*q.s+z*q.c,d.x*q.s+d.z*q.c,-q.hz,q.hz]]; } else ax=[[o.x,d.x,b.x-b.hx,b.x+b.hx],[o.y,d.y,b.y0,b.y1],[o.z,d.z,b.z-b.hz,b.z+b.hz]];
   for(const a of ax){ if(Math.abs(a[1])<1e-8){ if(a[0]<a[2]||a[0]>a[3]) return -1; continue; } let ta=(a[2]-a[0])/a[1], tb=(a[3]-a[0])/a[1]; if(ta>tb){ const q=ta; ta=tb; tb=q; } if(ta>t0) t0=ta; if(tb<t1) t1=tb; if(t0>t1) return -1; } return t0; }
 function rayWorld(o,d,maxT){ let best=maxT, nb=null; for(const b of COL){ if(b.house&&!b.house.alive) continue; if(Math.abs(b.x-o.x)>maxT+b.hx&&Math.abs(b.z-o.z)>maxT+b.hz) continue; const t=rayBox(o,d,b,best); if(t>=0&&t<best){ best=t; nb=b; } }
   const gy=CITY.y+.4; if(d.y<-1e-4){ const t=(gy-o.y)/d.y; if(t>0&&t<best){ best=t; nb='ground'; } } return {t:best,hit:nb}; }
-function segBlocked(a,b,pad,floor){ for(const o of COL){ if(o.house&&!o.house.alive) continue; if(o.y1<=floor+STEPUP||o.y1-o.y0<=STEPUP) continue; const hx=o.hx+pad, hz=o.hz+pad; let t0=0,t1=1; const dx=b.x-a.x, dz=b.z-a.z;
+function segBlocked(a,b,pad,floor){ for(const o of COL){ if(o.house&&!o.house.alive) continue; if(o.y1<=floor+STEPUP||o.y1-o.y0<=STEPUP||o.y0>floor+BODY_H) continue; let hx=o.hx+pad, hz=o.hz+pad, ox=o.x, oz=o.z; let t0=0,t1=1; let dx=b.x-a.x, dz=b.z-a.z, A0=a.x, A1=a.z; if(o.ob){ const q=o.ob; hx=q.hx+pad; hz=q.hz+pad; const x=a.x-ox, z=a.z-oz; A0=x*q.c-z*q.s; A1=x*q.s+z*q.c; const d0=dx*q.c-dz*q.s, d1=dx*q.s+dz*q.c; dx=d0; dz=d1; ox=oz=0; }
   const clip=(p,q)=>{ if(Math.abs(p)<1e-6) return q>=0; const r=q/p; if(p<0){ if(r>t1) return false; if(r>t0) t0=r; } else { if(r<t0) return false; if(r<t1) t1=r; } return true; };
-  if(clip(-dx,a.x-(o.x-hx))&&clip(dx,(o.x+hx)-a.x)&&clip(-dz,a.z-(o.z-hz))&&clip(dz,(o.z+hz)-a.z)) return true; } return false; }
+  if(clip(-dx,A0-(ox-hx))&&clip(dx,(ox+hx)-A0)&&clip(-dz,A1-(oz-hz))&&clip(dz,(oz+hz)-A1)) return true; } return false; }
 const SMOKES=[];
 function smokeBlocks(a,b){ if(!SMOKES.length) return false;
   for(let i=0;i<SMOKES.length;i++){ const s=SMOKES[i]; if(s.up<.35) continue; const r=s.r*Math.min(1,s.up);
@@ -170,12 +173,12 @@ function buildNav(){
   const HI=CITY.y+300, nearSite=(gx,gz)=>SITES.some(st=>Math.hypot(gx-st.x,gz-st.z)<34);
   for(let gx=-246;gx<=246;gx+=12) for(let gz=-246;gz<=246;gz+=12){ if(Math.hypot(gx,gz)>245) continue; if(nearSite(gx,gz)) continue; const x=CITY.x+gx, z=CITY.z+gz;
     const y=mGroundY(x,z,HI);
-    if(COL.some(o=>o.y1>y+STEPUP&&o.y1-o.y0>STEPUP&&Math.abs(x-o.x)<o.hx+2.2&&Math.abs(z-o.z)<o.hz+2.2)) continue;
+    if(COL.some(o=>o.y1>y+STEPUP&&o.y1-o.y0>STEPUP&&o.y0<y+BODY_H&&Math.abs(x-o.x)<o.hx+2.2&&Math.abs(z-o.z)<o.hz+2.2&&(!o.ob||inOb(o,x,z,2.2)))) continue;
     NAV.push({x,z,y,n:[]}); }
   // grade fina perto da bomba (morro/plataforma): nós mais próximos uns dos outros erram menos nas subidas
   SITES.forEach(st=>{ for(let gx=-34;gx<=34;gx+=6) for(let gz=-34;gz<=34;gz+=6){ if(Math.hypot(gx,gz)>34) continue; const x=CITY.x+st.x+gx, z=CITY.z+st.z+gz;
     const y=mGroundY(x,z,HI);
-    if(COL.some(o=>o.y1>y+STEPUP&&o.y1-o.y0>STEPUP&&Math.abs(x-o.x)<o.hx+1.6&&Math.abs(z-o.z)<o.hz+1.6)) continue;
+    if(COL.some(o=>o.y1>y+STEPUP&&o.y1-o.y0>STEPUP&&o.y0<y+BODY_H&&Math.abs(x-o.x)<o.hx+1.6&&Math.abs(z-o.z)<o.hz+1.6&&(!o.ob||inOb(o,x,z,1.6)))) continue;
     NAV.push({x,z,y,n:[]}); } });
   const A=new V3(), B=new V3();
   for(let i=0;i<NAV.length;i++) for(let k=i+1;k<NAV.length;k++){ const a=NAV[i], b=NAV[k], d=Math.hypot(a.x-b.x,a.z-b.z); if(d>17) continue;
@@ -275,7 +278,7 @@ class Fighter{
     this.weapon=w; const m=gunModel(w); m.scale.setScalar(1/1); this.gunG.add(m); this.gunMesh=m;
   }
   spawn(x,z,yaw){
-    this.build(); this.alive=true; this.spawned=true; this.g.visible=true; this.g.rotation.set(0,yaw,0); this.pos.set(x,mGroundY(x,z,CITY.y+80),z); this.yaw=yaw; this.pitch=0;
+    this.build(); this.vt=null; this.psh=0; this.stp=false; this.alive=true; this.spawned=true; this.g.visible=true; this.g.rotation.set(0,yaw,0); this.pos.set(x,mGroundY(x,z,CITY.y+80),z); this.yaw=yaw; this.pitch=0;
     this.limp=false; this.legsCut=0; this.armsCut=0; this.g.rotation.z=0;
     Object.assign(this,{hp:100,vel:new V3(),vy:0,react:0,reactSide:0,bleed:0,walk:0,lastAtt:null,lastHitT:-9,deathT:0,wounds:0,target:null,stumpsL:[],dead:null,hitDirV:new V3(),crouch:0,defusing:false,recoil:0,fireT:0,reloadT:0,shots:0,kick:0,trig:false,scoped:false,stam:100});
     this.ammo={}; for(const k in MWEAP){ this.ammo[k]={mag:MWEAP[k].mag,res:MWEAP[k].reserve}; }
@@ -372,19 +375,10 @@ class Fighter{
     const sp=base*dirK*(.6+.4*legF)*(this.defusing?0:1)*(this.scoped?.55:1);
     _v1.set(this.in.x,0,this.in.z); if(_v1.lengthSq()>1) _v1.normalize();
     const c=Math.cos(this.yaw), s=Math.sin(this.yaw); const wx=_v1.x*c+_v1.z*s, wz=-_v1.x*s+_v1.z*c;
-    if(this.kbT>0) this.kbT-=dt; const acc=this.kbT>0?1.2:R.stage==='live'?(this.grounded()?16:4.5):(this.grounded()?9:1.5); // arremessado por explosão: não freia no ar
-    this.vel.x+=(wx*sp-this.vel.x)*Math.min(1,acc*dt); this.vel.z+=(wz*sp-this.vel.z)*Math.min(1,acc*dt);
-    const px0=this.pos.x, pz0=this.pos.z;
-    this.pos.x+=this.vel.x*dt; this.pos.z+=this.vel.z*dt;
-    this.vy-=42*dt; this.pos.y+=this.vy*dt;
-    const gy=this.sea?-99:mGroundY(this.pos.x,this.pos.z,this.pos.y); if(this.pos.y<gy){ if(this.vy<-26&&!this.civ){ const f=Math.min(42,(-this.vy-26)*1.4); this.hp-=f; if(this.isPlayer&&f>4){ shake+=.3; alertMsg('QUEDA!'); } if(this.hp<=0){ this.die(null,'queda'); return; } } this.pos.y=gy; this.vy=0; } else if(this.grounded2&&this.vy<=0&&this.pos.y-gy<.95&&!(this.kbT>0)){ this.pos.y=gy; this.vy=0; } // descendo rampa/degrau o pé acompanha o chão em vez de quicar
-    else if(this.pos.y>gy+.05&&this.vy===0&&this.grounded2) this.vy=-.1;
-    const wasAir=!this.grounded2, landV=this.vy0||0; this.grounded2=this.pos.y<=gy+.02; this.vy0=this.vy;
+    const wasAir=!this.grounded2, landV=this.vy||0, dir=this.in.wd; // a direção vem da tecla (mundo), não de para onde o corpo está virado
+    if(this.vt){ mvVaultStep(this,dt); this.sprinting=false; this.g.rotation.set(this.vt?.30:0,this.yaw,0); this.animate(dt); return; }
+    if(!mvStep(this,dir?dir[0]:wx,dir?dir[1]:wz,sp,dt)) return;
     if(R.stage==='live'&&this.grounded2){ this.lastG=time; if(this.jumpBuf&&time-this.jumpBuf<.16){ this.jumpBuf=0; this.vy=14.5; this.lastG=-9; liveJumpFx(this); } else if(wasAir&&landV<-9) liveLandFx(this,landV); }
-    if(COL.length) colPush(this,1.15);
-    // travou num obstáculo baixo andando? dá um pulinho automático por cima (caixa, saco de areia, degrau, beirada)
-    if(R.stage==='live'&&!this.civ&&sp>4&&(Math.abs(this.in.x)+Math.abs(this.in.z))>.3&&this.grounded()){ const moved=Math.hypot(this.pos.x-px0,this.pos.z-pz0), want=sp*dt;
-      this.blkT=moved<want*.35?(this.blkT||0)+dt:0; this.hopCd=(this.hopCd||0)-dt; if(this.blkT>.14&&this.hopCd<=0){ this.vy=13; this.blkT=0; this.hopCd=.7; } } else this.blkT=0;
     if(this.deck) deckClamp(this); else { const lx=this.pos.x-CITY.x, lz=this.pos.z-CITY.z, dc=Math.hypot(lx,lz); if(dc>250){ this.pos.x=CITY.x+lx*250/dc; this.pos.z=CITY.z+lz*250/dc; } }
     this.sprinting=!this.in.walk&&!this.in.crouch&&Math.hypot(this.vel.x,this.vel.z)>RUN*.7;
     if(!this.civ&&this.sprinting&&this.grounded()){ const st=Math.floor(this.walk/Math.PI); if(st!==this.stepN){ this.stepN=st; if(AC&&!muted){ const a=this.isPlayer?.1:Math.min(.22,att(this.pos)*.9); if(a>.015) noise(a,.07,this.isPlayer?420:520,.9,'lowpass',160); } } }
@@ -727,7 +721,7 @@ function meleeMouse(dx,dy){
   const me=fighters[0]; if(!me||!me.alive) return; const zoom=me.scoped?.3:1;
   me.yaw-=dx*.0022*(mouse.sens||1)*zoom; me.pitch=clamp(me.pitch-dy*.0022*(mouse.sens||1)*zoom,-1.35,1.35);
 }
-function readMeleeInput(me,dt){
+function readMeleeInput(me,dt){ me.in.wd=null;
   me.in.x=-((keys.KeyD?1:0)-(keys.KeyA?1:0)); me.in.z=(keys.KeyW?1:0)-(keys.KeyS?1:0); me.in.walk=!!(keys.ShiftLeft||keys.ShiftRight); me.in.crouch=!!(keys.ControlLeft||keys.KeyC);
   if(meleePrep>0||(R.stage==='live'&&LIVE.panel)){ me.in.x=0; me.in.z=0; }
   if(R.stage==='live'&&!mcam.fp) liveMoveInput(me,dt);
@@ -916,8 +910,9 @@ function buildArenaProps(){
   dirtM.userData.ws=14; rockM.userData.ws=11; concM.userData.ws=10;
   const add=(geo,mat,x,y,z,ry)=>{ if(mat.userData.ws) worldUV(geo,mat.userData.ws); const o=new THREE.Mesh(geo,mat); o.position.set(x,gy+y,z); o.rotation.y=ry||0; o.castShadow=true; o.receiveShadow=true; arenaProps.add(o); return o; };
   const solid=(x,z,hx,hz,h,mat,inset)=>{ add(new THREE.BoxGeometry(hx*2,h,hz*2),mat,x,h/2,z); COL.push({x,z,hx,hz,y0:gy,y1:gy+h}); PLAT.push({x,z,hx:hx-(inset||0),hz:hz-(inset||0),y1:gy+h}); };
-  const deck=(x,z,hx,hz,h,mat)=>{ add(new THREE.BoxGeometry(hx*2,1.1,hz*2),mat,x,h,z); COL.push({x,z,hx,hz,y0:gy,y1:gy+h+.55}); PLAT.push({x,z,hx,hz,y1:gy+h+.55}); };
+  const deck=(x,z,hx,hz,h,mat)=>{ add(new THREE.BoxGeometry(hx*2,1.1,hz*2),mat,x,h,z); COL.push({x,z,hx,hz,y0:gy+h-.55,y1:gy+h+.55}); PLAT.push({x,z,hx,hz,y1:gy+h+.55}); };
   const col=(x,z,hx,hz,h,walk)=>{ COL.push({x,z,hx,hz,y0:gy,y1:gy+h}); if(walk) PLAT.push({x,z,hx,hz,y1:gy+h}); };
+  const colR=(x,z,a,b,ry,y0,h,extra)=>{ const c=Math.cos(ry), s=Math.sin(ry), o={x,z,hx:Math.abs(c)*a+Math.abs(s)*b,hz:Math.abs(s)*a+Math.abs(c)*b,ob:{c,s,hx:a,hz:b}}; COL.push(Object.assign({y0:gy+y0,y1:gy+h},o)); PLAT.push(Object.assign({y1:gy+h},o)); };
   // rampa de terra: cunha sólida que sobe ao longo de um eixo
   const ramp=(x,z,ax,sgn,len,wid,y0,y1,mat)=>{
     const dh=y1-y0, sh=new THREE.Shape(); sh.moveTo(-len/2,-1.2); sh.lineTo(len/2,-1.2); sh.lineTo(len/2,dh); sh.lineTo(-len/2,0); sh.lineTo(-len/2,-1.2);
@@ -936,16 +931,16 @@ function buildArenaProps(){
   const pallet=(x,z,ry)=>{ for(let k=0;k<5;k++) add(new THREE.BoxGeometry(4,.12,.55),palletM,x+Math.sin(ry)*(k-2)*.8,.42,z+Math.cos(ry)*(k-2)*.8,ry); [-1.6,0,1.6].forEach(o=>add(new THREE.BoxGeometry(.4,.36,4),palletM,x+Math.cos(ry)*o,.18,z-Math.sin(ry)*o,ry)); };
   const car=(x,z,ry)=>{ const g3=new THREE.Group(); g3.position.set(x,gy,z); g3.rotation.y=ry; const b=new THREE.Mesh(new THREE.BoxGeometry(4.6,1.4,9.4),burnt); b.position.y=1.5; g3.add(b); const t=new THREE.Mesh(new THREE.BoxGeometry(4,1.3,4.6),burnt); t.position.set(0,2.8,-.5); g3.add(t);
     [[-2.2,3],[2.2,3],[-2.2,-3],[2.2,-3]].forEach(w=>{ const wh=new THREE.Mesh(new THREE.CylinderGeometry(.85,.85,.6,12).rotateZ(Math.PI/2),rust); wh.position.set(w[0],.85,w[1]); g3.add(wh); });
-    g3.traverse(o=>{ if(o.isMesh){ o.castShadow=o.receiveShadow=true; } }); arenaProps.add(g3); const c=Math.abs(Math.cos(ry)), s=Math.abs(Math.sin(ry)); col(x,z,c*2.4+s*4.8,s*2.4+c*4.8,3.4); };
+    g3.traverse(o=>{ if(o.isMesh){ o.castShadow=o.receiveShadow=true; } }); arenaProps.add(g3); colR(x,z,2.35,4.75,ry,0,2.25); colR(x-Math.sin(ry)*.5,z-Math.cos(ry)*.5,2.05,2.35,ry,0,3.45); };
   const container=(x,z,ry,up)=>{ const L=24,W=7.4,H=7.2, m2=contM[Math.floor(Math.random()*contM.length)];
     const o=add(new THREE.BoxGeometry(L,H,W),m2,x,H/2+(up||0),z,ry);
     for(let i=-5;i<=5;i++){ const rb=add(new THREE.BoxGeometry(.45,H*.92,.2),m2,x+Math.cos(ry)*i*2.1,H/2+(up||0),z-Math.sin(ry)*i*2.1,ry); rb.material=m2; }
     const c=Math.abs(Math.cos(ry)), s=Math.abs(Math.sin(ry));
-    col(x,z,c*L/2+s*W/2,s*L/2+c*W/2,H+(up||0),true); return H+(up||0); };
+    void c; void s; colR(x,z,L/2,W/2,ry,up||0,H+(up||0)); return H+(up||0); };
   const wall=(x,z,len,ax,h,gap)=>{ const n=gap?2:1;
     for(let i=0;i<n;i++){ const sub=gap?(len-gap)/2:len, off=gap?(i?1:-1)*(gap+sub)/2:0;
       const px=ax==='x'?x+off:x, pz=ax==='x'?z:z+off, hx=ax==='x'?sub/2:1.1, hz=ax==='x'?1.1:sub/2;
-      add(new THREE.BoxGeometry(hx*2,h,hz*2),concM,px,h/2,pz); add(new THREE.BoxGeometry(hx*2+.5,.5,hz*2+.5),concM,px,h+.2,pz); col(px,pz,hx,hz,h+.45); } };
+      add(new THREE.BoxGeometry(hx*2,h,hz*2),concM,px,h/2,pz); add(new THREE.BoxGeometry(hx*2+.5,.5,hz*2+.5),concM,px,h+.2,pz); col(px,pz,hx+.12,hz+.12,h+.45,true); } };
   const tower=(x,z)=>{ // andaime de dois níveis para sniper
     const leg=new THREE.BoxGeometry(.5,15,.5); [[-4,-4],[4,-4],[-4,4],[4,4]].forEach(p=>add(leg,rust,x+p[0],7.5,z+p[1]));
     for(const h of [7.5,14.2]){ for(let i=0;i<4;i++){ const a=i*Math.PI/2; add(new THREE.BoxGeometry(8.6,.3,.3),rust,x+Math.cos(a)*4,h-3.5,z+Math.sin(a)*4,a); } }
