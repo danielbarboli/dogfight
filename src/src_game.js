@@ -1021,4 +1021,11 @@ function frame(now){
 function resize(){ const w=innerWidth,h=innerHeight; renderer.setSize(w,h); camera.aspect=w/h; camera.updateProjectionMatrix(); FX.resize(); }
 addEventListener('resize',resize); resize();
 menuReset(); camera.position.set(MENU_POS.x,MENU_POS.y+5,MENU_POS.z+22); camera.lookAt(player.pos);
-requestAnimationFrame(frame);
+BOOT.end=performance.now();
+/* primeira abertura: a placa compila os materiais. Fazemos em fatias, com barra de progresso, em vez de travar numa tela cinza */
+if(!FX.ok) requestAnimationFrame(frame); else (function(){
+  const el=document.createElement('div'); el.style.cssText='position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:linear-gradient(#0c2f57,#2c7fae 62%,#0f6d7c);color:#fff;font:900 44px system-ui,sans-serif;letter-spacing:.12em;transition:opacity .5s'; el.innerHTML='DOGFIGHT<div style="width:min(420px,70vw);height:8px;border-radius:9px;background:rgba(0,0,0,.35);overflow:hidden"><div id="ldb" style="height:100%;width:3%;border-radius:9px;background:#ffc53d"></div></div><div id="ldt" style="font:600 14px system-ui;letter-spacing:.02em;opacity:.9">Preparando o arquipélago…</div>'; document.body.appendChild(el);
+  const bar=el.querySelector('#ldb'), L=[], fc=[], N=26; scene.children.forEach(c=>{ if(!c.isLight&&c.visible) L.push(c); }); L.forEach(c=>c.traverse(o=>{ if(o.frustumCulled){ fc.push(o); o.frustumCulled=false; } }));
+  let i=0; const vt=vegTick; const step=()=>{ const a=Math.floor(i/N*L.length), b=Math.floor((i+1)/N*L.length); L.forEach((c,k)=>{ c.visible=k>=a&&k<b; }); try{ FX.render(); }catch(e){ console.error(e); } i++; bar.style.width=Math.round(3+i/N*97)+'%';
+    if(i<N) requestAnimationFrame(step); else { L.forEach(c=>{ c.visible=true; }); fc.forEach(o=>{ o.frustumCulled=true; }); last=performance.now(); requestAnimationFrame(frame); requestAnimationFrame(()=>{ el.style.opacity=0; setTimeout(()=>el.remove(),600); }); } };
+  requestAnimationFrame(()=>requestAnimationFrame(step)); })();

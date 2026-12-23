@@ -1,5 +1,6 @@
 (function(){
 'use strict';
+const BOOT={js:performance.now()};
 const $=id=>document.getElementById(id);
 if(typeof THREE==='undefined'){ document.body.insertAdjacentHTML('beforeend','<p style="position:fixed;left:20px;top:20px">Não consegui carregar o Three.js.</p>'); return; }
 
@@ -175,4 +176,9 @@ const FX=(function(){
       fin.uniforms.sp.value.set(_sv.x*.5+.5,_sv.y*.5+.5,bloom?on:0); fin.uniforms.t.value=main.texture; fin.uniforms.b.value=L[0].texture; pass(fin,null);
       renderer.shadowMap.enabled=sh; }};
 })();
-function renderScene(){ gU.t.value=(performance.now()-T0)/1000; if(typeof cloudTick==='function') cloudTick(); if(typeof vegTick==='function') vegTick(); FX.render(); }
+function renderScene(){ gU.t.value=(performance.now()-T0)/1000; if(typeof cloudTick==='function') cloudTick(); if(typeof vegTick==='function') vegTick(); FX.render(); if(!BOOT.f1){ BOOT.f1=performance.now(); } else if(!BOOT.f2) BOOT.f2=performance.now(); statTick(); }
+/* medidor de desempenho: tecla F2 liga/desliga */
+let STAT=null, stN=0, stT=0, stW=0;
+function statTick(){ if(!STAT) return; const n=performance.now(); stN++; stW=Math.max(stW,n-(statTick.l||n)); statTick.l=n; if(n-stT<700) return; const i=FX.info||renderer.info.render; let g=''; try{ const x=renderer.getContext(), e=x.getExtension('WEBGL_debug_renderer_info'); g=e?String(x.getParameter(e.UNMASKED_RENDERER_WEBGL)).slice(0,70):''; }catch(e){}
+  STAT.textContent=Math.round(stN*1000/(n-stT))+' FPS  (pior quadro '+stW.toFixed(0)+' ms)\n'+i.calls+' desenhos · '+(i.triangles/1e6).toFixed(2)+' M triângulos · resolução x'+renderer.getPixelRatio().toFixed(2)+'\ncarregar: script '+(BOOT.js/1000).toFixed(1)+' s · mundo '+(BOOT.end/1000).toFixed(1)+' s · 1º quadro '+(BOOT.f1/1000).toFixed(1)+' s · 2º '+(BOOT.f2/1000).toFixed(1)+' s\n'+g; stN=0; stW=0; stT=n; }
+addEventListener('keydown',e=>{ if(e.code!=='F2') return; if(e.preventDefault) e.preventDefault(); if(STAT){ STAT.remove(); STAT=null; return; } STAT=document.createElement('div'); STAT.style.cssText='position:fixed;right:10px;top:10px;z-index:120;font:600 12px/1.5 ui-monospace,monospace;color:#d8ffe0;background:rgba(0,0,0,.62);padding:8px 12px;border-radius:8px;white-space:pre;pointer-events:none'; document.body.appendChild(STAT); stN=0; stT=performance.now(); });
