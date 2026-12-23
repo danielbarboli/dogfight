@@ -1020,13 +1020,11 @@ function frame(now){
   try{
     if(R.phase!==DQ.ph){ DQ.ph=R.phase; DQ.wait=Math.max(DQ.wait,4); DQ.L.length=0; DQ.t=0; } // tela nova compila materiais: espera assentar
     if(rawDt>=.2){ DQ.wait=Math.max(DQ.wait,3); DQ.L.length=0; DQ.t=0; } // aba em segundo plano: o que foi medido não vale
-    if(rawDt>0&&rawDt<.2&&!paused&&!document.hidden){ if(DQ.wait>0) DQ.wait-=rawDt; else { DQ.t+=rawDt; DQ.L.push(rawDt); if(DQ.t>3&&DQ.L.length>40){ const q=DQ.L.sort((a,b)=>a-b), n9=Math.floor(q.length*.94); let sm=0; for(let i=0;i<n9;i++) sm+=q[i]; const md=DQ.ema=sm/n9, /* média sem os piores 6%: engasgo alternado conta, travada de carregamento não */ lv=DQ.lv||0, max=DQ.cpu>.6*md?2:6; DQ.t=0; DQ.L=[];
-        const gm=gpuMs(); if(gm>0){ // a placa diz quanto gasta: baixa um nível se passar de 13,6 ms e só sobe se couber com folga
-          const PR=QPR, up=lv>0?gm*Math.pow(PR[lv-1]/PR[lv],2)*(lv===1?1.22:lv===4?1.06:1):99; if(gm>13.6&&lv<6){ DQ.good=0; dqLevel(lv+(gm>17&&lv<5?2:1)); GQ.a[0]=GQ.a[1]=0; DQ.wait=1; } else if(up<12.2&&lv>0){ if(++DQ.good>=3){ DQ.good=0; dqLevel(lv-1); GQ.a[0]=GQ.a[1]=0; DQ.wait=1; } } else DQ.good=0; }
+    if(rawDt>0&&rawDt<.2&&!paused&&!document.hidden){ if(DQ.wait>0) DQ.wait-=rawDt; else { DQ.t+=rawDt; DQ.L.push(rawDt); if(DQ.t>3&&DQ.L.length>40){ const q=DQ.L.sort((a,b)=>a-b), n9=Math.floor(q.length*.94); let sm=0; for(let i=0;i<n9;i++) sm+=q[i]; const md=DQ.ema=sm/n9, /* média sem os piores 6%: engasgo alternado conta, travada de carregamento não */ lv=DQ.lv||0, gb=gpuMs()>10.5 /* a placa é o gargalo */, max=gb?6:DQ.cpu>.6*md?2:6; DQ.t=0; DQ.L=[];
         // navegador segurando o quadro (economia de energia, janela coberta): baixar a imagem não ajuda, então devolve a nitidez
-        else if(md>LIM&&DQ.t0&&lv>=max&&md>DQ.t0*.93&&md>.030){ dqLevel(DQ.l0); DQ.hold=time+45; DQ.t0=0; DQ.wait=1; }
-        else if(md>LIM&&time<(DQ.hold||0)){}
-        else if(md>LIM&&lv<max&&DQ.t0&&lv-DQ.l0>=2&&md>DQ.t0*.93){ dqLevel(max); DQ.wait=1; }
+        if(!gb&&md>LIM&&DQ.t0&&lv>=max&&md>DQ.t0*.93&&md>.030){ dqLevel(DQ.l0); DQ.hold=time+45; DQ.t0=0; DQ.wait=1; }
+        else if(!gb&&md>LIM&&time<(DQ.hold||0)){}
+        else if(!gb&&md>LIM&&lv<max&&DQ.t0&&lv-DQ.l0>=2&&md>DQ.t0*.93){ dqLevel(max); DQ.wait=1; }
         else if(md>LIM&&lv<max){ if(!DQ.t0){ DQ.t0=md; DQ.l0=lv; } DQ.good=0; if(DQ.upAt&&time-DQ.upAt<15) DQ.up=Math.min(24,(DQ.up||2)*3); dqLevel(lv+1); DQ.wait=1; }
         else if(md<1/58.6){ DQ.t0=0; DQ.hold=0; if(++DQ.good>=(DQ.up||2)&&lv>0){ DQ.good=0; DQ.upAt=time; dqLevel(lv-1); DQ.wait=1; } } else DQ.good=0; } } }
     if(!paused) wreckIdle();
