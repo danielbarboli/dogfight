@@ -1218,7 +1218,7 @@ function resetCity(){
 function batchCity(){ const by=new Map(), inv=new THREE.Matrix4().copy(city.g.matrixWorld).invert(), M=new THREE.Matrix4(), nm=new THREE.Matrix3(), v=new V3();
   city.houses.forEach(h=>{ h.segs=[]; h.g.updateMatrixWorld(true); h.g.traverse(o=>{ if(!o.isMesh||!o.visible||!o.geometry.attributes.position||Array.isArray(o.material)) return; let b=by.get(o.material); if(!b) by.set(o.material,b={L:[],n:0}); const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry; b.L.push({h,g,m:M.multiplyMatrices(inv,o.matrixWorld).clone(),o:b.n}); b.n+=g.attributes.position.count; }); });
   by.forEach((b,mat)=>{ const n=b.n, P=new Float32Array(n*3), N=new Float32Array(n*3), U=mat.map?new Float32Array(n*2):null, C=mat.vertexColors?new Float32Array(n*3).fill(1):null, geo=new THREE.BufferGeometry(); b.L.forEach(e=>{ const a=e.g.attributes, c=a.position.count; nm.getNormalMatrix(e.m); for(let i=0;i<c;i++){ const d=(e.o+i)*3; v.fromBufferAttribute(a.position,i).applyMatrix4(e.m); P[d]=v.x; P[d+1]=v.y; P[d+2]=v.z; v.fromBufferAttribute(a.normal,i).applyMatrix3(nm).normalize(); N[d]=v.x; N[d+1]=v.y; N[d+2]=v.z; } if(U&&a.uv) for(let i=0;i<c;i++){ U[(e.o+i)*2]=a.uv.getX(i); U[(e.o+i)*2+1]=a.uv.getY(i); } if(C&&a.color) for(let i=0;i<c;i++){ C[(e.o+i)*3]=a.color.getX(i); C[(e.o+i)*3+1]=a.color.getY(i); C[(e.o+i)*3+2]=a.color.getZ(i); }
-      e.h.segs.push({geo,a:e.o*3,b:(e.o+c)*3,src:P.slice(e.o*3,(e.o+c)*3)}); });
+      e.h.segs.push({geo,mat,a:e.o*3,b:(e.o+c)*3,src:P.slice(e.o*3,(e.o+c)*3)}); });
     geo.setAttribute('position',new THREE.BufferAttribute(P,3)); geo.setAttribute('normal',new THREE.BufferAttribute(N,3)); if(U) geo.setAttribute('uv',new THREE.BufferAttribute(U,2)); if(C) geo.setAttribute('color',new THREE.BufferAttribute(C,3)); geo.boundingSphere=new THREE.Sphere(new V3(0,20,0),310); const me=new THREE.Mesh(geo,mat); me.castShadow=me.receiveShadow=true; city.g.add(me); me.updateMatrixWorld(true); });
   city.houses.forEach(h=>{ h.on=true; h.g.visible=false; }); }
 function houseBatch(h,on){ if(!h.segs||h.on===on) return; h.on=on; h.segs.forEach(s=>{ const p=s.geo.attributes.position; if(on) p.array.set(s.src,s.a); else p.array.fill(0,s.a,s.b); p.needsUpdate=true; }); }
@@ -1247,22 +1247,18 @@ function destroyCity(p){
 let _houseBoom=false; // trava: a explosão de uma casa caindo não derruba as vizinhas em cascata descontrolada
 function collapseHouse(h){
   if(!h.alive) return; h.alive=false; houseFall(h);
-  const wp=new V3(CITY.x+h.x,CITY.y+((h.h||8)*.45),CITY.z+h.z);
-  _houseBoom=true; explode(wp,.9); _houseBoom=false;
-  chunks(wp,new THREE.Color(h.col),6,28,true,null);
-  for(let n=0;n<5;n++) pFire(wp.x,wp.y,wp.z,2.2,5);
-  city.burn.push(wp);
+  if(city.burn.length<9&&Math.random()<.4) city.burn.push(new V3(CITY.x+h.x,CITY.y+1.5,CITY.z+h.z));
 }
-function damageHousesAt(wp,rad,dmg){
+function damageHousesAt(wp,rad,dmg,by){
   if(_houseBoom||typeof city==='undefined'||!city.alive||(typeof R!=='undefined'&&R.phase==='buy')) return;
   const alto=wp.y>CITY.y+30; if(wp.y>CITY.y+66) return;                                  // só explosões perto do chão derrubam casa
   const lx=wp.x-CITY.x, lz=wp.z-CITY.z; if(Math.hypot(lx,lz)>300) return; // fora da cidade
   for(const h of city.houses){ if(!h.alive||alto&&!h.tower) continue;
     if(h.hp===undefined){ h.hp=h.hpMax=10; } // torre d'água / celeiro não tinham hp: dá um padrão pra serem destrutíveis também
-    const reach=rad+(h.hx||6)*.5, d=Math.hypot(h.x-lx,h.z-lz); if(d>reach) continue;
-    h.hp-=dmg*(1-d/reach*.5);
+    const reach=rad+(h.hx||6)*.5, d=Math.hypot(h.x-lx,h.z-lz); if(d>reach) continue; const gun=dmg<2; h.wp=wp.clone?wp.clone():new V3(wp.x,wp.y,wp.z); if(by) h.by=by;
+    if(gun&&d>(h.hx||6)+(h.hz||6)) continue; h.hp-=gun?dmg*.12:dmg*(1-d/reach*.85); // bala só lasca o ponto atingido; explosão abala a casa toda
+    if(h.hp>0) wreckHit(h,h.wp,gun?1.3:rad*.27,gun?dmg*.8:dmg*1.5,gun?5:9+rad*.35);
     if(h.hp<=0) collapseHouse(h);
-    else pSmoke(CITY.x+h.x,CITY.y+(h.h||8)*.6,CITY.z+h.z,false,1.5);
   }
 }
 function cityUpdate(dt){
@@ -1721,6 +1717,7 @@ function shoot(pl,w){
   if(pl.isPlayer){
     let best=null,bs=Math.min(.14,w.assist||.3);
     for(let i=0;i<ALLU.length;i++){ const t=ALLU[i]; if(!t.alive||t.team===pl.team||t.flareT>0||t.camoT>0) continue; _v3.subVectors(t.pos,pl.pos); const dd=_v3.length(); if(dd>(w.range||850)) continue; _v3.normalize(); const an=Math.acos(clamp(_v3.dot(fwd),-1,1)); if(an<bs){ bs=an; best=t; } }
+    { const jt=huntAssist(pl,fwd,best?bs*.9:.3); if(jt) best=jt; }
     if(best){ _v3.subVectors(best.pos,muz); const d0=_v3.length(); _v3.addScaledVector(_v4.subVectors(best.vel,pl.vel),d0/w.speed); _v3.y+=.5*BG*Math.pow(d0/w.speed,2); _v3.normalize(); dir.lerp(_v3,.55).normalize(); }
   }
   else { const t=pl.aiTgt; if(t&&t.alive&&!(t.flareT>0)&&!(t.camoT>0)){ _v3.subVectors(t.pos,muz); const d0=_v3.length(); if(d0<(w.range||560)){ _v3.addScaledVector(_v4.subVectors(t.vel,pl.vel),d0/w.speed); _v3.y+=.5*BG*Math.pow(d0/w.speed,2); _v3.normalize(); if(Math.acos(clamp(_v3.dot(fwd),-1,1))<(t.isPlayer?.3:.45)) dir.lerp(_v3,t.isPlayer?.6:1).normalize(); } } }
@@ -2103,7 +2100,7 @@ class Fighter{
   aimDir(out){ const cp=Math.cos(this.pitch); return out.set(Math.sin(this.yaw)*cp,Math.sin(this.pitch),Math.cos(this.yaw)*cp); }
   grounded(){ return this.pos.y<=mGroundY(this.pos.x,this.pos.z,this.pos.y)+.06; }
   hit(part,dmg,by,pt,dir){
-    if(this.jumping&&R.stage==='live') dmg*=.4; // descendo de paraquedas é difícil de acertar em cheio
+    if(this.jumping&&R.stage==='live'&&!HUNT) dmg*=.4; // descendo de paraquedas é difícil de acertar em cheio
     if(!this.alive) return;
     if(this.civ) civHurt(this,by);
     let mul=PMUL[part.name]||1; if(part.name==='head'&&this.items.helmet) mul*=.55; if(part.name==='torso'&&this.items.armor) mul*=.6;
@@ -2333,18 +2330,10 @@ function fireRay(sh,o,d,W){
     if(w.hit!=='ground'&&w.hit.house) hitHouseWall(w.hit.house,end); if(w.hit.dyn) dynShot(w.hit.dyn,end,d); }
 }
 /* ---------- parede da casa racha e desmorona em pedaços conforme leva tiro ---------- */
-function hitHouseWall(house,end){
+function hitHouseWall(house,end,k){
   if(!house.alive||house.hp==null) return;
-  house.hp--; chunks(end,new THREE.Color(house.col),2,9,false,null);
-  if(house.hp<=0){
-    house.alive=false; houseFall(house);
-    const wp=new V3(CITY.x+house.x,CITY.y+Math.min(5,(house.h||10)*.3),CITY.z+house.z);
-    chunks(wp,new THREE.Color(house.col),9,26,true,null);
-    for(let i=0;i<4;i++) pFire(wp.x,wp.y,wp.z,2.2,5);
-    pSmoke(wp.x,wp.y+2,wp.z,true,2.2);
-    city.burn.push(wp);
-    if(camera.position.distanceTo(wp)<160) shake=Math.max(shake,.35);
-  }
+  chunks(end,new THREE.Color(house.col),2,9,false,null); if(Math.random()<.3) wGlass(end,2);
+  house.wp=end.clone(); wreckHit(house,end,1.1,.42*(k||1),4);
 }
 function boxNormal(b,p){ const dx=(p.x-b.x)/b.hx, dz=(p.z-b.z)/b.hz, dy=(p.y-(b.y0+b.y1)/2)/((b.y1-b.y0)/2); const ax=Math.abs(dx), az=Math.abs(dz), ay=Math.abs(dy); return ay>ax&&ay>az?_kb.set(0,Math.sign(dy),0):ax>az?_kb.set(Math.sign(dx),0,0):_kb.set(0,0,Math.sign(dz)); }
 /* em 3ª pessoa a câmera fica de lado: o tiro sai do cano e vai exatamente para o que está no centro da tela */
@@ -2613,7 +2602,7 @@ function meleeUpdate(dt){
   if(hitMarkT>0) hitMarkT-=dt; if(dmgDirT>0) dmgDirT-=dt;
   if(splat>0) splat=Math.max(0,splat-dt*.35); const bs=$('bsplat'); if(bs) bs.style.opacity=(splat*.9).toFixed(3);
   // mira dinâmica e indicador de dano
-  const ch=$('xhair'); if(ch){ const on=me.alive&&!me.jumping&&R.phase==='play'&&!me.scoped&&(mcam.fp||R.stage==='live'); ch.style.display=on?'block':'none'; if(on){ const gap=6+me.spreadNow()*900; if(ch.style.setProperty) ch.style.setProperty('--gap',Math.min(60,gap).toFixed(1)+'px'); ch.className=hitMarkT>0?(hitHead?'hit head':'hit'):''; } }
+  const ch=$('xhair'); if(ch){ const on=me.alive&&R.phase==='play'&&!me.scoped&&(mcam.fp||R.stage==='live'); ch.style.display=on?'block':'none'; if(on){ const gap=6+me.spreadNow()*900; if(ch.style.setProperty) ch.style.setProperty('--gap',Math.min(60,gap).toFixed(1)+'px'); ch.className=hitMarkT>0?(hitHead?'hit head':'hit'):''; } }
   const sc=$('scope2'); if(sc) sc.style.display=me.alive&&me.scoped?'block':'none';
   const dd=$('dmgdir'); if(dd){ dd.style.opacity=dmgDirT>0?Math.min(1,dmgDirT):0; dd.style.transform='translate(-50%,-50%) rotate('+(-dmgDirA)+'rad)'; }
   const mc=$('mcross'); if(mc) mc.style.display='none';
@@ -3519,26 +3508,30 @@ function jumpUpdate(i,dt){
   if(!bot){ steer=(keys.KeyA?1:0)-(keys.KeyD?1:0); dive=(keys.KeyW?1:0)-(keys.KeyS?1:0);
     if(!mouse.locked&&mouse.px!==undefined){ const nx=mouse.px/innerWidth*2-1; if(Math.abs(nx)>.12) steer-=Math.sign(nx)*(Math.abs(nx)-.12)*1.3; }
     if(keys.Space&&J.kind==='wing'&&J.t>.7) openChute(F);
-    if(J.kind==='wing'&&J.t>1&&(F.pos.y-gy<75||(J.rv&&cityDist(F.pos)<150))) openChute(F); }
+    if(J.kind==='wing'&&J.t>1&&(F.pos.y-gy<42+Math.max(0,-F.vel.y)*.72||(J.rv&&cityDist(F.pos)<150))) openChute(F); }
   else { const G=J.goal||CITY; const dg=Math.hypot(G.x-F.pos.x,G.z-F.pos.z), alt=F.pos.y-gy;
     F.yaw=angTo(F.yaw); const want=Math.atan2(G.x-F.pos.x,G.z-F.pos.z), dA=angTo(want-F.yaw); if(Math.abs(dA)>2.4){ if(!J.turn) J.turn=dA>0?1:-1; steer=J.turn; } else { J.turn=0; steer=clamp(dA*2,-1,1); }
-    if(J.kind==='wing'){ dive=alt>dg*.22+60?1:alt<dg*.1?-1:0; if((dg<170&&alt<105)||alt<55) openChute(F); }
+    if(J.kind==='wing'){ dive=alt>dg*.22+60?1:alt<dg*.1?-1:0; if((dg<170&&alt<100)||alt<45+Math.max(0,-F.vel.y)*.72) openChute(F); }
     else dive=dg>30?1:0; }
   const wing=J.kind==='wing'; F.yaw+=steer*(wing?1.25:1.5)*dt; J.roll+=(-steer*(wing?.55:.25)-J.roll)*Math.min(1,dt*4);
-  let spd=wing?(dive>0?100:dive<0?55:78):(dive>0?32:22), fall=wing?(dive>0?55:dive<0?7:15):(dive<0?7:16);
+  let spd=dive>0?34:24, fall=dive<0?10:dive>0?26:20;
   const alt=F.pos.y-gy, hd=cityDist(F.pos);
-  if(!wing&&alt>220) fall=Math.max(fall,24);
-  if(wing&&bot&&J.goal){ const dg=Math.hypot(J.goal.x-F.pos.x,J.goal.z-F.pos.z); fall=clamp((alt-95)/Math.max(6,dg/(spd*.8)),2.5,40); }
+  if(!wing&&alt>140) fall=Math.max(fall,36);
+  if(J.torn){ fall=46; spd=14; }
+  if(wing){ // energia: mergulhar troca altura por velocidade, puxar troca velocidade por altura; devagar demais, perde sustentação
+    if(!J.sp){ J.sp=clamp(F.vel.length(),58,120); J.ga=.2; } let g=dive>0?1.0:dive<0?-.16:.34; if(J.sp<48) g=Math.max(g,.7); J.ga+=(g-J.ga)*Math.min(1,dt*(dive?2.4:1.5));
+    J.sp=Math.max(38,J.sp+(36*Math.sin(J.ga)-.00115*J.sp*J.sp-Math.abs(steer)*7)*dt); spd=J.sp*Math.cos(J.ga); fall=J.sp*Math.sin(J.ga); if(bot) spd=J.sp=108; }
+  if(wing&&bot&&J.goal){ const dg=Math.hypot(J.goal.x-F.pos.x,J.goal.z-F.pos.z); fall=clamp((alt-95)/Math.max(4,dg/(spd*.85)),4,78); }
   // sempre dá para chegar na cidade: quanto mais longe, menos cai
-  if(hd>150&&alt>8){ const need=(hd-120)/spd; fall=Math.min(fall,Math.max(wing?.8:1.2,(alt-15)/Math.max(1,need))); if(!wing) spd=Math.max(spd,Math.min(30,(hd-120)/Math.max(1,(alt-10)/fall))); }
+  if(hd>150&&alt>8&&!J.torn&&!(wing&&!bot&&dive>0)){ const need=(hd-120)/spd; fall=Math.min(fall,Math.max(wing?.8:1.2,(alt-15)/Math.max(1,need))); if(!wing) spd=Math.max(spd,Math.min(30,(hd-120)/Math.max(1,(alt-10)/fall))); }
   // perto da borda e baixo: curva automática de volta para a cidade
   const pland=LV4.set(F.pos.x+Math.sin(F.yaw)*spd*alt/fall,0,F.pos.z+Math.cos(F.yaw)*spd*alt/fall);
   if(!bot&&cityDist(pland)>CITY_R&&alt<(wing?220:140)){ const want=Math.atan2(CITY.x-F.pos.x,CITY.z-F.pos.z); F.yaw+=clamp(angTo(want-F.yaw),-1,1)*(bot?1.5:.9)*dt; }
   const kk=Math.min(1,dt*(J.open<1?1.6:1.2)); J.open=Math.min(1,(J.open||0)+dt);
-  F.vel.x+=(Math.sin(F.yaw)*spd-F.vel.x)*kk; F.vel.z+=(Math.cos(F.yaw)*spd-F.vel.z)*kk; F.vel.y+=(-fall-F.vel.y)*Math.min(1,dt*(wing?1.2:2.2));
+  F.vel.x+=(Math.sin(F.yaw)*spd-F.vel.x)*kk; F.vel.z+=(Math.cos(F.yaw)*spd-F.vel.z)*kk; F.vel.y+=(-fall-F.vel.y)*Math.min(1,dt*(wing?2.6:2.2));
   F.pos.addScaledVector(F.vel,dt);
   if(Math.abs(F.pos.x)>3600||Math.abs(F.pos.z)>2900){ F.pos.x=clamp(F.pos.x,-3600,3600); F.pos.z=clamp(F.pos.z,-2900,2900); }
-  const bp=wing?1.38+(dive>0?.14:dive<0?-.25:0):.06; F.g.rotation.set(bp,F.yaw,J.roll); jumpPose(F,dt);
+  const bp=wing?1.38+clamp(((J.ga||.3)-.34)*.75,-.4,.6):.06; F.g.rotation.set(bp,F.yaw,J.roll); jumpPose(F,dt);
   if(J.gear&&!wing){ J.gear.can.rotation.z=-J.roll*.6; J.gear.can.scale.setScalar(.4+.6*Math.min(1,J.open*2.5)); }
   if(wing&&Math.random()<dt*8&&camera.position.distanceTo(F.pos)<220){ F.g.localToWorld(LV3.set(1.5,.76,0)); smokeS.add(LV3.x,LV3.y,LV3.z,0,0,0,.5,.25,.9,[1,1,1],[1,1,1],.35,0,0); F.g.localToWorld(LV3.set(-1.5,.76,0)); smokeS.add(LV3.x,LV3.y,LV3.z,0,0,0,.5,.25,.9,[1,1,1],[1,1,1],.35,0,0); }
   if(F.cshadow){ F.cshadow.visible=alt<120; F.cshadow.position.set(F.pos.x,Math.max(CITY.y+.66,gy+.35),F.pos.z); }
@@ -3553,7 +3546,7 @@ function landJump(i){ const F=fighters[i]; endJumpFx(F); F.jumping=null;
 function jumpCamera(dt,F){ setNear(.5); if(VM.g) VM.g.visible=false; const J=F.jumping, w=J&&J.kind==='wing';
   const c=Math.cos(F.yaw), s=Math.sin(F.yaw), back=w?28:26, up=w?8:10;
   LV3.set(F.pos.x-s*back,F.pos.y+up,F.pos.z-c*back); if(!LIVE.jc||LIVE.jc.distanceTo(LV3)>90) LIVE.jc=LV3.clone(); LIVE.jc.lerp(LV3,1-Math.exp(-6*dt)); camera.position.copy(LIVE.jc);
-  LV2.set(F.pos.x+s*34,F.pos.y-(w?12:5),F.pos.z+c*34); camera.lookAt(LV2); camera.fov+=((w?82:68)-camera.fov)*Math.min(1,3*dt);
+  LV2.set(F.pos.x+s*34,F.pos.y-(w?12:5),F.pos.z+c*34); camera.lookAt(LV2); camera.fov+=((w?80+clamp((F.vel.length()-80)*.2,0,17):68)-camera.fov)*Math.min(1,3*dt);
   if(F.g) F.g.visible=true; return F.pos; }
 /* ---------- bomba ---------- */
 /* nunca deixa a bomba dentro ou em cima de prédio, casa ou muro: vai para o ponto de caminhada mais perto */
@@ -3722,7 +3715,7 @@ function liveUpdate(dt){
   liveBrains(dt);
   for(let i=0;i<fighters.length;i++) if(fighters[i].jumping) jumpUpdate(i,dt);
   meleeUpdate(dt);
-  liveGround(dt);
+  liveGround(dt); huntTick(dt);
   roundTick(dt);
   boardTick(dt);
   liveSync(dt);
@@ -3828,7 +3821,7 @@ function liveHudExtra(dt){
   if(m==='navio'&&vehPos(0)&&!LIVE.board){ const vp=vehPos(0); placeEl(LIVE.planeMk,LV3.copy(vp).setY(vp.y+8),(LIVE.veh[0]==='heli'?'SEU HELICÓPTERO':'SEU AVIÃO')+' · '+Math.round(vp.distanceTo(me.pos))+' m',true); } else LIVE.planeMk.style.display='none';
   // salto
   if(m==='saltando'&&me.jumping){ const J=me.jumping, gy=mGroundY(me.pos.x,me.pos.z,me.pos.y+1), alt=Math.max(0,me.pos.y-gy), hs=Math.hypot(me.vel.x,me.vel.z), fall=Math.max(.5,-me.vel.y);
-    setH('stp','<div class="t">'+(J.kind==='wing'?'WINGSUIT':'PARAQUEDAS')+'</div><div class="hi"><b>ALT</b> '+Math.round(alt)+' m · <b>VEL</b> '+Math.round(hs*3.6)+' km/h<br><b>CIDADE</b> '+Math.round(cityDist(me.pos))+' m'+(BOMB.holder===0&&BOMB.state==='carried'?'<br>'+ICO.bomb+' <b>VOCÊ LEVA A BOMBA</b>':'')+'</div><div class="ctl"><b>MOUSE</b> ou <b>A/D</b> vira · <b>W</b> mergulha · <b>S</b> freia'+(J.kind==='wing'?' · <b>ESPAÇO</b> abre o paraquedas':'')+'</div>');
+    setH('stp','<div class="t">'+(J.kind==='wing'?'WINGSUIT':'PARAQUEDAS')+'</div><div class="hi"><b>ALT</b> '+Math.round(alt)+' m · <b>VEL</b> '+Math.round(hs*3.6)+' km/h · <b>QUEDA</b> '+Math.round(Math.max(0,-me.vel.y))+' m/s<br><b>CIDADE</b> '+Math.round(cityDist(me.pos))+' m'+(BOMB.holder===0&&BOMB.state==='carried'?'<br>'+ICO.bomb+' <b>VOCÊ LEVA A BOMBA</b>':'')+'</div><div class="ctl"><b>MOUSE</b> ou <b>A/D</b> vira · <b>W</b> mergulha · <b>S</b> freia'+(J.kind==='wing'?' · <b>ESPAÇO</b> abre o paraquedas':J.torn&&!J.res?' · <b>ESPAÇO</b> RESERVA':'')+' · <b>CLIQUE</b> atira · <b>SHIFT</b> esquiva'+'</div>');
     const tt=alt/fall; LV3.set(me.pos.x+me.vel.x*tt,gy,me.pos.z+me.vel.z*tt); toScreen(LV3,_sc); if(!_sc.behind){ bpip.style.display='block'; bpip.classList.toggle('good',cityDist(LV3)<CITY_R); bpip.querySelector('.t').textContent=cityDist(LV3)<CITY_R?'POUSO':'FORA DA CIDADE'; bpip.style.transform='translate('+_sc.x+'px,'+_sc.y+'px)'; } else bpip.style.display='none';
     $('cross').style.display='none'; const xh=$('xhair'); if(xh) xh.style.display='none'; }
   gunnerHud();
@@ -4604,10 +4597,10 @@ function rbSub(b,h){
       b.wt+=h; const buoy=b.wt<b.fl?1.9:Math.max(.55,1.9-(b.wt-b.fl)*.7); v.y+=GR*buoy*dep*h; const k=Math.max(0,1-(2.4+sp*.03)*dep*h); v.multiplyScalar(k); w.multiplyScalar(k); b.air=0; if(p.y<-8) b.gone=true; }
     return; }
   // parede (casa, muro, contêiner, navio): sai pela face mais próxima e perde velocidade nela
-  const L=colNear(p.x,p.z); if(L) for(let i=0;i<L.length;i++){ const o=L[i], rr=b.r*.55; if(o.house&&!o.house.alive) continue; if(p.y>=o.y1-.05||p.y<o.y0-2) continue; const dx=p.x-o.x, dz=p.z-o.z, px=o.hx+rr-Math.abs(dx), pz=o.hz+rr-Math.abs(dz); if(px<=0||pz<=0) continue;
+  const L=colNear(p.x,p.z); if(L) for(let i=0;i<L.length;i++){ const o=L[i], rr=b.r*.55; if(o.house&&(!o.house.alive||o.house===b.own)) continue; if(p.y>=o.y1-.05||p.y<o.y0-2) continue; const dx=p.x-o.x, dz=p.z-o.z, px=o.hx+rr-Math.abs(dx), pz=o.hz+rr-Math.abs(dz); if(px<=0||pz<=0) continue;
     const pt=o.y1-p.y; if(pt<Math.min(px,pz)&&pt<b.r*.6) continue; // quase no topo: o contato de piso resolve
     let im; if(px<pz){ const s=Math.sign(dx||1); p.x+=s*px; im=-v.x*s; if(im>0){ v.x*=-b.e; v.z*=.8; w.z+=s*im*.25/b.r; } } else { const s=Math.sign(dz||1); p.z+=s*pz; im=-v.z*s; if(im>0){ v.z*=-b.e; v.x*=.8; w.x-=s*im*.25/b.r; } }
-    if(im>b.hit) b.hit=im; if(o.house&&im>18&&b.im<.9&&!b.hh){ b.hh=true; damageHousesAt(p,3,4); } }
+    if(im>b.hit) b.hit=im; if(o.house&&im>18&&b.im<.9&&!b.hh){ b.hh=true; if(!b.own) damageHousesAt(p,3,4); else if(im>24) damageHousesAt(p,5,2.1); } }
   if(p.y-b.r>g0+(terr?2:0)){ b.st=0; b.air+=h; return; }
   // contato: cada ponto que afundou recebe impulso normal + atrito, aplicado fora do centro (é isso que faz tombar e rolar)
   if(terr&&Math.abs(p.x-CITY.x)+Math.abs(p.z-CITY.z)>300) pNormal(p.x,p.z,nn); else nn.copy(UPY);
@@ -4717,7 +4710,7 @@ function ruinAdd(h){ if(!h.hx) return -1; if(!RUIN.m){ const r=mulberry(77), L=[
       RUIN.m=new THREE.InstancedMesh(vmerge(L),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,metalness:0}),city.houses.length+4); RUIN.m.frustumCulled=false; RUIN.m.castShadow=RUIN.m.receiveShadow=true; RUIN.m.count=0; scene.add(RUIN.m); }
   const k=RUIN.n++; RUIN.m.count=RUIN.n; ruinPut(k,h,0); RUIN.m.setColorAt(k,FCOL.set(h.col).lerp(PCW,.25)); RUIN.m.instanceColor.needsUpdate=true; return k; }
 const PCW=new THREE.Color(0xb8b0a2);
-function ruinPut(k,h,u){ PMX.compose(PV[8].set(CITY.x+h.x,CITY.y+.15-(1-u)*3.2,CITY.z+h.z),PQ.identity(),PV[9].set(h.hx/8.6,Math.min(1.25,(h.h||9)/11),h.hz/8.6)); RUIN.m.setMatrixAt(k,PMX); RUIN.m.instanceMatrix.needsUpdate=true; }
+function ruinPut(k,h,u){ PMX.compose(PV[8].set(CITY.x+h.x,CITY.y+.15-(1-u)*3.2,CITY.z+h.z),PQ.setFromAxisAngle(UPY,(k*2.399)%6.283),PV[9].set((h.hx+h.hz)/17.2,.62,(h.hx+h.hz)/17.2)); RUIN.m.setMatrixAt(k,PMX); RUIN.m.instanceMatrix.needsUpdate=true; }
 function houseFall(h,quiet){ const g=h.g; if(!g.userData.p0){ g.userData.p0=g.position.clone(); g.userData.r0=g.rotation.clone(); } houseBatch(h,false); g.visible=true; FALLS.push({h,g,t:0,T:h.tower?2.8:quiet?1.1:1.5,tx:rand(-.22,.22)*(h.tower?.5:1),tz:rand(-.22,.22)*(h.tower?.5:1),H:(h.h||9)+3,k:ruinAdd(h)}); const n=quiet?7:20; rubble(PV[13].set(CITY.x+h.x,CITY.y+(h.h||8)*.45,CITY.z+h.z),h.col,n,(h.hx||6)*.9,(h.hz||6)*.9,(h.h||8)*.6); }
 function fallsTick(dt){ for(let i=FALLS.length-1;i>=0;i--){ const f=FALLS[i], g=f.g, p0=g.userData.p0, r0=g.userData.r0; f.t+=dt; const u=Math.min(1,f.t/f.T), e=u*u; g.position.set(p0.x+rand(-.12,.12)*(1-u),p0.y-e*f.H,p0.z+rand(-.12,.12)*(1-u)); g.rotation.set(r0.x+f.tx*e,r0.y,r0.z+f.tz*e); if(f.k>=0&&f.k<RUIN.n) ruinPut(f.k,f.h,clamp(u*1.6-.6,0,1));
     if(Math.random()<dt*34){ const a=rand(0,6.28), hx=(f.h.hx||6), hz=(f.h.hz||6); smokeS.add(CITY.x+f.h.x+Math.cos(a)*hx,CITY.y+rand(.5,3),CITY.z+f.h.z+Math.sin(a)*hz,Math.cos(a)*rand(5,13),rand(1,6),Math.sin(a)*rand(5,13),rand(1.6,3),4,15,DUST0,DUST1,.55,-1,.9); }
@@ -4820,7 +4813,7 @@ function planeContact(p,dt){
   for(let i=0;i<CPT.length;i++){ const c=CPT[i], wing=i>2, part=wing?p.parts[c[0]]:null; if(wing&&!part.alive) continue; if(i===2&&!p.parts.tail.alive) continue;
     p.root.localToWorld(w.set(c[1],c[2],c[3])); let o=boxAt(w,.2)||(ship?shipBox(w):null); if(o&&o.dyn) o=null;
     if(o&&o.hull&&p.liftT!==undefined&&time-p.liftT<2.5) o=null;
-    if(o){ if(o.house){ o.house.hp=0; collapseHouse(o.house); }
+    if(o){ if(o.house){ const q=o.house; if(q.tower&&(q.hp-=wing?5:15)>0){ wreckHit(q,w,wing?3.2:6.5,wing?9:16,10); } else { q.hp=0; q.wp=w.clone(); collapseHouse(q); } }
       if(wing){ p.breakPart(part,false); p.vel.multiplyScalar(.8); planeKick(p,(i===3?-1:1)*3.4,0); _q1.setFromAxisAngle(AY,(i===3?1:-1)*.28); p.q.multiply(_q1); if(p.isPlayer) shake+=.7; if(!p.alive) return; continue; }
       if(!p.alive) return; if(i===2&&p.parts.tail.alive){ p.breakPart(p.parts.tail,false); p.vel.multiplyScalar(.8); continue; } p.kill(null,'crash'); return; }
     let gy=pGround(w.x,w.z,w.y+3); const terr=PGx.terr, wat=gy<0; if(wat) gy=0; const d=gy-w.y; if(d<=0) continue;
@@ -4902,6 +4895,152 @@ function rotorWash(h,dt,agl,water){ if(dt<=0||agl>26||h.rotW<12||camera.position
 /* cápsulas do fuzil e do helicóptero */
 { const s0=Fighter.prototype.shoot; Fighter.prototype.shoot=function(){ const a=this.ammo[this.weapon], m=a?a.mag:0, r=s0.apply(this,arguments); if(a&&a.mag<m&&camera.position.distanceToSquared(this.pos)<110*110){ const c=Math.cos(this.yaw), s=Math.sin(this.yaw), p=PV[13]; this.center(p); p.x+=s*1.5-c*.7; p.y+=.9; p.z+=c*1.5+s*.7; const e=rand(6,10); brass(p,this.vel.x-c*e+s*rand(-1,1),rand(5,9),this.vel.z+s*e+c*rand(-1,1),1.15); } return r; }; }
 { const h0=heliShoot; heliShoot=function(h){ h0(h); if(camera.position.distanceToSquared(h.pos)<160*160){ const p=h.root.localToWorld(PV[13].set(1.1,-.6,-1.6)), c=Math.cos(h.yaw), s=Math.sin(h.yaw); brass(p,h.vel.x+c*rand(4,8),h.vel.y+rand(-1,2),h.vel.z-s*rand(4,8),1.7); } }; }
+/* ================= DESTRUIÇÃO ESTRUTURAL =================
+   A casa é cortada (na própria malha, com janela e tudo) em blocos com laje e parede grossa por dentro.
+   · tiro e explosão arrancam só os blocos atingidos;  · bloco sem ligação com o chão cai;
+   · andar que perde metade das paredes não aguenta o de cima: a parte de cima tomba para o lado ferido e vai se desfazendo quando encosta no chão ou no vizinho.
+   Tudo é uma malha com "ossos" por casa (um bloco = um osso), então cem blocos custam poucas chamadas de desenho. */
+const WRK=[], WB=[], WM=new Map(), WV=Array.from({length:12},()=>new V3()), WQ=new Q(), WQ2=new Q(), WMX=new THREE.Matrix4(), WMAX=120; let WSM=null, WSND=0;
+const WCOL=[0xb8ad9d,0xa79c8c,0xc4b9a8,0x9c5d43,0x8f8578].map(c=>new THREE.Color(c));
+const WT=new THREE.Color(), WWD=new THREE.Color(0xa8794c), WD0=[.86,.80,.70], WD1=[.72,.67,.60];
+function wreckMat(m){ let w=WM.get(m); if(!w){ w=m.clone(); w.onBeforeCompile=m.onBeforeCompile; if(m.customProgramCacheKey) w.customProgramCacheKey=m.customProgramCacheKey; w.skinning=true; w.side=THREE.DoubleSide; w.shadowSide=THREE.DoubleSide; WM.set(m,w); } return w; }
+function wreckSlab(){ return WSM||(WSM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,metalness:0,skinning:true})); }
+/* corta um polígono pelos planos do eixo (coordenada levemente inclinada para a quebra não sair em linha reta) */
+const WAX=[p=>p[0]+.10*p[1]-.05*p[2],p=>p[1]+.06*p[0]-.08*p[2],p=>p[2]-.09*p[1]+.06*p[0]];
+function wreckSplit(poly,ax,cuts){ const f=WAX[ax]; let lo=1e9,hi=-1e9; const D=poly.map(p=>{ const d=f(p); if(d<lo) lo=d; if(d>hi) hi=d; return d; }); let a=0; while(a<cuts.length&&cuts[a]<=lo+1e-4) a++; let b=a; while(b<cuts.length&&cuts[b]<hi-1e-4) b++; if(a===b) return [[a,poly]];
+  const out=[]; let P=poly, E=D; for(let k=a;k<b;k++){ const c=cuts[k], L=[],LD=[],H=[],HD=[]; for(let i=0;i<P.length;i++){ const j=(i+1)%P.length, p=P[i], q=P[j], dp=E[i]-c, dq=E[j]-c; if(dp<=0){ L.push(p); LD.push(E[i]); } if(dp>=0){ H.push(p); HD.push(E[i]); } if(dp*dq<0){ const t=dp/(dp-dq), m=p.map((v,n)=>v+(q[n]-v)*t); L.push(m); LD.push(c); H.push(m); HD.push(c); } } if(L.length>2) out.push([k,L]); P=H; E=HD; if(P.length<3) return out; } out.push([b,P]); return out; }
+function wreckBuild(h){ if(h.W) return h.W; const r=mulberry(Math.floor(h.x*13+h.z*7+999)), ox=h.x, oz=h.z, tris=new Map(); const lo=[1e9,1e9,1e9], hi=[-1e9,-1e9,-1e9];
+  if(!h.segs||!h.segs.length) return null;
+  h.segs.forEach(s=>{ const G=s.geo.attributes, i0=s.a/3, n=(s.b-s.a)/3, mat=s.mat, L=[]; for(let i=0;i<n;i+=3){ const t=[]; for(let k=0;k<3;k++){ const e=i+k, q=i0+e, p=[s.src[e*3]-ox,s.src[e*3+1],s.src[e*3+2]-oz,G.normal.getX(q),G.normal.getY(q),G.normal.getZ(q),G.uv?G.uv.getX(q):0,G.uv?G.uv.getY(q):0,G.color?G.color.getX(q):1,G.color?G.color.getY(q):1,G.color?G.color.getZ(q):1]; t.push(p); for(let a=0;a<3;a++){ const d=WAX[a](p); if(d<lo[a]) lo[a]=d; if(d>hi[a]) hi[a]=d; } } L.push(t); } let M=tris.get(mat); if(!M) tris.set(mat,M=[]); for(const t of L) M.push(t); });
+  const step=h.tower?5:3.7, N=[0,1,2].map(a=>clamp(Math.round((hi[a]-lo[a])/(a===1?step*.92:step)),1,a===1?14:5)), cuts=N.map((n,a)=>{ const w=(hi[a]-lo[a])/n, L=[]; for(let i=1;i<n;i++) L.push(lo[a]+w*(i+(r()-.5)*.34)); return L; });
+  const cells=new Map(), key=(i,j,k)=>i+j*32+k*1024, cell=(i,j,k)=>{ const q=key(i,j,k); let c=cells.get(q); if(!c) cells.set(q,c={i,j,k,id:cells.size,mn:[1e9,1e9,1e9],mx:[-1e9,-1e9,-1e9],d:[],wall:false}); return c; };
+  const buf=new Map(), push=(mat,c,P,color)=>{ let B=buf.get(mat); if(!B) buf.set(mat,B={p:[],n:[],u:[],c:[],s:[]}); for(let i=1;i<P.length-1;i++) for(const q of [P[0],P[i],P[i+1]]){ B.p.push(q[0]+ox,q[1],q[2]+oz); B.n.push(q[3],q[4],q[5]); B.u.push(q[6],q[7]); B.c.push(q[8],q[9],q[10]); B.s.push(c.id); for(let a=0;a<3;a++){ if(q[a]<c.mn[a]) c.mn[a]=q[a]; if(q[a]>c.mx[a]) c.mx[a]=q[a]; } } };
+  tris.forEach((L,mat)=>{ for(const t of L) for(const [i,A] of wreckSplit(t,0,cuts[0])) for(const [j,B] of wreckSplit(A,1,cuts[1])) for(const [k,C] of wreckSplit(B,2,cuts[2])){ const c=cell(i,j,k); push(mat,c,C);
+      // parede ou laje deste bloco: guarda plano e retângulo para pôr a espessura por trás
+      const nx=C[0][3], ny=C[0][4], nz=C[0][5], ax=Math.abs(nx)>.93?0:Math.abs(nz)>.93?2:ny>.93?1:-1; if(ax<0) continue; const s=(ax===0?nx:ax===2?nz:ny)>0?1:-1, e=C[1], g=C[2], X=[e[0]-C[0][0],e[1]-C[0][1],e[2]-C[0][2]], Y=[g[0]-C[0][0],g[1]-C[0][1],g[2]-C[0][2]], ar=Math.hypot(X[1]*Y[2]-X[2]*Y[1],X[2]*Y[0]-X[0]*Y[2],X[0]*Y[1]-X[1]*Y[0]); if(ar<.6) continue;
+      let W=c.d.find(q=>q.ax===ax&&q.s===s&&Math.abs(q.m/q.a-C[0][ax])<.5); if(!W) c.d.push(W={ax,s,a:0,m:0,lo:[1e9,1e9,1e9],hi:[-1e9,-1e9,-1e9]}); W.a+=ar; W.m+=ar*C[0][ax]; for(const q of C) for(let a=0;a<3;a++){ W.lo[a]=Math.min(W.lo[a],q[a]); W.hi[a]=Math.max(W.hi[a],q[a]); } } });
+  const SM=wreckSlab(), slab=(c,a,b,col)=>{ for(let ax=0;ax<3;ax++) if(b[ax]-a[ax]<.05) return; const F=[[0,1,2],[1,2,0],[2,0,1]]; for(const [n,u,v] of F) for(const s of [-1,1]){ const P=[[0,0],[1,0],[1,1],[0,1]].map(([x,y])=>{ const q=[0,0,0,0,0,0,0,0,col.r,col.g,col.b]; q[n]=s>0?b[n]:a[n]; q[u]=x?b[u]:a[u]; q[v]=y?b[v]:a[v]; q[3+n]=s; return q; }); if(s<0) P.reverse(); push(SM,c,P); } };
+  const MP=new Map(); cells.forEach(c=>c.d.forEach(w=>{ if(w.ax===1) return; const k=(h.tower?c.j:0)+'|'+w.ax+'|'+w.s, m=MP.get(k)||MP.set(k,new Map()).get(k), q=Math.round(w.m/w.a*1.4); m.set(q,(m.get(q)||0)+w.a); })); const MB=new Map(); MP.forEach((m,k)=>{ let b=0,bk=0; m.forEach((v,q)=>{ if(v>b){ b=v; bk=q; } }); MB.set(k,bk/1.4); });
+  const LV={}; for(const c of Array.from(cells.values())){ for(const w of c.d){ const o1=(w.ax+1)%3, o2=(w.ax+2)%3, face=(c.mx[o1]-c.mn[o1])*(c.mx[o2]-c.mn[o2]); if(w.a<3.4||w.a<face*.33||w.hi[o1]-w.lo[o1]<1.9||w.hi[o2]-w.lo[o2]<1.9||c.d.some(q=>q!==w&&q.ax===w.ax&&q.s===w.s&&q.a>w.a)) continue; if(w.ax!==1&&(w.m/w.a-MB.get((h.tower?c.j:0)+'|'+w.ax+'|'+w.s))*w.s>.45) continue; if(w.ax!==1) c.wall=true; const pl=w.m/w.a, a=w.lo.slice(), b=w.hi.slice(), T=w.ax===1?.5:.62; if(w.s>0){ b[w.ax]=pl-.09; a[w.ax]=pl-.09-T; } else { a[w.ax]=pl+.09; b[w.ax]=pl+.09+T; } for(let q=0;q<3;q++) if(q!==w.ax){ a[q]+=.03; b[q]-=.03; } slab(c,a,b,WT.copy(w.ax===1&&!h.tower?WWD:WCOL[!h.tower&&r()<.6?3:Math.floor(r()*3)]).multiplyScalar(.5+r()*.34));
+      if(w.ax!==1){ const l=LV[c.j]||(LV[c.j]={lo:[1e9,0,1e9],hi:[-1e9,0,-1e9]}); if(w.s<0) l.lo[w.ax]=Math.min(l.lo[w.ax],pl); else l.hi[w.ax]=Math.max(l.hi[w.ax],pl); } } }
+  // lajes entre andares e forro: sem elas a casa aberta mostraria o vazio
+  for(let j=1;j<N[1];j++){ if(!h.tower&&j%2) continue; const l=LV[j]||LV[j-1]; if(!l||l.hi[0]-l.lo[0]<3||l.hi[2]-l.lo[2]<3||l.hi[0]>90||l.lo[0]<-90) continue; const y=cuts[1][j-1]; for(let i=0;i<N[0];i++) for(let k=0;k<N[2];k++){ const e=(a,n)=>n===0?lo[a]-9:n===N[a]?hi[a]+9:cuts[a][n-1]; const x0=Math.max(l.lo[0]+.7,e(0,i)-.1*y),x1=Math.min(l.hi[0]-.7,e(0,i+1)-.1*y),z0=Math.max(l.lo[2]+.7,e(2,k)+.09*y),z1=Math.min(l.hi[2]-.7,e(2,k+1)+.09*y); if(x1-x0<.6||z1-z0<.6) continue; slab(cell(i,j,k),[x0,y,z0],[x1,y+.42,z1],WT.copy(h.tower?WCOL[1]:WWD).multiplyScalar(.5+r()*.3)); } }
+  const C=Array.from(cells.values()); C.forEach(c=>{ c.c=new V3((c.mn[0]+c.mx[0])/2+ox,(c.mn[1]+c.mx[1])/2,(c.mn[2]+c.mx[2])/2+oz); c.e=[0,1,2].map(a=>Math.max(.12,(c.mx[a]-c.mn[a])/2)); c.r=Math.hypot(c.e[0],c.e[1],c.e[2]); c.nb=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]].map(q=>cells.get(key(c.i+q[0],c.j+q[1],c.k+q[2]))).filter(Boolean); c.hp0=h.tower?5.2:3; });
+  const bones=C.map(()=>new THREE.Bone()), sk=new THREE.Skeleton(bones,C.map(()=>new THREE.Matrix4())); sk.update=function(){ if(this.boneTexture&&this.dirty){ this.boneTexture.needsUpdate=true; } this.dirty=false; };
+  const meshes=[]; buf.forEach((B,mat)=>{ const g=new THREE.BufferGeometry(), n=B.s.length, SI=new Uint16Array(n*4), SW=new Uint8Array(n*4); for(let i=0;i<n;i++){ SI[i*4]=B.s[i]; SW[i*4]=255; } g.setAttribute('position',new THREE.Float32BufferAttribute(B.p,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(B.n,3)); if(mat.map) g.setAttribute('uv',new THREE.Float32BufferAttribute(B.u,2)); if(mat.vertexColors) g.setAttribute('color',new THREE.Float32BufferAttribute(B.c,3)); g.setAttribute('skinIndex',new THREE.BufferAttribute(SI,4)); g.setAttribute('skinWeight',new THREE.BufferAttribute(SW,4,true)); g.boundingSphere=new THREE.Sphere(new V3(ox,(h.h||12)*.4,oz),(h.h||12)+45);
+    const me=new THREE.SkinnedMesh(g,mat===SM?SM:wreckMat(mat)); me.bindMode='detached'; me.bind(sk,new THREE.Matrix4()); me.castShadow=me.receiveShadow=true; me.visible=false; city.g.add(me); me.updateMatrixWorld(true); meshes.push(me); });
+  const col=COL.filter(o=>o.house===h).concat(PLAT.filter(o=>o.house===h)).map(o=>({o,y1:o.y1}));
+  return h.W={h,C,sk,meshes,nj:N[1],on:false,G:[],col,dirty:false,w0:null}; }
+function wreckPut(W,c,p,q,s){ const M=WMX.compose(WV[0].set(p.x-CITY.x,p.y-CITY.y,p.z-CITY.z),q,WV[1].set(s,s,s)), e=M.elements, x=-c.c.x, y=-c.c.y, z=-c.c.z; e[12]+=e[0]*x+e[4]*y+e[8]*z; e[13]+=e[1]*x+e[5]*y+e[9]*z; e[14]+=e[2]*x+e[6]*y+e[10]*z; M.toArray(W.sk.boneMatrices,c.id*16); W.sk.dirty=true; }
+function wreckOn(h){ const W=wreckBuild(h); if(!W||W.on) return W; W.on=true; WQ.identity(); W.C.forEach(c=>{ c.st=0; c.hp=c.hp0*rand(.75,1.25); WMX.identity().toArray(W.sk.boneMatrices,c.id*16); }); W.w0=[]; W.C.forEach(c=>{ if(c.wall) W.w0[c.j]=(W.w0[c.j]||0)+1; }); W.sk.dirty=true; W.top=W.nj; W.G.length=0; W.hits=0; W.meshes.forEach(m=>m.visible=true); houseBatch(h,false); h.g.visible=false; WRK.push(W); return W; }
+const cWorld=(c,out)=>out.set(CITY.x+c.c.x,CITY.y+c.c.y,CITY.z+c.c.z);
+/* solta um bloco: vira corpo rígido ou, se já há muitos no ar, estilhaça em lascas */
+function wreckFree(W,c,p,q,v,w,sh){ c.st=2; const big=c.r>1.1; if(!big||WB.length>=WMAX||Math.random()<(sh||0)){ wreckPut(W,c,p,q,0); const n=big?(FL.n>300?2:4):1, k=WCOL[c.id%5], hc=PCW; for(let i=0;i<n;i++) flake(p.x+rand(-1,1)*c.e[0],p.y+rand(-1,1)*c.e[1],p.z+rand(-1,1)*c.e[2],v.x+rand(-4,4),v.y*.6+rand(0,6),v.z+rand(-4,4),rand(.5,1.5),rand(.3,.8),rand(.5,1.3),i%2?k:hc,rand(14,22),0,false,.16); return null; }
+  const b=rbNew(p.clone(),q.clone(),boxPts(c.e[0]*.92,c.e[1]*.92,c.e[2]*.92),{e:.08,mu:.8,im:.35,cd:.002,fl:.3}); b.v.copy(v); if(w) b.w.copy(w); b.W=W; b.c=c; b.own=W.h; b.t=0; WB.push(b); return b; }
+function wDust(x,y,z,n,sp,sz){ for(let i=0;i<n;i++){ const a=rand(0,6.283); smokeS.add(x+Math.cos(a)*sz*.3,y+rand(0,1.5),z+Math.sin(a)*sz*.3,Math.cos(a)*rand(.4,1)*sp,rand(.5,5),Math.sin(a)*rand(.4,1)*sp,rand(2.4,5),sz*.7,sz*2.3,WD0,WD1,.62,-.35,1.1); } }
+function wSnd(p,k){ if(!AC||muted||time-WSND<.07) return; WSND=time; const a=Math.min(.5,att(p)*k); if(a>.012){ noise(a,.5+k*.4,rand(120,260),.7,'lowpass',60); noise(a*.5,.18,rand(700,1500),.8,'bandpass',300); } }
+function wGlass(p,n,d){ for(let i=0;i<n;i++) flake(p.x+rand(-1,1),p.y+rand(-1,1),p.z+rand(-1,1),(d?d.x*6:0)+rand(-9,9),rand(0,8),(d?d.z*6:0)+rand(-9,9),rand(.12,.5),.03,rand(.12,.45),0xbfe4ea,rand(3,6),.01,false,.3); if(AC&&!muted){ const a=Math.min(.12,att(p)*.35); if(a>.01){ noise(a,.22,rand(5200,7600),2.5,'highpass'); tone(rand(2600,3900),rand(1800,2400),.12,'triangle',a*.4); } } }
+/* dano localizado; devolve quantos blocos saíram */
+function wreckHit(h,p,rad,dmg,push){ const W=wreckOn(h); if(!W) return 0; let n=0; const w=WV[2], d=WV[3], v=WV[4]; for(const c of W.C){ if(c.st) continue; cWorld(c,w); const dx=Math.max(0,Math.abs(p.x-w.x)-c.e[0]), dy=Math.max(0,Math.abs(p.y-w.y)-c.e[1]), dz=Math.max(0,Math.abs(p.z-w.z)-c.e[2]), L=Math.hypot(dx,dy,dz); if(L>rad) continue; c.hp-=dmg*(1-L/rad*.55); if(c.hp>0) continue; n++;
+    d.subVectors(w,p); d.y*=.6; const l=d.length()||1, o=WV[5].set(w.x-CITY.x-h.x,0,w.z-CITY.z-h.z); if(o.lengthSq()<.1) o.set(rand(-1,1),0,rand(-1,1)); o.normalize(); const s=push*rand(.6,1.1); v.set(o.x*s*.8+d.x/l*s*.55,rand(.1,.5)*s,o.z*s*.8+d.z/l*s*.55); WQ.identity(); wreckFree(W,c,w,WQ,v,WV[6].set(rand(-3,3),rand(-1,1),rand(-3,3)),push>6?.45:.3); if(n<5){ wDust(w.x,w.y,w.z,2,5,3.4); if(c.wall) wGlass(w,4,o); } }
+  if(n){ W.dirty=true; W.hp=WV[7].copy(p).clone(); wSnd(p,.35); } return n; }
+/* sustentação: ligação com o chão e resistência de cada andar */
+function wreckCheck(W){ W.dirty=false; const h=W.h; if(!h.alive) return; const cnt=[]; W.C.forEach(c=>{ c.ok=false; if(!c.st&&c.wall) cnt[c.j]=(cnt[c.j]||0)+1; });
+  const thr=h.tower?.52:.5; for(let j=0;j<W.top-0;j++){ const o=W.w0[j]; if(!o||o<3) continue; if((cnt[j]||0)/o<thr){ if(j<Math.max(1,W.nj*.28)||j===0) wreckFall(h,false,W.hp); else wreckTopple(W,j,W.hp,false); return; } }
+  const Q0=W.C.filter(c=>!c.st&&c.j===0); Q0.forEach(c=>c.ok=true); while(Q0.length){ const c=Q0.pop(); for(const n of c.nb) if(!n.st&&!n.ok){ n.ok=true; Q0.push(n); } }
+  let k=0; for(const c of W.C) if(!c.st&&!c.ok){ k++; cWorld(c,WV[2]); WQ.identity(); wreckFree(W,c,WV[2],WQ,WV[4].set(rand(-1,1),-1,rand(-1,1)),WV[6].set(rand(-1,1),0,rand(-1,1)),.2); } if(k>3) wSnd(cWorld(W.C[0],WV[2]),.4); }
+/* a parte acima do andar j se solta como um bloco só, tomba e vai se desfazendo */
+function wreckTopple(W,j,wp,whole){ const h=W.h, L=W.C.filter(c=>!c.st&&c.j>=j); if(!L.length) return; let y0=1e9; L.forEach(c=>{ c.st=1; y0=Math.min(y0,c.c.y-c.e[1]); }); W.top=j; const cx=CITY.x+h.x, cz=CITY.z+h.z; let dx=wp?wp.x-cx:rand(-1,1), dz=wp?wp.z-cz:rand(-1,1), l=Math.hypot(dx,dz); if(l<.8){ const a=rand(0,6.283); dx=Math.cos(a); dz=Math.sin(a); l=1; } dx/=l; dz/=l; const R=Math.min(h.hx||6,h.hz||6);
+  W.G.push({L,piv:new V3(cx+dx*R*.45,CITY.y+y0,cz+dz*R*.45),ax:new V3(dz,0,-dx),th:0,om:rand(.05,.12),y:0,vy:0,t:0,k:h.tower?rand(.75,1.25):rand(.5,1.1),hold:h.tower?rand(.45,.8):rand(.12,.28),whole,nh:0,d:[dx,dz]}); if(!whole) W.col.forEach(q=>{ if(q.o.y1>CITY.y+y0) q.o.y1=CITY.y+y0; }); wSnd(WV[2].set(cx,CITY.y+y0,cz),.6); wDust(cx,CITY.y+y0,cz,8,9,5); }
+function wreckFall(h,quiet,wp){ const W=wreckOn(h); h.alive=false; if(!W){ houseBatch(h,false); h.g.visible=false; rubble(WV[2].set(CITY.x+h.x,CITY.y+4,CITY.z+h.z),h.col,14,6,6,5); return; } W.dirty=false; W.quiet=quiet; const k=ruinAdd(h); W.ruin=k; W.rt=0;
+  // tocos de parede do térreo ficam de pé e servem de cobertura
+  let st=0; for(const c of W.C){ if(c.st||c.j>0||!c.wall||W.nj<2) continue; const near=wp&&Math.hypot(CITY.x+c.c.x-wp.x,CITY.z+c.c.z-wp.z)<(h.hx||6)*.9; if(!near&&st<(quiet?2:4)&&Math.random()<.5){ st++; c.st=3; if(c.e[1]<4){ const o={x:CITY.x+c.c.x,z:CITY.z+c.c.z,hx:c.e[0]*.92,hz:c.e[2]*.92,y0:CITY.y,y1:CITY.y+c.c.y+c.e[1],stub:true}; COL.push(o); CGR.n=-1; } } }
+  wreckTopple(W,0,wp,true); const cx=CITY.x+h.x, cz=CITY.z+h.z; wDust(cx,CITY.y+1,cz,quiet?4:16,20,(h.hx||6)); W.du=h.tower?3.2:1.7; if(!quiet) wGlass(WV[2].set(cx,CITY.y+(h.h||9)*.4,cz),14); }
+houseFall=function(h,quiet,wp){ wreckFall(h,quiet,wp||h.wp); h.wp=null; };
+const PILE=new Map(), PLC=2.4; let PGown=null;
+const pileK=(x,z)=>Math.round((x-CITY.x)/PLC)*4096+Math.round((z-CITY.z)/PLC);
+{ const g0=pGround; pGround=function(x,z,y){ if(!PGown) return g0(x,z,y); const o=PGown; const a=o.alive; o.alive=false; let h=g0(x,z,y); o.alive=a; const q=PILE.get(pileK(x,z)); if(q&&q>h&&q<=y+2.2){ h=q; PGx.terr=false; } return h; }; }
+function wreckTick(dt){ for(let i=0;i<WRK.length;i++){ const W=WRK[i], h=W.h; if(W.dirty) wreckCheck(W);
+    if(W.ruin>=0&&!h.alive&&W.rt<1&&W.rt!==undefined){ W.rt=Math.min(1,W.rt+dt/(h.tower?3.4:1.8)); if(W.ruin<RUIN.n) ruinPut(W.ruin,h,clamp(W.rt*1.7-.7,0,1)*.72+.0); }
+    if(W.du>0){ W.du-=dt; W.dA=(W.dA||0)+dt*(W.quiet?5:h.tower?26:20); while(W.dA>=1){ W.dA-=1; const a=rand(0,6.283), R=(h.hx||6); smokeS.add(CITY.x+h.x+Math.cos(a)*R,CITY.y+rand(.5,h.tower?9:4),CITY.z+h.z+Math.sin(a)*R,Math.cos(a)*rand(7,19),rand(1,8),Math.sin(a)*rand(7,19),rand(3.5,6.5),R*.6,R*rand(1.6,2.6),WD0,WD1,.6,-.3,1.2); } }
+    for(let gi=W.G.length-1;gi>=0;gi--){ const G=W.G[gi]; G.t+=dt; const free=G.t>G.hold; G.om+=(free?.35+Math.sin(G.th)*2.1:.12)*G.k*dt; G.om=Math.min(G.om,1.5); G.th+=G.om*dt; G.vy+=GR*(free?h.tower?Math.min(.85,.12+G.th*1.5):.8:.03)*dt; G.y+=G.vy*dt; WQ.setFromAxisAngle(G.ax,G.th);
+      if(!free&&Math.random()<dt*30){ const c=G.L[Math.floor(Math.random()*G.L.length)]; cWorld(c,WV[2]); wDust(WV[2].x,WV[2].y,WV[2].z,1,3,2); }
+      let land=0; for(let ci=G.L.length-1;ci>=0;ci--){ const c=G.L[ci], p=cWorld(c,WV[2]).sub(G.piv).applyQuaternion(WQ); const rx=p.x, ry=p.y, rz=p.z; p.add(G.piv); p.y-=G.y; const ext=c.e[1]*.8+Math.min(c.e[0],c.e[2])*Math.abs(Math.sin(G.th))*.8, q=PILE.get(pileK(p.x,p.z)), fl=q||CITY.y+.2; let rel=p.y-ext<=fl;
+        if(!rel&&G.th>.1&&G.nh<60){ const L=colNear(p.x,p.z); if(L) for(const o of L) if(o.house&&o.house!==h&&o.house.alive&&p.y<o.y1&&Math.abs(p.x-o.x)<o.hx&&Math.abs(p.z-o.z)<o.hz){ rel=true; G.nh++; if(G.nh%4===1&&(W.hits=(W.hits||0)+1)<7) damageHousesAt(p,9,2.2); break; } }
+        if(!rel) { wreckPut(W,c,p,WQ,1); continue; }
+        G.L.splice(ci,1); land++; const v=WV[4].set(G.ax.y*rz-G.ax.z*ry,G.ax.z*rx-G.ax.x*rz,G.ax.x*ry-G.ax.y*rx).multiplyScalar(G.om*.8); v.y=v.y*.3-G.vy*.12; const a=rand(0,6.283), sp=rand(1,3)+G.vy*.22; v.x+=Math.cos(a)*sp+G.d[0]*sp*.5; v.z+=Math.sin(a)*sp+G.d[1]*sp*.5; if(p.y-c.e[1]<CITY.y+.2) p.y=Math.max(p.y,CITY.y+.25+Math.min(c.e[0],c.e[1],c.e[2]));
+        wreckFree(W,c,p,WQ,v,WV[6].set(rand(-2,2),rand(-1,1),rand(-2,2)).addScaledVector(G.ax,G.om),W.quiet?.75:h.tower?.5:.38); if(land<4){ wDust(p.x,CITY.y+1,p.z,W.quiet?1:2,7+G.vy*.5,4); } wreckCrush(p,c.r+1.4,G.vy+6,h); }
+      if(land){ if(camera.position.distanceToSquared(G.piv)<170*170) shake=Math.max(shake,Math.min(.5,.08+G.vy*.012)); wSnd(G.piv,Math.min(.8,.2+G.vy*.03)); }
+      if(!G.L.length) W.G.splice(gi,1); } }
+  for(let i=WB.length-1;i>=0;i--){ const b=WB[i], c=b.c; b.t+=dt; PGown=b.own; try{ rbStep(b,dt); } finally{ PGown=null; }
+    const sp=b.v.length(); if(b.hit>7&&(!b.dT||b.t-b.dT>.25)){ b.dT=b.t; wDust(b.p.x,b.p.y-c.e[1],b.p.z,1,5,2.6); wSnd(b.p,.12+b.hit*.008); if(b.hit>15&&c.r>1.7&&Math.random()<.35){ wreckPut(b.W,c,b.p,b.q,0); for(let k=0;k<4;k++) flake(b.p.x+rand(-1,1),b.p.y+rand(0,1),b.p.z+rand(-1,1),b.v.x*.5+rand(-7,7),rand(2,8),b.v.z*.5+rand(-7,7),rand(.6,1.5),rand(.3,.8),rand(.5,1.3),WCOL[k],rand(14,22),0,false,.16); WB.splice(i,1); continue; } }
+    if(sp>8&&!b.cr&&b.p.y<CITY.y+9&&wreckCrush(b.p,c.r*.8+1.2,sp,b.own)) b.cr=true;
+    wreckPut(b.W,c,b.p,b.q,1);
+    if(b.sleep||b.gone||(b.gr&&(sp<2.6&&b.t>1||b.t>7))||b.t>14){ WB.splice(i,1); if(b.gone){ wreckPut(b.W,c,b.p,b.q,0); continue; } const e=Math.min(c.e[0],c.e[1],c.e[2])*1.5, k=pileK(b.p.x,b.p.z), base=PILE.get(k)||CITY.y+.25; if(base<CITY.y+5.5) PILE.set(k,Math.min(CITY.y+5.5,base+e)); } } }
+function wreckCrush(p,r,sp,h){ let hit=false; for(const L of [fighters,civs,GUARDS]) for(const f of L){ if(!f.alive||f.jumping||f.deck||f.spawned===false) continue; const dx=f.pos.x-p.x, dz=f.pos.z-p.z; if(dx*dx+dz*dz>r*r||Math.abs(f.pos.y+2.5-p.y)>r+2.5||(f.crT||0)>time) continue; f.crT=time+.6; hit=true; f.hp-=Math.min(70,sp*2.6); const l=Math.hypot(dx,dz)||1; f.hitDirV.set(dx/l,0,dz/l); f.vel.x+=dx/l*8; f.vel.z+=dz/l*8; if(f===fighters[0]){ shake+=.4; vigT=Math.max(vigT,.6); } if(f.hp<=0) f.die(h.by&&h.by.alive&&h.by.team!==f.team?h.by:null,'soterrado'); } return hit; }
+function wreckReset(){ WB.length=0; PILE.clear(); WRK.forEach(W=>{ W.on=false; W.G.length=0; W.ruin=-1; W.rt=undefined; W.meshes.forEach(m=>m.visible=false); W.col.forEach(q=>{ q.o.y1=q.y1; }); W.h.by=null; }); WRK.length=0; let n=COL.length; for(let i=COL.length-1;i>=0;i--) if(COL[i].stub) COL.splice(i,1); if(n!==COL.length) CGR.n=-1; }
+{ const r0=physReset; physReset=function(){ wreckReset(); r0(); }; const t0=physTick; physTick=function(dt){ t0(dt); if(dt>0) wreckTick(Math.min(dt,.05)); }; }
+/* corta uma casa por vez nas folgas (hangar, voo), para ninguém sentir o corte na hora do tiro */
+let WIX=0,WIF=0; function wreckIdle(){ if(WIX>=city.houses.length||R.phase==='menu'||++WIF%(R.phase==='play'?14:6)) return; if(!city.houses[0].segs) return; if(WB.length) return; const h=city.houses[WIX++]; if(!h.W) wreckBuild(h); }
+/* materiais com ossos compilados na abertura para a primeira casa não travar o jogo */
+function wreckWarm(){ if(WM.size) return; const S=new Set(); city.houses.forEach(h=>(h.segs||[]).forEach(s=>s.mat&&S.add(s.mat))); const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(9),3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(new Float32Array(9),3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(6),2)); g.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(9),3)); g.setAttribute('skinIndex',new THREE.BufferAttribute(new Uint16Array(12),4)); g.setAttribute('skinWeight',new THREE.BufferAttribute(new Float32Array(12),4)); const sk=new THREE.Skeleton([new THREE.Bone()],[new THREE.Matrix4()]); [...S].map(wreckMat).concat(wreckSlab()).forEach(m=>{ const o=new THREE.SkinnedMesh(g,m); o.bind(sk,new THREE.Matrix4()); o.visible=false; o.receiveShadow=true; city.g.add(o); }); }
+/* ================= CAÇA NO AR, WINGSUIT COM ENERGIA, MORTE COM FÍSICA =================
+   · bala de avião/helicóptero acerta gente (no ar e no chão), rasga paraquedas;  · avião atropela, e o vácuo da passagem joga longe
+   · o wingsuit troca altura por velocidade (mergulho) e velocidade por altura (puxada), esquiva com SHIFT e atira de pistola */
+let HUNT=false; const HV0=new V3(), HV1=new V3(), HV2=new V3(), HV3=new V3(), HQ=new Q();
+const jKind=f=>f.jumping?f.jumping.kind:null;
+function huntHit(f,b,pt){ const P=b.owner&&b.owner.isPlayer, r=Math.random(), k=r<.12?'head':r<.3?(Math.random()<.5?'legL':'legR'):r<.42?(Math.random()<.5?'armL':'armR'):'torso', part=f.parts[k]&&f.parts[k].alive?f.parts[k]:f.parts.torso, base=b.owner instanceof Fighter?b.dmg:b.rk?90:P?30:f.isPlayer?17:15; HV3.copy(b.vel).normalize(); HUNT=true; f.hit(part,part.name==='head'?base*.55:base,b.owner,pt,HV3); HUNT=false; f.vel.addScaledVector(HV3,f.jumping?7:3); for(let n=0;n<6;n++) pSpark(pt.x,pt.y,pt.z,18); if(P){ hitFlash=1; sfx.hit(pt); if(!f.alive&&f.jumping!==undefined&&f.jumping) popup(f.jumping.kind==='wing'?'WINGSUIT ABATIDO!':'PARAQUEDISTA ABATIDO!',pt.clone()); } }
+function chuteTear(i,k){ const F=fighters[i], J=F.jumping; if(!J||J.kind!=='chute'||J.torn) return; J.tear=(J.tear||0)+k; for(let n=0;n<3;n++) flake(F.pos.x+rand(-3,3),F.pos.y+9,F.pos.z+rand(-3,3),rand(-4,4),rand(-2,3),rand(-4,4),rand(.4,.9),.03,rand(.4,.9),F.team==='A'?0xd8402c:0x2f6fd0,5,.05,false,.05); if(J.tear<5) return;
+  J.torn=true; J.tornT=0; if(i===0&&!LIVE.auto) alertMsg(J.res?'PARAQUEDAS RASGADO!':'<span class="bigcall">PARAQUEDAS RASGADO!</span><br>ESPAÇO ABRE O RESERVA'); }
+{ const u0=updateBullets; updateBullets=function(dt){ if(R.stage==='live'&&R.phase==='play') for(let i=bullets.length-1;i>=0;i--){ const b=bullets[i], T=b.owner&&b.owner.team; if(!T) continue; HV0.copy(b.pos); HV1.copy(b.pos).addScaledVector(b.vel,dt*1.05); let hit=null, hd=1e9;
+      for(const L of [fighters,GUARDS]) for(const f of L){ if(f===b.owner||!f.alive||f.team===T||f.deck||!f.g.visible) continue; const J=f.jumping; if(Math.abs(f.pos.x-b.pos.x)>30||Math.abs(f.pos.z-b.pos.z)>30) continue; HV2.copy(f.pos); HV2.y+=J&&J.kind==='wing'?0:3; const rr=(b.owner.isPlayer?(J?4.2:2.9):J?2.6:2)*(J&&J.dg>0?.4:1), d=segDist(HV2,HV0,HV1);
+          if(d<rr){ const q=HV2.distanceTo(HV0); if(q<hd){ hd=q; hit=f; } } else if(J&&J.kind==='chute'&&!J.torn){ HV2.y=f.pos.y+11; if(segDist(HV2,HV0,HV1)<5.2) chuteTear(fighters.indexOf(f),b.rk?5:b.owner.isPlayer?1.3:.7); } }
+      if(hit){ HV2.copy(hit.pos); HV2.y+=3; const f=hit; if(b.rk){ explode(b.pos.clone(),.4); } huntHit(f,b,HV2.clone()); removeBullet(i); } }
+    u0(dt); }; }
+/* mira assistida do jogador também pega quem está saltando (e, bem de leve, quem está no chão) */
+function huntAssist(pl,fwd,bs){ let r=null; if(R.stage!=='live') return null; for(const f of fighters){ if(!f.alive||f.team===pl.team||f.deck||!f.g.visible) continue; HV0.subVectors(f.pos,pl.pos); const d=HV0.length(), J=f.jumping; if(d>(J?750:520)) continue; const a=Math.acos(clamp(HV0.dot(fwd)/d,-1,1)), lim=J?.2:.075; if(a<lim&&a<bs){ bs=a; r=f; } } return r; }
+/* bots também caçam: metade dos caças prefere paraquedista perto quando não há avião colado */
+function huntPick(b,t){ if(R.stage!=='live'||R.phase!=='play') return t; const i=planes.indexOf(b); if(i%2||b.hasBomb) return t; let bd=t?Math.min(760,t.pos.distanceTo(b.pos)*.8):760, r=t; for(const f of fighters){ if(!f.alive||f.team===b.team||!f.jumping||f.pos.y<CITY.y+130) continue; const d=f.pos.distanceTo(b.pos)+(f.isPlayer?60:0); if(d<bd){ bd=d; r=f; f.flareT=0; } } return r; }
+/* atropelamento e vácuo */
+function huntTick(dt){ if(R.stage!=='live'||R.phase!=='play') return; for(let i=0;i<fighters.length;i++){ const f=fighters[i], J=f.jumping; if(!J||!f.alive) continue; if(J.dg>0) J.dg-=dt; if(J.dcd>0) J.dcd-=dt; if(J.wk>0) J.wk-=dt; if(J.gunT>0) J.gunT-=dt; f.lvy=f.vel.y;
+    for(const V of ALLU){ if(!V.alive||V.landState||V.landed||i===planes.indexOf(V)&&J.t<3) continue; const d=HV0.subVectors(f.pos,V.pos).length(), hel=V instanceof Heli, sp=hel?70:V.speed; if(d>34) continue;
+      if(V.team!==f.team&&d<(hel?5.5:6.5)&&J.t>1){ HV1.copy(V.vel).normalize(); HUNT=true; f.hit(f.parts.torso,220,V,f.pos.clone(),HV1); HUNT=false; f.vel.addScaledVector(V.vel,.6); if(V.isPlayer){ popup('ATROPELADO!',f.pos.clone()); shake+=.5; } const p=V.parts&&(V.parts.wingL||V.parts.body); if(p&&p.alive) V.hit(p,9,f,f.pos.clone()); sfx.crunch(f.pos); break; }
+      if(d<30&&sp>40&&!(J.wk>0)&&J.t>1.5){ J.wk=1.6; const k=(1-d/34)*Math.min(1.5,sp/70); HV0.multiplyScalar(1/(d||1)); f.vel.addScaledVector(HV0,26*k); f.vel.addScaledVector(V.vel,.22*k); J.svX=(J.svX||0)+rand(-3,3)*k; J.svZ=(J.svZ||0)+rand(-4,4)*k; J.spin=rand(-1,1)*5*k; if(J.kind==='chute'){ J.open=Math.min(J.open,.15); f.vel.y-=10*k; } if(i===0&&!LIVE.auto){ shake+=.5; alertMsg('VÁCUO DO AVIÃO!'); } } }
+    // paraquedas rasgado: bot puxa o reserva sozinho; o seu é no ESPAÇO
+    if(J.torn){ J.tornT+=dt; const bot=isBotP(i); if(!J.res&&J.tornT>.5&&(bot?J.tornT>1.7:keys.Space)){ J.res=true; J.torn=false; J.tear=0; J.open=.1; if(i===0) alertMsg('RESERVA ABERTO'); } }
+    // esquiva dos bots quando há caça inimigo na cola
+    if(isBotP(i)&&J.kind==='wing'&&!(J.dcd>0)&&Math.random()<dt*1.6){ for(const p of planes){ if(!p.alive||p.team===f.team||p.landState) continue; const d=p.pos.distanceTo(f.pos); if(d>300) continue; HV0.set(0,0,-1).applyQuaternion(p.q); HV1.subVectors(f.pos,p.pos).multiplyScalar(1/d); if(HV0.dot(HV1)>.94){ jumpDodge(f,Math.random()<.5?-1:1); break; } } } } }
+function jumpDodge(f,s){ const J=f.jumping; if(!J||J.dcd>0) return; J.dg=.6; J.dgS=s; J.dcd=J.kind==='wing'?1.7:2.6; const k=J.kind==='wing'?52:16; f.vel.x+=Math.cos(f.yaw)*s*k; f.vel.z-=Math.sin(f.yaw)*s*k; if(f===fighters[0]&&AC&&!muted) noise(.2,.35,900,.7,'bandpass',300); }
+/* pistola no ar: tiro sai para onde a câmera olha, com mira ruim */
+function jumpShoot(f){ const J=f.jumping; if(J.gunT>0||J.dg>0) return; J.gunT=.2; camera.getWorldDirection(HV0); let best=null,bs=.13; const L=ALLU.concat(fighters); for(const t of L){ if(t===f||!t.alive||t.team===f.team||t.deck||t.landState) continue; HV1.subVectors(t.pos,f.pos); const d=HV1.length(); if(d>420) continue; const a=Math.acos(clamp(HV1.dot(HV0)/d,-1,1)); if(a<bs){ bs=a; best=t; } } const m=f.pos.clone(); m.y+=1.5; m.addScaledVector(HV0,3);
+  if(best){ HV1.subVectors(best.pos,m); const d=HV1.length(); HV1.addScaledVector(HV2.subVectors(best.vel,f.vel),d/520).normalize(); HV0.lerp(HV1,.85); } const s=J.kind==='wing'?.022:.014; HV0.x+=rand(-s,s); HV0.y+=rand(-s,s); HV0.z+=rand(-s,s); HV0.normalize(); const me=new THREE.Mesh(G.bullet,new THREE.MeshBasicMaterial({color:0xffe08a,fog:false})); me.scale.set(.5,.5,1.2); me.position.copy(m); scene.add(me); bullets.push({mesh:me,tr:true,pos:m,vel:HV0.clone().multiplyScalar(520).add(f.vel),life:.95,owner:f,dmg:15}); pFire(m.x,m.y,m.z,.35,.4); if(AC&&!muted) noise(.16,.09,1500,.8,'bandpass',300); shake+=.03; }
+{ const j1=jumpUpdate; jumpUpdate=function(i,dt){ const F=fighters[i], J=F.jumping; if(J&&F.alive&&dt>0&&!isBotP(i)&&i===0){ if((keys.ShiftLeft||keys.ShiftRight)&&!(J.dcd>0)){ const s=(keys.KeyD?-1:0)+(keys.KeyA?1:0); jumpDodge(F,s||(Math.random()<.5?-1:1)); } if(mouse.down) jumpShoot(F); }
+    j1(i,dt); if(!F.jumping||!F.alive||dt<=0) return; if(J.dg>0) F.g.rotation.z+=(1-J.dg/.6)*6.283*J.dgS; if(Math.abs(J.spin||0)>.05){ F.yaw+=J.spin*dt; J.spin*=Math.max(0,1-dt*1.8); }
+    if(J.kind==='chute'&&J.gear&&J.gear.can){ const c=J.gear.can; if(J.torn){ c.scale.set(.42+Math.sin(time*19)*.06,1.05+Math.sin(time*23)*.08,.42+Math.cos(time*17)*.06); c.rotation.z+=Math.sin(time*13)*.25; F.yaw+=dt*3.2; } } }; }
+{ const l0=landJump; landJump=function(i){ const F=fighters[i], v=-(F.vel.y||0), hs=Math.hypot(F.vel.x,F.vel.z), w=jKind(F)==='wing'; l0(i); if(!F.alive||R.phase!=='play') return; if(v>30||w&&hs>45){ const d=Math.max(0,(v-30)*2.6)+(w?Math.max(0,hs-45)*.7:0); if(d<3) return; F.hp-=d; F.vel.y=0; wDust(F.pos.x,F.pos.y+.5,F.pos.z,5,8,2); sfx.crunch(F.pos); if(i===0){ shake+=.6; if(!LIVE.auto) alertMsg(F.hp>0?'POUSO DURO!':'ABRIU TARDE DEMAIS'); } if(F.hp<=0) F.die(null,'queda'); } }; }
+/* marcadores de quem está no ar quando você está voando */
+const HMK=[]; function huntHud(){ const on=R.phase==='play'&&R.stage==='live'&&!LIVE.auto&&(pMode()==='plane'||pMode()==='heli'||LIVE.mode[0]==='saltando'), b=on?(LIVE.mode[0]==='saltando'?fighters[0]:pMode()==='heli'?helis[0]:player):null; let n=0; if(on&&b.pos) for(const f of fighters){ if(!f.alive||!f.jumping||f.team===player.team||n>=6) continue; const d=f.pos.distanceTo(b.pos); if(d>1100) continue; let m=HMK[n]; if(!m) m=HMK[n]=mkMarker('en',ENEMY_MK); n++; placeTag(m,HV0.copy(f.pos).setY(f.pos.y+2),{ally:false,dist:d,size:9,name:f.name+(f.jumping.kind==='wing'?' · wingsuit':' · paraquedas')}); } for(let i=n;i<HMK.length;i++) HMK[i].style.display='none'; }
+
+/* ---------- morte com física: o corpo inteiro é um corpo rígido (tomba, rola, desce escada, voa na explosão) e braços, pernas e cabeça balançam soltos ---------- */
+const RAGB=['UpperArmL','UpperArmR','LowerArmL','LowerArmR','UpperLegL','UpperLegR','LowerLegL','LowerLegR','Head_1'], RH=2.7;
+const ragPts=s=>{ const L=[]; [[.25,-2.6,.2],[.95,-.9,.8],[1.25,.6,1.05],[1.0,2.3,.95]].forEach(q=>{ for(let i=0;i<4;i++) L.push(new V3((i&1?1:-1)*q[0]*s,q[1]*s,(i&2?1:-1)*q[2]*s)); }); return L; };
+function ragStart(F,v){ if(!F.robo||!F.robot||!F.g||F.rag||camera.position.distanceToSquared(F.pos)>420*420) return; const s=F.sz||1, q=new Q().copy(F.g.quaternion), c=new V3(0,RH*s,0).applyQuaternion(q).add(F.pos), b=rbNew(c,q,ragPts(s),{im:.75,e:.12,mu:.85,cd:.003,fl:60}); b.v.copy(v); const h=F.hitDirV, k=Math.min(9,3+(F.lastDmg||20)*.06); b.v.addScaledVector(h,k); b.v.y+=rand(1.5,4); b.w.set(h.z*rand(1.8,3.6)+rand(-.6,.6),rand(-1.6,1.6),-h.x*rand(1.8,3.6)+rand(-.6,.6)); if(!F.ragB) F.ragB=RAGB.map(n=>robotBone(F.robot,n)).filter(Boolean);
+  F.rag={b,t:0,B:F.ragB.map(o=>{ const k=/Leg/.test(o.name)?.32:/Head/.test(o.name)?.4:.8; return {o,q:o.quaternion.clone(),x:0,z:0,vx:rand(-4,4),vz:rand(-4,4),lx:rand(-k,k),lz:rand(-k,k)*.8}; })}; }
+function ragTick(F,dt){ const G=F.rag, b=G.b; G.t+=dt; if(!b.sleep&&dt>0){ const u=HV0.set(0,1,0).applyQuaternion(b.q); if(u.y>.38&&G.t<4){ if(!G.ax) G.ax=new V3(b.w.x,0,b.w.z).normalize(); if(G.ax.lengthSq()<.5) G.ax.set(1,0,0); b.w.addScaledVector(G.ax,dt*9); b.st=0; } rbStep(b,Math.min(dt,.04)); if(b.hit>8&&(!G.s||G.t-G.s>.2)){ G.s=G.t; if(AC&&!muted){ const a=Math.min(.2,att(b.p)*b.hit*.02); if(a>.01){ noise(a,.12,rand(300,600),1.4,'bandpass',160); tone(rand(500,900),rand(200,300),.08,'triangle',a*.4); } } for(let i=0;i<5;i++) pSpark(b.p.x,b.p.y-1,b.p.z,12); smokeS.add(b.p.x,b.p.y-1.2,b.p.z,0,1.5,0,.9,1.2,4,DUST0,DUST1,.4,-1,.8); }
+    if(b.sleep===false&&G.t>9) b.sleep=true; const k=Math.min(1,dt*60); const w=HV0.copy(b.w).applyQuaternion(HQ.copy(b.q).conjugate()); for(const p of G.B){ const u=Math.min(1,G.t*2.2); p.vx+=((p.lx*u+w.x*.13-p.x)*42-p.vx*4.2)*dt+rand(-1,1)*b.hit*.12*k; p.vz+=((p.lz*u+w.z*.13-p.z)*42-p.vz*4.2)*dt+rand(-1,1)*b.hit*.12*k; p.x=clamp(p.x+p.vx*dt,-1.5,1.5); p.z=clamp(p.z+p.vz*dt,-1.1,1.1); } }
+  F.g.quaternion.copy(b.q); F.pos.copy(b.p).sub(HV1.set(0,RH*(F.sz||1),0).applyQuaternion(b.q)); for(const p of G.B) p.o.quaternion.copy(p.q).multiply(HQ.setFromEuler(RAGE.set(p.x,0,p.z))); if(F.cshadow){ F.cshadow.visible=true; F.cshadow.position.set(b.p.x,pGround(b.p.x,b.p.z,b.p.y)+.1,b.p.z); } }
+const RAGE=new THREE.Euler();
+{ const P=Fighter.prototype, d0=P.die, a0=P.deathAnim, s0=P.spawn, h0=P.hit; P.hit=function(part,dmg){ this.lastDmg=dmg; return h0.apply(this,arguments); };
+  P.die=function(by,why){ const was=this.alive, v=HV2.copy(this.vel).setY(this.vy||0); const r=h0&&d0.apply(this,arguments); if(was&&!this.alive&&!this.jumping&&!this.deck&&this.spawned) ragStart(this,v.clone()); return r; };
+  P.deathAnim=function(dt){ if(this.rag){ this.deathT+=dt; ragTick(this,dt); return; } if(!this.deathT&&this.fellT&&time-this.fellT<1){ this.fellT=0; ragStart(this,HV2.set(rand(-4,4),7,rand(-4,4)).clone()); if(this.rag) return; } a0.call(this,dt); };
+  P.spawn=function(){ this.rag=null; this.fellT=0; return s0.apply(this,arguments); }; const r0=robotTick; robotTick=function(F,dt){ if(F.rag&&!F.alive) return; r0(F,dt); }; const e0=endJumpFx; endJumpFx=function(F){ if(F&&!F.alive&&F.jumping) F.fellT=time; e0(F); };
+  const b0=physBlast; physBlast=function(p,sc){ b0(p,sc); const Rr=18+18*sc; for(const L of [fighters,GUARDS,civs]) for(const f of L){ if(!f.rag) continue; HV0.subVectors(f.rag.b.p,p); const d=HV0.length()||.1; if(d>Rr) continue; const k=(1-d/Rr)*30*Math.min(1.6,sc+.3); f.rag.t=Math.min(f.rag.t,1); rbKick(f.rag.b,HV0.x/d*k,Math.abs(HV0.y/d)*k*.5+k*.7,HV0.z/d*k,.12); }
+    blastFx(p,sc); }; }
+/* explosão em camadas: clarão → anel de choque no chão → estilhaços com rastro → poeira que fica */
+function blastFx(p,sc){ const g=pGround(p.x,p.z,p.y+2), h=p.y-g, near=camera.position.distanceToSquared(p)<700*700; if(!near) return; fireS.add(p.x,p.y,p.z,0,0,0,.11,34*sc,46*sc,[1,1,.94],[1,.85,.5],1,0,1); if(h<14&&g>0){ const n=Math.round(12+14*Math.min(1.5,sc)); for(let i=0;i<n;i++){ const a=i/n*6.283, s=rand(34,48)*(.5+sc*.5); smokeS.add(p.x+Math.cos(a)*2,g+.8,p.z+Math.sin(a)*2,Math.cos(a)*s,rand(1,4),Math.sin(a)*s,rand(1.1,2.2),2.5,11*sc+5,WD0,WD1,.5,-.4,2.4); } for(let i=0;i<8;i++) smokeS.add(p.x+rand(-3,3),g+1,p.z+rand(-3,3),rand(-4,4),rand(14,30)*(.6+sc*.4),rand(-4,4),rand(1.4,2.6),2.2,7,DUST0,DUST1,.7,-26,.5); }
+  for(let i=0;i<5+6*sc;i++){ const a=rand(0,6.283), s=rand(18,42); flake(p.x,p.y+1,p.z,Math.cos(a)*s,rand(8,30),Math.sin(a)*s,rand(.2,.5),rand(.1,.2),rand(.2,.6),0x2a2724,rand(4,8),0,i<4,.3); } }
+/* chapa do avião arrancada pela bala */
+{ const h0=Plane.prototype.hit; if(h0) Plane.prototype.hit=function(part,dmg,by,pt){ const r=h0.apply(this,arguments); if(pt&&this.alive&&camera.position.distanceToSquared(pt)<500*500){ const c=this.team==='A'?0xc8321f:0x2f62b5; for(let i=0;i<2;i++) if(Math.random()<.7) flake(pt.x,pt.y,pt.z,this.vel.x*.75+rand(-9,9),this.vel.y*.75+rand(-3,9),this.vel.z*.75+rand(-9,9),rand(.2,.6),.05,rand(.2,.7),i?0xb9bec4:c,rand(3,5),.03,false,.2); } return r; }; }
 /* ================= RITMO DO ROUND: batalha aérea de verdade, três cargas, reforços de paraquedas e caixas de suprimento =================
    Antes a 1ª bomba desarmada encerrava tudo aos 90 s, sem combate. Agora:
    · os caças brigam no ar antes de saltar;  · quem morre volta de paraquedas enquanto o time tiver reforços;
@@ -5263,7 +5402,7 @@ function ai(b,dt){
     const y0=b.pos.y-CITY.y, vy=b.vel.y-4, tt=(vy+Math.sqrt(vy*vy+2*BOMBG*Math.max(0,y0)))/BOMBG;
     if(b.arm>=1&&Math.hypot(b.pos.x+b.vel.x*tt-CITY.x,b.pos.z+b.vel.z*tt-CITY.z)<70) dropBomb(b);
   } else {
-    tgt=nearestEnemy(b);
+    tgt=huntPick(b,nearestEnemy(b));
     if(R.stage==='live'&&b.team==='D'){ const car=bombCarrier(); if(car&&(personIdx(b)%2===1||!tgt||tgt.pos.distanceTo(b.pos)>600)) tgt=car; }
     if(tgt&&tgt.smokeT>0){ _v4.subVectors(b.pos,tgt.pos); _v3.set(0,0,-1).applyQuaternion(tgt.q); if(_v4.dot(_v3)<0&&_v4.length()<700){ b.blindT=3; b.blindOf=tgt; tgt=nearestEnemy(b); } }
     if(b.team==='A'){ const car=bombCarrier(); if(car&&car!==b&&(!tgt||tgt.pos.distanceTo(b.pos)>900)&&(!tgt||tgt.pos.distanceTo(car.pos)>900)){ tgt=null; _v4.set(0,0,1).applyQuaternion(car.q).multiplyScalar(90); to.copy(car.pos).add(_v4).sub(b.pos); to.x+=b.esc*60; wantThr=.6; } }
@@ -5991,6 +6130,7 @@ function frame(now){
         else if(md>1/51&&lv<max&&DQ.t0&&lv-DQ.l0>=2&&md>DQ.t0*.93){ dqLevel(max); DQ.wait=1; }
         else if(md>1/51&&lv<max){ if(!DQ.t0){ DQ.t0=md; DQ.l0=lv; } DQ.good=0; if(DQ.upAt&&time-DQ.upAt<15) DQ.up=Math.min(24,(DQ.up||2)*3); dqLevel(lv+1); DQ.wait=1; }
         else if(md<1/57){ DQ.t0=0; DQ.hold=0; if(++DQ.good>=(DQ.up||2)&&lv>0){ DQ.good=0; DQ.upAt=time; dqLevel(lv-1); DQ.wait=1; } } else DQ.good=0; } } }
+    if(!paused) wreckIdle();
     if(slowT>0&&!paused){ slowT-=dt; dt*=.3; }
     if(!paused){
       time+=dt;
@@ -6004,7 +6144,7 @@ function frame(now){
     hangarTick(paused?0:rawDt>.2?.016:dt); pilotsTick(dt); equipTick(dt); crewTick(paused?0:dt);
     updateCamera(paused?0:dt);
     if(inFlight()&&!HNG.on) hud(paused?0:dt); { const cn=HNG.on||(R.stage==='live'&&(!!LIVE.board||R.phase==='end')); if(cn!==LIVE.cine){ LIVE.cine=cn; $('hud').classList.toggle('cine',cn); $('alert').style.visibility=cn?'hidden':''; $('hint').style.visibility=cn?'hidden':''; } if((HNG.on||R.phase!=='play')&&LIVE.kp&&LIVE.kp._on){ LIVE.kp._on=false; LIVE.kp.style.display='none'; } if(HNG.on||R.phase!=='play'){ const ls=document.getElementById('lvsteps'); if(ls) ls.style.display='none'; } }
-    if(R.stage==='live'){ liveCenterBar(); roundHud(); liveSteps(); takeoffHud(); } else { const lb=document.getElementById('lvbar'); if(lb) lb.style.display='none'; const ls=document.getElementById('lvsteps'); if(ls) ls.style.display='none'; if(LIVE.siteDeco) LIVE.siteDeco.forEach(d=>{ d.g.visible=false; }); }
+    if(R.stage==='live'){ liveCenterBar(); huntHud(); roundHud(); liveSteps(); takeoffHud(); } else { const lb=document.getElementById('lvbar'); if(lb) lb.style.display='none'; const ls=document.getElementById('lvsteps'); if(ls) ls.style.display='none'; if(LIVE.siteDeco) LIVE.siteDeco.forEach(d=>{ d.g.visible=false; }); }
     if(engA&&AC){
       const on=inFlight()&&pMode()==='plane'&&player.alive&&!paused, ea=player.parts?player.parts.engine.alive&&player.fuel>0:false;
       const rp=player.landState&&R.stage==='live'?(GSTATES[player.landState]?(player.rpm||0):1):1;
@@ -6034,7 +6174,7 @@ if(!FX.ok) requestAnimationFrame(frame); else (function(){
   const warm=done=>{ const gl=renderer.getContext(), px=gl.getExtension&&gl.getExtension('KHR_parallel_shader_compile'); if(!px||!gl.createProgram){ done(); return; }
     const P=[], own=['getProgramParameter','getProgramInfoLog','getShaderInfoLog','getShaderParameter','createProgram','deleteProgram'], sv={}; own.forEach(k=>{ sv[k]=gl[k]; }); const real=k=>sv[k].bind(gl), rp=real('getProgramParameter'), cp=real('createProgram'), dp=real('deleteProgram'), mats=new Set(), undo=()=>own.forEach(k=>{ delete gl[k]; if(gl[k]!==sv[k]) gl[k]=sv[k]; }), t0=performance.now();
     try{ gl.createProgram=()=>{ const p=cp(); P.push(p); return p; }; gl.deleteProgram=()=>{}; gl.getProgramParameter=(p,k)=>k===gl.ACTIVE_UNIFORMS||k===gl.ACTIVE_ATTRIBUTES?0:true; gl.getProgramInfoLog=gl.getShaderInfoLog=()=>''; gl.getShaderParameter=()=>true;
-      renderer.setRenderTarget(FX.main); renderer.compile(scene,camera); renderer.setRenderTarget(null); scene.traverse(o=>{ if(o.material) (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>mats.add(m)); }); }catch(e){ console.warn('preaquecimento',e); renderer.setRenderTarget(null); }
+      wreckWarm(); renderer.setRenderTarget(FX.main); renderer.compile(scene,camera); renderer.setRenderTarget(null); scene.traverse(o=>{ if(o.material) (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>mats.add(m)); }); }catch(e){ console.warn('preaquecimento',e); renderer.setRenderTarget(null); }
     const fin=()=>{ try{ mats.forEach(m=>m.dispose()); }catch(e){} undo(); BOOT.warm=performance.now()-t0; BOOT.np=P.length; done(); setTimeout(()=>P.forEach(p=>{ try{ dp(p); }catch(e){} }),20000); };
     const poll=()=>{ let n=0; for(const p of P) if(rp(p,px.COMPLETION_STATUS_KHR)) n++; bar.style.width=Math.round(3+n/Math.max(1,P.length)*72)+'%'; if(n>=P.length||performance.now()-t0>45000) fin(); else setTimeout(poll,60); }; setTimeout(poll,30); };
   let w0=3; const st0=step; void st0; requestAnimationFrame(()=>requestAnimationFrame(()=>warm(()=>{ w0=75; requestAnimationFrame(step); }))); BOOT.w0=()=>w0; })();

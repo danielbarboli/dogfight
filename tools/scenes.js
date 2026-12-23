@@ -145,3 +145,31 @@ exports.sp0=`RND.sup.length=0; supDrop(); console.log('#sup',RND.sup.length);`+R
 
 exports.rv0=`{ const F=fighters[0]; F.die&&F.die(null,'teste'); }`+RUN(150);
 exports.rv1=RUN(560); exports.rv2=RUN(300);
+
+const WLK=(n,x,z,w)=>`{ const F=fighters[1]; meleeAI=(f)=>{ f.in.x=0; f.in.z=0; if(f===fighters[1]){ f.in.x=${x}; f.in.z=${z}; f.in.walk=${w}; f.hp=100; } }; }`+RUN(n)+`{ const F=fighters[1], y=F.yaw+1.57; cam(F.pos.x+Math.sin(y)*10,F.pos.y+3,F.pos.z+Math.cos(y)*10,F.pos.x,F.pos.y+2.2,F.pos.z,42); console.log('#v',Math.hypot(F.vel.x,F.vel.z).toFixed(1),F.pos.y.toFixed(2)); }`;
+exports.wk0=`{ const F=fighters[1]; F.pos.set(CITY.x,mGroundY(CITY.x,CITY.z+60,CITY.y+3),CITY.z+60); F.yaw=0; }`+WLK(50,0,1,false);
+for(let i=1;i<6;i++) exports['wk'+i]=WLK(5,0,1,false);
+exports.wk6=WLK(40,1,0,false); exports.wk7=WLK(6,1,0,false); exports.wk8=WLK(40,0,1,true);
+
+const HV=(a,d,y,ly,f)=>`{ const h=window.__H, X=CITY.x+h.x, Z=CITY.z+h.z; cam(X+Math.sin(${a})*${d},CITY.y+${y},Z+Math.cos(${a})*${d},X,CITY.y+${ly},Z,${f||50}); console.log('#w',WRK.length,'corpos',WB.length,'vivo',h.alive,h.W&&h.W.C.length); }`;
+const HIT=(a,y,sc)=>`{ const h=window.__H; explode(new V3(CITY.x+h.x+Math.sin(${a})*(h.hx+.5),CITY.y+${y},CITY.z+h.z+Math.cos(${a})*(h.hz+.5)),${sc}); }`;
+exports.ha0=`window.__H=city.houses.filter(h=>h.alive&&h.hp===5)[9]; __H.hp=30; wreckHit(__H,new V3(CITY.x+__H.x+__H.hx,CITY.y+7,CITY.z+__H.z+__H.hz*.3),4.2,9,11);`+RUN(9)+HV(.9,34,13,5);
+exports.ha1=RUN(120)+HV(.9,34,13,5);
+exports.ha2=`collapseHouse(__H);`+RUN(24)+HV(.9,38,14,4); exports.ha3=RUN(22)+HV(.9,38,14,4); exports.ha4=RUN(30)+HV(.9,38,14,4); exports.ha5=RUN(260)+HV(.9,34,13,2);
+exports.tw0=`window.__H=city.houses.filter(h=>h.tower&&h.h>40)[1]; console.log('#t',__H.h,__H.hp,__H.hx);`+HIT(.8,28,.7)+RUN(40)+HV(.8,95,34,22);
+exports.tw1=`__H.wp=new V3(CITY.x+__H.x+__H.hx,CITY.y+6,CITY.z+__H.z+3); collapseHouse(__H);`+RUN(70)+HV(-.7,105,36,22); exports.tw2=RUN(40)+HV(-.7,105,36,20); exports.tw3=RUN(35)+HV(-.7,105,36,18); exports.tw4=RUN(40)+HV(-.7,105,36,15); exports.tw5=RUN(300)+HV(-.7,85,26,8);
+
+const JC=(d,h,a,f)=>`{ const F=fighters[window.__J], y=F.yaw+(${a}); cam(F.pos.x+Math.sin(y)*${d},F.pos.y+${h},F.pos.z+Math.cos(y)*${d},F.pos.x,F.pos.y+${f?2:0},F.pos.z,55); }`;
+exports.jw0=`LIVE.start='navio'; newMatch('A'); LIVE.noHangar=true;`+RUN(20)+`startRound();`+RUN(80)+`{ const i=planes.findIndex(p=>p.team==='D'); window.__J=i; setMode(i,'saltando',{pos:new V3(CITY.x+900,CITY.y+620,CITY.z+500),vel:new V3(-60,0,-30),hp:100}); player.alive=true; player.landState=null; LIVE.mode[0]='aviao'; player.pos.set(CITY.x+1010,CITY.y+650,CITY.z+560); player.vel.set(-80,-5,-40); player.speed=90; player.q.setFromUnitVectors(new V3(0,0,-1),new V3(-.86,-.12,-.47).normalize()); keys.x=0; }`+RUN(40);
+exports.jw1=RUN(30)+JC(13,4,2.3);
+exports.jc0=`{ const i=planes.findIndex((p,k)=>p.team==='D'&&k!==window.__J); window.__J=i; setMode(i,'saltando',{pos:new V3(CITY.x+60,CITY.y+200,CITY.z+60),vel:new V3(-20,-5,0),hp:100,kind:'chute'}); }`+RUN(60)+JC(24,8,1.4,1);
+exports.jc1=`chuteTear(window.__J,9);`+RUN(40)+JC(24,8,1.4,1);
+
+const RG=`cam(CITY.x+0,CITY.y+8,CITY.z+34,CITY.x+0,CITY.y+3,CITY.z+12,50);`;
+exports.rg0=`meleeAI=()=>{}; [[-7,12],[0,12],[7,12]].forEach((q,k)=>{ const g=GUARDS[k]; g.alive||0; g.pos.set(CITY.x+q[0],mGroundY(CITY.x+q[0],CITY.z+q[1],CITY.y+3),CITY.z+q[1]); g.vel.set(0,0,0); });`+RUN(3)+RG;
+exports.rg1=`GUARDS.slice(0,3).forEach((g,k)=>{ g.hitDirV.set(k-1,0,-1).normalize(); g.lastDmg=60; g.hp=0; g.die(null,'tiro'); }); `+RUN(16)+RG; exports.rg2=RUN(22)+RG; exports.rg3=RUN(140)+RG;
+exports.ex0=`explode(new V3(CITY.x+2,CITY.y+1,CITY.z+16),1);`+RUN(10)+`cam(CITY.x+10,CITY.y+14,CITY.z+72,CITY.x+4,CITY.y+7,CITY.z+16,55);`; exports.ex1=RUN(18)+`cam(CITY.x+10,CITY.y+14,CITY.z+72,CITY.x+4,CITY.y+7,CITY.z+16,55);`;
+exports.mk0=`{ const i=planes.findIndex(p=>p.team==='D'); setMode(i,'saltando',{pos:new V3(CITY.x+700,CITY.y+500,CITY.z+500),vel:new V3(-60,0,-30),hp:100}); newer=0; }`.replace(' newer=0;','')+`LIVE.mode[0]='aviao'; player.alive=true; player.landState=null; { const f=fighters.find(f=>f.jumping); player.q.setFromAxisAngle(new V3(0,1,0),Math.PI/2); player.pos.copy(f.pos).add(new V3(150,6,-20)); player.vel.set(-70,0,0); player.speed=70; camQ.copy(player.q); }`+RUN(14)+`console.log('#mk',HMK.length,HMK[0]&&HMK[0].style.cssText,HMK[0]&&HMK[0].className,pMode(),R.phase);`;
+
+const RC=`{ const g=GUARDS[1], b=g.rag&&g.rag.b, p=b?b.p:g.pos; cam(p.x+9,p.y+5,p.z+5,p.x,p.y-.5,p.z,45); console.log('#r',p.y-pGround(p.x,p.z,p.y)); }`;
+exports.rh0=exports.rg1.replace(RG,'')+RC; exports.rh1=RUN(16)+RC; exports.rh2=RUN(20)+RC; exports.rh3=RUN(160)+RC;

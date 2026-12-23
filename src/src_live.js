@@ -217,26 +217,30 @@ function jumpUpdate(i,dt){
   if(!bot){ steer=(keys.KeyA?1:0)-(keys.KeyD?1:0); dive=(keys.KeyW?1:0)-(keys.KeyS?1:0);
     if(!mouse.locked&&mouse.px!==undefined){ const nx=mouse.px/innerWidth*2-1; if(Math.abs(nx)>.12) steer-=Math.sign(nx)*(Math.abs(nx)-.12)*1.3; }
     if(keys.Space&&J.kind==='wing'&&J.t>.7) openChute(F);
-    if(J.kind==='wing'&&J.t>1&&(F.pos.y-gy<75||(J.rv&&cityDist(F.pos)<150))) openChute(F); }
+    if(J.kind==='wing'&&J.t>1&&(F.pos.y-gy<42+Math.max(0,-F.vel.y)*.72||(J.rv&&cityDist(F.pos)<150))) openChute(F); }
   else { const G=J.goal||CITY; const dg=Math.hypot(G.x-F.pos.x,G.z-F.pos.z), alt=F.pos.y-gy;
     F.yaw=angTo(F.yaw); const want=Math.atan2(G.x-F.pos.x,G.z-F.pos.z), dA=angTo(want-F.yaw); if(Math.abs(dA)>2.4){ if(!J.turn) J.turn=dA>0?1:-1; steer=J.turn; } else { J.turn=0; steer=clamp(dA*2,-1,1); }
-    if(J.kind==='wing'){ dive=alt>dg*.22+60?1:alt<dg*.1?-1:0; if((dg<170&&alt<105)||alt<55) openChute(F); }
+    if(J.kind==='wing'){ dive=alt>dg*.22+60?1:alt<dg*.1?-1:0; if((dg<170&&alt<100)||alt<45+Math.max(0,-F.vel.y)*.72) openChute(F); }
     else dive=dg>30?1:0; }
   const wing=J.kind==='wing'; F.yaw+=steer*(wing?1.25:1.5)*dt; J.roll+=(-steer*(wing?.55:.25)-J.roll)*Math.min(1,dt*4);
-  let spd=wing?(dive>0?100:dive<0?55:78):(dive>0?32:22), fall=wing?(dive>0?55:dive<0?7:15):(dive<0?7:16);
+  let spd=dive>0?34:24, fall=dive<0?10:dive>0?26:20;
   const alt=F.pos.y-gy, hd=cityDist(F.pos);
-  if(!wing&&alt>220) fall=Math.max(fall,24);
-  if(wing&&bot&&J.goal){ const dg=Math.hypot(J.goal.x-F.pos.x,J.goal.z-F.pos.z); fall=clamp((alt-95)/Math.max(6,dg/(spd*.8)),2.5,40); }
+  if(!wing&&alt>140) fall=Math.max(fall,36);
+  if(J.torn){ fall=46; spd=14; }
+  if(wing){ // energia: mergulhar troca altura por velocidade, puxar troca velocidade por altura; devagar demais, perde sustentação
+    if(!J.sp){ J.sp=clamp(F.vel.length(),58,120); J.ga=.2; } let g=dive>0?1.0:dive<0?-.16:.34; if(J.sp<48) g=Math.max(g,.7); J.ga+=(g-J.ga)*Math.min(1,dt*(dive?2.4:1.5));
+    J.sp=Math.max(38,J.sp+(36*Math.sin(J.ga)-.00115*J.sp*J.sp-Math.abs(steer)*7)*dt); spd=J.sp*Math.cos(J.ga); fall=J.sp*Math.sin(J.ga); if(bot) spd=J.sp=108; }
+  if(wing&&bot&&J.goal){ const dg=Math.hypot(J.goal.x-F.pos.x,J.goal.z-F.pos.z); fall=clamp((alt-95)/Math.max(4,dg/(spd*.85)),4,78); }
   // sempre dá para chegar na cidade: quanto mais longe, menos cai
-  if(hd>150&&alt>8){ const need=(hd-120)/spd; fall=Math.min(fall,Math.max(wing?.8:1.2,(alt-15)/Math.max(1,need))); if(!wing) spd=Math.max(spd,Math.min(30,(hd-120)/Math.max(1,(alt-10)/fall))); }
+  if(hd>150&&alt>8&&!J.torn&&!(wing&&!bot&&dive>0)){ const need=(hd-120)/spd; fall=Math.min(fall,Math.max(wing?.8:1.2,(alt-15)/Math.max(1,need))); if(!wing) spd=Math.max(spd,Math.min(30,(hd-120)/Math.max(1,(alt-10)/fall))); }
   // perto da borda e baixo: curva automática de volta para a cidade
   const pland=LV4.set(F.pos.x+Math.sin(F.yaw)*spd*alt/fall,0,F.pos.z+Math.cos(F.yaw)*spd*alt/fall);
   if(!bot&&cityDist(pland)>CITY_R&&alt<(wing?220:140)){ const want=Math.atan2(CITY.x-F.pos.x,CITY.z-F.pos.z); F.yaw+=clamp(angTo(want-F.yaw),-1,1)*(bot?1.5:.9)*dt; }
   const kk=Math.min(1,dt*(J.open<1?1.6:1.2)); J.open=Math.min(1,(J.open||0)+dt);
-  F.vel.x+=(Math.sin(F.yaw)*spd-F.vel.x)*kk; F.vel.z+=(Math.cos(F.yaw)*spd-F.vel.z)*kk; F.vel.y+=(-fall-F.vel.y)*Math.min(1,dt*(wing?1.2:2.2));
+  F.vel.x+=(Math.sin(F.yaw)*spd-F.vel.x)*kk; F.vel.z+=(Math.cos(F.yaw)*spd-F.vel.z)*kk; F.vel.y+=(-fall-F.vel.y)*Math.min(1,dt*(wing?2.6:2.2));
   F.pos.addScaledVector(F.vel,dt);
   if(Math.abs(F.pos.x)>3600||Math.abs(F.pos.z)>2900){ F.pos.x=clamp(F.pos.x,-3600,3600); F.pos.z=clamp(F.pos.z,-2900,2900); }
-  const bp=wing?1.38+(dive>0?.14:dive<0?-.25:0):.06; F.g.rotation.set(bp,F.yaw,J.roll); jumpPose(F,dt);
+  const bp=wing?1.38+clamp(((J.ga||.3)-.34)*.75,-.4,.6):.06; F.g.rotation.set(bp,F.yaw,J.roll); jumpPose(F,dt);
   if(J.gear&&!wing){ J.gear.can.rotation.z=-J.roll*.6; J.gear.can.scale.setScalar(.4+.6*Math.min(1,J.open*2.5)); }
   if(wing&&Math.random()<dt*8&&camera.position.distanceTo(F.pos)<220){ F.g.localToWorld(LV3.set(1.5,.76,0)); smokeS.add(LV3.x,LV3.y,LV3.z,0,0,0,.5,.25,.9,[1,1,1],[1,1,1],.35,0,0); F.g.localToWorld(LV3.set(-1.5,.76,0)); smokeS.add(LV3.x,LV3.y,LV3.z,0,0,0,.5,.25,.9,[1,1,1],[1,1,1],.35,0,0); }
   if(F.cshadow){ F.cshadow.visible=alt<120; F.cshadow.position.set(F.pos.x,Math.max(CITY.y+.66,gy+.35),F.pos.z); }
@@ -251,7 +255,7 @@ function landJump(i){ const F=fighters[i]; endJumpFx(F); F.jumping=null;
 function jumpCamera(dt,F){ setNear(.5); if(VM.g) VM.g.visible=false; const J=F.jumping, w=J&&J.kind==='wing';
   const c=Math.cos(F.yaw), s=Math.sin(F.yaw), back=w?28:26, up=w?8:10;
   LV3.set(F.pos.x-s*back,F.pos.y+up,F.pos.z-c*back); if(!LIVE.jc||LIVE.jc.distanceTo(LV3)>90) LIVE.jc=LV3.clone(); LIVE.jc.lerp(LV3,1-Math.exp(-6*dt)); camera.position.copy(LIVE.jc);
-  LV2.set(F.pos.x+s*34,F.pos.y-(w?12:5),F.pos.z+c*34); camera.lookAt(LV2); camera.fov+=((w?82:68)-camera.fov)*Math.min(1,3*dt);
+  LV2.set(F.pos.x+s*34,F.pos.y-(w?12:5),F.pos.z+c*34); camera.lookAt(LV2); camera.fov+=((w?80+clamp((F.vel.length()-80)*.2,0,17):68)-camera.fov)*Math.min(1,3*dt);
   if(F.g) F.g.visible=true; return F.pos; }
 /* ---------- bomba ---------- */
 /* nunca deixa a bomba dentro ou em cima de prédio, casa ou muro: vai para o ponto de caminhada mais perto */
@@ -420,7 +424,7 @@ function liveUpdate(dt){
   liveBrains(dt);
   for(let i=0;i<fighters.length;i++) if(fighters[i].jumping) jumpUpdate(i,dt);
   meleeUpdate(dt);
-  liveGround(dt);
+  liveGround(dt); huntTick(dt);
   roundTick(dt);
   boardTick(dt);
   liveSync(dt);
@@ -526,7 +530,7 @@ function liveHudExtra(dt){
   if(m==='navio'&&vehPos(0)&&!LIVE.board){ const vp=vehPos(0); placeEl(LIVE.planeMk,LV3.copy(vp).setY(vp.y+8),(LIVE.veh[0]==='heli'?'SEU HELICÓPTERO':'SEU AVIÃO')+' · '+Math.round(vp.distanceTo(me.pos))+' m',true); } else LIVE.planeMk.style.display='none';
   // salto
   if(m==='saltando'&&me.jumping){ const J=me.jumping, gy=mGroundY(me.pos.x,me.pos.z,me.pos.y+1), alt=Math.max(0,me.pos.y-gy), hs=Math.hypot(me.vel.x,me.vel.z), fall=Math.max(.5,-me.vel.y);
-    setH('stp','<div class="t">'+(J.kind==='wing'?'WINGSUIT':'PARAQUEDAS')+'</div><div class="hi"><b>ALT</b> '+Math.round(alt)+' m · <b>VEL</b> '+Math.round(hs*3.6)+' km/h<br><b>CIDADE</b> '+Math.round(cityDist(me.pos))+' m'+(BOMB.holder===0&&BOMB.state==='carried'?'<br>'+ICO.bomb+' <b>VOCÊ LEVA A BOMBA</b>':'')+'</div><div class="ctl"><b>MOUSE</b> ou <b>A/D</b> vira · <b>W</b> mergulha · <b>S</b> freia'+(J.kind==='wing'?' · <b>ESPAÇO</b> abre o paraquedas':'')+'</div>');
+    setH('stp','<div class="t">'+(J.kind==='wing'?'WINGSUIT':'PARAQUEDAS')+'</div><div class="hi"><b>ALT</b> '+Math.round(alt)+' m · <b>VEL</b> '+Math.round(hs*3.6)+' km/h · <b>QUEDA</b> '+Math.round(Math.max(0,-me.vel.y))+' m/s<br><b>CIDADE</b> '+Math.round(cityDist(me.pos))+' m'+(BOMB.holder===0&&BOMB.state==='carried'?'<br>'+ICO.bomb+' <b>VOCÊ LEVA A BOMBA</b>':'')+'</div><div class="ctl"><b>MOUSE</b> ou <b>A/D</b> vira · <b>W</b> mergulha · <b>S</b> freia'+(J.kind==='wing'?' · <b>ESPAÇO</b> abre o paraquedas':J.torn&&!J.res?' · <b>ESPAÇO</b> RESERVA':'')+' · <b>CLIQUE</b> atira · <b>SHIFT</b> esquiva'+'</div>');
     const tt=alt/fall; LV3.set(me.pos.x+me.vel.x*tt,gy,me.pos.z+me.vel.z*tt); toScreen(LV3,_sc); if(!_sc.behind){ bpip.style.display='block'; bpip.classList.toggle('good',cityDist(LV3)<CITY_R); bpip.querySelector('.t').textContent=cityDist(LV3)<CITY_R?'POUSO':'FORA DA CIDADE'; bpip.style.transform='translate('+_sc.x+'px,'+_sc.y+'px)'; } else bpip.style.display='none';
     $('cross').style.display='none'; const xh=$('xhair'); if(xh) xh.style.display='none'; }
   gunnerHud();

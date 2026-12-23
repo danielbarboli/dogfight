@@ -297,7 +297,7 @@ function ai(b,dt){
     const y0=b.pos.y-CITY.y, vy=b.vel.y-4, tt=(vy+Math.sqrt(vy*vy+2*BOMBG*Math.max(0,y0)))/BOMBG;
     if(b.arm>=1&&Math.hypot(b.pos.x+b.vel.x*tt-CITY.x,b.pos.z+b.vel.z*tt-CITY.z)<70) dropBomb(b);
   } else {
-    tgt=nearestEnemy(b);
+    tgt=huntPick(b,nearestEnemy(b));
     if(R.stage==='live'&&b.team==='D'){ const car=bombCarrier(); if(car&&(personIdx(b)%2===1||!tgt||tgt.pos.distanceTo(b.pos)>600)) tgt=car; }
     if(tgt&&tgt.smokeT>0){ _v4.subVectors(b.pos,tgt.pos); _v3.set(0,0,-1).applyQuaternion(tgt.q); if(_v4.dot(_v3)<0&&_v4.length()<700){ b.blindT=3; b.blindOf=tgt; tgt=nearestEnemy(b); } }
     if(b.team==='A'){ const car=bombCarrier(); if(car&&car!==b&&(!tgt||tgt.pos.distanceTo(b.pos)>900)&&(!tgt||tgt.pos.distanceTo(car.pos)>900)){ tgt=null; _v4.set(0,0,1).applyQuaternion(car.q).multiplyScalar(90); to.copy(car.pos).add(_v4).sub(b.pos); to.x+=b.esc*60; wantThr=.6; } }
@@ -1025,6 +1025,7 @@ function frame(now){
         else if(md>1/51&&lv<max&&DQ.t0&&lv-DQ.l0>=2&&md>DQ.t0*.93){ dqLevel(max); DQ.wait=1; }
         else if(md>1/51&&lv<max){ if(!DQ.t0){ DQ.t0=md; DQ.l0=lv; } DQ.good=0; if(DQ.upAt&&time-DQ.upAt<15) DQ.up=Math.min(24,(DQ.up||2)*3); dqLevel(lv+1); DQ.wait=1; }
         else if(md<1/57){ DQ.t0=0; DQ.hold=0; if(++DQ.good>=(DQ.up||2)&&lv>0){ DQ.good=0; DQ.upAt=time; dqLevel(lv-1); DQ.wait=1; } } else DQ.good=0; } } }
+    if(!paused) wreckIdle();
     if(slowT>0&&!paused){ slowT-=dt; dt*=.3; }
     if(!paused){
       time+=dt;
@@ -1038,7 +1039,7 @@ function frame(now){
     hangarTick(paused?0:rawDt>.2?.016:dt); pilotsTick(dt); equipTick(dt); crewTick(paused?0:dt);
     updateCamera(paused?0:dt);
     if(inFlight()&&!HNG.on) hud(paused?0:dt); { const cn=HNG.on||(R.stage==='live'&&(!!LIVE.board||R.phase==='end')); if(cn!==LIVE.cine){ LIVE.cine=cn; $('hud').classList.toggle('cine',cn); $('alert').style.visibility=cn?'hidden':''; $('hint').style.visibility=cn?'hidden':''; } if((HNG.on||R.phase!=='play')&&LIVE.kp&&LIVE.kp._on){ LIVE.kp._on=false; LIVE.kp.style.display='none'; } if(HNG.on||R.phase!=='play'){ const ls=document.getElementById('lvsteps'); if(ls) ls.style.display='none'; } }
-    if(R.stage==='live'){ liveCenterBar(); roundHud(); liveSteps(); takeoffHud(); } else { const lb=document.getElementById('lvbar'); if(lb) lb.style.display='none'; const ls=document.getElementById('lvsteps'); if(ls) ls.style.display='none'; if(LIVE.siteDeco) LIVE.siteDeco.forEach(d=>{ d.g.visible=false; }); }
+    if(R.stage==='live'){ liveCenterBar(); huntHud(); roundHud(); liveSteps(); takeoffHud(); } else { const lb=document.getElementById('lvbar'); if(lb) lb.style.display='none'; const ls=document.getElementById('lvsteps'); if(ls) ls.style.display='none'; if(LIVE.siteDeco) LIVE.siteDeco.forEach(d=>{ d.g.visible=false; }); }
     if(engA&&AC){
       const on=inFlight()&&pMode()==='plane'&&player.alive&&!paused, ea=player.parts?player.parts.engine.alive&&player.fuel>0:false;
       const rp=player.landState&&R.stage==='live'?(GSTATES[player.landState]?(player.rpm||0):1):1;
@@ -1068,7 +1069,7 @@ if(!FX.ok) requestAnimationFrame(frame); else (function(){
   const warm=done=>{ const gl=renderer.getContext(), px=gl.getExtension&&gl.getExtension('KHR_parallel_shader_compile'); if(!px||!gl.createProgram){ done(); return; }
     const P=[], own=['getProgramParameter','getProgramInfoLog','getShaderInfoLog','getShaderParameter','createProgram','deleteProgram'], sv={}; own.forEach(k=>{ sv[k]=gl[k]; }); const real=k=>sv[k].bind(gl), rp=real('getProgramParameter'), cp=real('createProgram'), dp=real('deleteProgram'), mats=new Set(), undo=()=>own.forEach(k=>{ delete gl[k]; if(gl[k]!==sv[k]) gl[k]=sv[k]; }), t0=performance.now();
     try{ gl.createProgram=()=>{ const p=cp(); P.push(p); return p; }; gl.deleteProgram=()=>{}; gl.getProgramParameter=(p,k)=>k===gl.ACTIVE_UNIFORMS||k===gl.ACTIVE_ATTRIBUTES?0:true; gl.getProgramInfoLog=gl.getShaderInfoLog=()=>''; gl.getShaderParameter=()=>true;
-      renderer.setRenderTarget(FX.main); renderer.compile(scene,camera); renderer.setRenderTarget(null); scene.traverse(o=>{ if(o.material) (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>mats.add(m)); }); }catch(e){ console.warn('preaquecimento',e); renderer.setRenderTarget(null); }
+      wreckWarm(); renderer.setRenderTarget(FX.main); renderer.compile(scene,camera); renderer.setRenderTarget(null); scene.traverse(o=>{ if(o.material) (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>mats.add(m)); }); }catch(e){ console.warn('preaquecimento',e); renderer.setRenderTarget(null); }
     const fin=()=>{ try{ mats.forEach(m=>m.dispose()); }catch(e){} undo(); BOOT.warm=performance.now()-t0; BOOT.np=P.length; done(); setTimeout(()=>P.forEach(p=>{ try{ dp(p); }catch(e){} }),20000); };
     const poll=()=>{ let n=0; for(const p of P) if(rp(p,px.COMPLETION_STATUS_KHR)) n++; bar.style.width=Math.round(3+n/Math.max(1,P.length)*72)+'%'; if(n>=P.length||performance.now()-t0>45000) fin(); else setTimeout(poll,60); }; setTimeout(poll,30); };
   let w0=3; const st0=step; void st0; requestAnimationFrame(()=>requestAnimationFrame(()=>warm(()=>{ w0=75; requestAnimationFrame(step); }))); BOOT.w0=()=>w0; })();

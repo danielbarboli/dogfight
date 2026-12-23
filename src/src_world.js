@@ -352,7 +352,7 @@ function resetCity(){
 function batchCity(){ const by=new Map(), inv=new THREE.Matrix4().copy(city.g.matrixWorld).invert(), M=new THREE.Matrix4(), nm=new THREE.Matrix3(), v=new V3();
   city.houses.forEach(h=>{ h.segs=[]; h.g.updateMatrixWorld(true); h.g.traverse(o=>{ if(!o.isMesh||!o.visible||!o.geometry.attributes.position||Array.isArray(o.material)) return; let b=by.get(o.material); if(!b) by.set(o.material,b={L:[],n:0}); const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry; b.L.push({h,g,m:M.multiplyMatrices(inv,o.matrixWorld).clone(),o:b.n}); b.n+=g.attributes.position.count; }); });
   by.forEach((b,mat)=>{ const n=b.n, P=new Float32Array(n*3), N=new Float32Array(n*3), U=mat.map?new Float32Array(n*2):null, C=mat.vertexColors?new Float32Array(n*3).fill(1):null, geo=new THREE.BufferGeometry(); b.L.forEach(e=>{ const a=e.g.attributes, c=a.position.count; nm.getNormalMatrix(e.m); for(let i=0;i<c;i++){ const d=(e.o+i)*3; v.fromBufferAttribute(a.position,i).applyMatrix4(e.m); P[d]=v.x; P[d+1]=v.y; P[d+2]=v.z; v.fromBufferAttribute(a.normal,i).applyMatrix3(nm).normalize(); N[d]=v.x; N[d+1]=v.y; N[d+2]=v.z; } if(U&&a.uv) for(let i=0;i<c;i++){ U[(e.o+i)*2]=a.uv.getX(i); U[(e.o+i)*2+1]=a.uv.getY(i); } if(C&&a.color) for(let i=0;i<c;i++){ C[(e.o+i)*3]=a.color.getX(i); C[(e.o+i)*3+1]=a.color.getY(i); C[(e.o+i)*3+2]=a.color.getZ(i); }
-      e.h.segs.push({geo,a:e.o*3,b:(e.o+c)*3,src:P.slice(e.o*3,(e.o+c)*3)}); });
+      e.h.segs.push({geo,mat,a:e.o*3,b:(e.o+c)*3,src:P.slice(e.o*3,(e.o+c)*3)}); });
     geo.setAttribute('position',new THREE.BufferAttribute(P,3)); geo.setAttribute('normal',new THREE.BufferAttribute(N,3)); if(U) geo.setAttribute('uv',new THREE.BufferAttribute(U,2)); if(C) geo.setAttribute('color',new THREE.BufferAttribute(C,3)); geo.boundingSphere=new THREE.Sphere(new V3(0,20,0),310); const me=new THREE.Mesh(geo,mat); me.castShadow=me.receiveShadow=true; city.g.add(me); me.updateMatrixWorld(true); });
   city.houses.forEach(h=>{ h.on=true; h.g.visible=false; }); }
 function houseBatch(h,on){ if(!h.segs||h.on===on) return; h.on=on; h.segs.forEach(s=>{ const p=s.geo.attributes.position; if(on) p.array.set(s.src,s.a); else p.array.fill(0,s.a,s.b); p.needsUpdate=true; }); }
@@ -381,22 +381,18 @@ function destroyCity(p){
 let _houseBoom=false; // trava: a explosão de uma casa caindo não derruba as vizinhas em cascata descontrolada
 function collapseHouse(h){
   if(!h.alive) return; h.alive=false; houseFall(h);
-  const wp=new V3(CITY.x+h.x,CITY.y+((h.h||8)*.45),CITY.z+h.z);
-  _houseBoom=true; explode(wp,.9); _houseBoom=false;
-  chunks(wp,new THREE.Color(h.col),6,28,true,null);
-  for(let n=0;n<5;n++) pFire(wp.x,wp.y,wp.z,2.2,5);
-  city.burn.push(wp);
+  if(city.burn.length<9&&Math.random()<.4) city.burn.push(new V3(CITY.x+h.x,CITY.y+1.5,CITY.z+h.z));
 }
-function damageHousesAt(wp,rad,dmg){
+function damageHousesAt(wp,rad,dmg,by){
   if(_houseBoom||typeof city==='undefined'||!city.alive||(typeof R!=='undefined'&&R.phase==='buy')) return;
   const alto=wp.y>CITY.y+30; if(wp.y>CITY.y+66) return;                                  // só explosões perto do chão derrubam casa
   const lx=wp.x-CITY.x, lz=wp.z-CITY.z; if(Math.hypot(lx,lz)>300) return; // fora da cidade
   for(const h of city.houses){ if(!h.alive||alto&&!h.tower) continue;
     if(h.hp===undefined){ h.hp=h.hpMax=10; } // torre d'água / celeiro não tinham hp: dá um padrão pra serem destrutíveis também
-    const reach=rad+(h.hx||6)*.5, d=Math.hypot(h.x-lx,h.z-lz); if(d>reach) continue;
-    h.hp-=dmg*(1-d/reach*.5);
+    const reach=rad+(h.hx||6)*.5, d=Math.hypot(h.x-lx,h.z-lz); if(d>reach) continue; const gun=dmg<2; h.wp=wp.clone?wp.clone():new V3(wp.x,wp.y,wp.z); if(by) h.by=by;
+    if(gun&&d>(h.hx||6)+(h.hz||6)) continue; h.hp-=gun?dmg*.12:dmg*(1-d/reach*.85); // bala só lasca o ponto atingido; explosão abala a casa toda
+    if(h.hp>0) wreckHit(h,h.wp,gun?1.3:rad*.27,gun?dmg*.8:dmg*1.5,gun?5:9+rad*.35);
     if(h.hp<=0) collapseHouse(h);
-    else pSmoke(CITY.x+h.x,CITY.y+(h.h||8)*.6,CITY.z+h.z,false,1.5);
   }
 }
 function cityUpdate(dt){

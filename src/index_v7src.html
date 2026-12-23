@@ -829,6 +829,7 @@ function shoot(pl,w){
   if(pl.isPlayer){
     let best=null,bs=.3;
     for(let i=0;i<bots.length;i++){ const t=bots[i]; if(!t.alive) continue; _v3.subVectors(t.pos,pl.pos); const dd=_v3.length(); if(dd>850) continue; _v3.normalize(); const an=Math.acos(clamp(_v3.dot(fwd),-1,1)); if(an<bs){ bs=an; best=t; } }
+    { const jt=huntAssist(pl,fwd,best?bs*.9:.3); if(jt) best=jt; }
     if(best){ _v3.subVectors(best.pos,muz); const d0=_v3.length(); _v3.addScaledVector(_v4.subVectors(best.vel,pl.vel),d0/w.speed); _v3.y+=.5*BG*Math.pow(d0/w.speed,2); _v3.normalize(); dir.lerp(_v3,.95).normalize(); }
   }
   dir.x+=rand(-sp,sp); dir.y+=rand(-sp,sp); dir.z+=rand(-sp,sp); dir.normalize();

@@ -291,7 +291,7 @@ class Fighter{
   aimDir(out){ const cp=Math.cos(this.pitch); return out.set(Math.sin(this.yaw)*cp,Math.sin(this.pitch),Math.cos(this.yaw)*cp); }
   grounded(){ return this.pos.y<=mGroundY(this.pos.x,this.pos.z,this.pos.y)+.06; }
   hit(part,dmg,by,pt,dir){
-    if(this.jumping&&R.stage==='live') dmg*=.4; // descendo de paraquedas é difícil de acertar em cheio
+    if(this.jumping&&R.stage==='live'&&!HUNT) dmg*=.4; // descendo de paraquedas é difícil de acertar em cheio
     if(!this.alive) return;
     if(this.civ) civHurt(this,by);
     let mul=PMUL[part.name]||1; if(part.name==='head'&&this.items.helmet) mul*=.55; if(part.name==='torso'&&this.items.armor) mul*=.6;
@@ -521,18 +521,10 @@ function fireRay(sh,o,d,W){
     if(w.hit!=='ground'&&w.hit.house) hitHouseWall(w.hit.house,end); if(w.hit.dyn) dynShot(w.hit.dyn,end,d); }
 }
 /* ---------- parede da casa racha e desmorona em pedaços conforme leva tiro ---------- */
-function hitHouseWall(house,end){
+function hitHouseWall(house,end,k){
   if(!house.alive||house.hp==null) return;
-  house.hp--; chunks(end,new THREE.Color(house.col),2,9,false,null);
-  if(house.hp<=0){
-    house.alive=false; houseFall(house);
-    const wp=new V3(CITY.x+house.x,CITY.y+Math.min(5,(house.h||10)*.3),CITY.z+house.z);
-    chunks(wp,new THREE.Color(house.col),9,26,true,null);
-    for(let i=0;i<4;i++) pFire(wp.x,wp.y,wp.z,2.2,5);
-    pSmoke(wp.x,wp.y+2,wp.z,true,2.2);
-    city.burn.push(wp);
-    if(camera.position.distanceTo(wp)<160) shake=Math.max(shake,.35);
-  }
+  chunks(end,new THREE.Color(house.col),2,9,false,null); if(Math.random()<.3) wGlass(end,2);
+  house.wp=end.clone(); wreckHit(house,end,1.1,.42*(k||1),4);
 }
 function boxNormal(b,p){ const dx=(p.x-b.x)/b.hx, dz=(p.z-b.z)/b.hz, dy=(p.y-(b.y0+b.y1)/2)/((b.y1-b.y0)/2); const ax=Math.abs(dx), az=Math.abs(dz), ay=Math.abs(dy); return ay>ax&&ay>az?_kb.set(0,Math.sign(dy),0):ax>az?_kb.set(Math.sign(dx),0,0):_kb.set(0,0,Math.sign(dz)); }
 /* em 3ª pessoa a câmera fica de lado: o tiro sai do cano e vai exatamente para o que está no centro da tela */
@@ -801,7 +793,7 @@ function meleeUpdate(dt){
   if(hitMarkT>0) hitMarkT-=dt; if(dmgDirT>0) dmgDirT-=dt;
   if(splat>0) splat=Math.max(0,splat-dt*.35); const bs=$('bsplat'); if(bs) bs.style.opacity=(splat*.9).toFixed(3);
   // mira dinâmica e indicador de dano
-  const ch=$('xhair'); if(ch){ const on=me.alive&&!me.jumping&&R.phase==='play'&&!me.scoped&&(mcam.fp||R.stage==='live'); ch.style.display=on?'block':'none'; if(on){ const gap=6+me.spreadNow()*900; if(ch.style.setProperty) ch.style.setProperty('--gap',Math.min(60,gap).toFixed(1)+'px'); ch.className=hitMarkT>0?(hitHead?'hit head':'hit'):''; } }
+  const ch=$('xhair'); if(ch){ const on=me.alive&&R.phase==='play'&&!me.scoped&&(mcam.fp||R.stage==='live'); ch.style.display=on?'block':'none'; if(on){ const gap=6+me.spreadNow()*900; if(ch.style.setProperty) ch.style.setProperty('--gap',Math.min(60,gap).toFixed(1)+'px'); ch.className=hitMarkT>0?(hitHead?'hit head':'hit'):''; } }
   const sc=$('scope2'); if(sc) sc.style.display=me.alive&&me.scoped?'block':'none';
   const dd=$('dmgdir'); if(dd){ dd.style.opacity=dmgDirT>0?Math.min(1,dmgDirT):0; dd.style.transform='translate(-50%,-50%) rotate('+(-dmgDirA)+'rad)'; }
   const mc=$('mcross'); if(mc) mc.style.display='none';

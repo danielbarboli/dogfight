@@ -47,10 +47,10 @@ function rbSub(b,h){
       b.wt+=h; const buoy=b.wt<b.fl?1.9:Math.max(.55,1.9-(b.wt-b.fl)*.7); v.y+=GR*buoy*dep*h; const k=Math.max(0,1-(2.4+sp*.03)*dep*h); v.multiplyScalar(k); w.multiplyScalar(k); b.air=0; if(p.y<-8) b.gone=true; }
     return; }
   // parede (casa, muro, contêiner, navio): sai pela face mais próxima e perde velocidade nela
-  const L=colNear(p.x,p.z); if(L) for(let i=0;i<L.length;i++){ const o=L[i], rr=b.r*.55; if(o.house&&!o.house.alive) continue; if(p.y>=o.y1-.05||p.y<o.y0-2) continue; const dx=p.x-o.x, dz=p.z-o.z, px=o.hx+rr-Math.abs(dx), pz=o.hz+rr-Math.abs(dz); if(px<=0||pz<=0) continue;
+  const L=colNear(p.x,p.z); if(L) for(let i=0;i<L.length;i++){ const o=L[i], rr=b.r*.55; if(o.house&&(!o.house.alive||o.house===b.own)) continue; if(p.y>=o.y1-.05||p.y<o.y0-2) continue; const dx=p.x-o.x, dz=p.z-o.z, px=o.hx+rr-Math.abs(dx), pz=o.hz+rr-Math.abs(dz); if(px<=0||pz<=0) continue;
     const pt=o.y1-p.y; if(pt<Math.min(px,pz)&&pt<b.r*.6) continue; // quase no topo: o contato de piso resolve
     let im; if(px<pz){ const s=Math.sign(dx||1); p.x+=s*px; im=-v.x*s; if(im>0){ v.x*=-b.e; v.z*=.8; w.z+=s*im*.25/b.r; } } else { const s=Math.sign(dz||1); p.z+=s*pz; im=-v.z*s; if(im>0){ v.z*=-b.e; v.x*=.8; w.x-=s*im*.25/b.r; } }
-    if(im>b.hit) b.hit=im; if(o.house&&im>18&&b.im<.9&&!b.hh){ b.hh=true; damageHousesAt(p,3,4); } }
+    if(im>b.hit) b.hit=im; if(o.house&&im>18&&b.im<.9&&!b.hh){ b.hh=true; if(!b.own) damageHousesAt(p,3,4); else if(im>24) damageHousesAt(p,5,2.1); } }
   if(p.y-b.r>g0+(terr?2:0)){ b.st=0; b.air+=h; return; }
   // contato: cada ponto que afundou recebe impulso normal + atrito, aplicado fora do centro (é isso que faz tombar e rolar)
   if(terr&&Math.abs(p.x-CITY.x)+Math.abs(p.z-CITY.z)>300) pNormal(p.x,p.z,nn); else nn.copy(UPY);
@@ -160,7 +160,7 @@ function ruinAdd(h){ if(!h.hx) return -1; if(!RUIN.m){ const r=mulberry(77), L=[
       RUIN.m=new THREE.InstancedMesh(vmerge(L),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,metalness:0}),city.houses.length+4); RUIN.m.frustumCulled=false; RUIN.m.castShadow=RUIN.m.receiveShadow=true; RUIN.m.count=0; scene.add(RUIN.m); }
   const k=RUIN.n++; RUIN.m.count=RUIN.n; ruinPut(k,h,0); RUIN.m.setColorAt(k,FCOL.set(h.col).lerp(PCW,.25)); RUIN.m.instanceColor.needsUpdate=true; return k; }
 const PCW=new THREE.Color(0xb8b0a2);
-function ruinPut(k,h,u){ PMX.compose(PV[8].set(CITY.x+h.x,CITY.y+.15-(1-u)*3.2,CITY.z+h.z),PQ.identity(),PV[9].set(h.hx/8.6,Math.min(1.25,(h.h||9)/11),h.hz/8.6)); RUIN.m.setMatrixAt(k,PMX); RUIN.m.instanceMatrix.needsUpdate=true; }
+function ruinPut(k,h,u){ PMX.compose(PV[8].set(CITY.x+h.x,CITY.y+.15-(1-u)*3.2,CITY.z+h.z),PQ.setFromAxisAngle(UPY,(k*2.399)%6.283),PV[9].set((h.hx+h.hz)/17.2,.62,(h.hx+h.hz)/17.2)); RUIN.m.setMatrixAt(k,PMX); RUIN.m.instanceMatrix.needsUpdate=true; }
 function houseFall(h,quiet){ const g=h.g; if(!g.userData.p0){ g.userData.p0=g.position.clone(); g.userData.r0=g.rotation.clone(); } houseBatch(h,false); g.visible=true; FALLS.push({h,g,t:0,T:h.tower?2.8:quiet?1.1:1.5,tx:rand(-.22,.22)*(h.tower?.5:1),tz:rand(-.22,.22)*(h.tower?.5:1),H:(h.h||9)+3,k:ruinAdd(h)}); const n=quiet?7:20; rubble(PV[13].set(CITY.x+h.x,CITY.y+(h.h||8)*.45,CITY.z+h.z),h.col,n,(h.hx||6)*.9,(h.hz||6)*.9,(h.h||8)*.6); }
 function fallsTick(dt){ for(let i=FALLS.length-1;i>=0;i--){ const f=FALLS[i], g=f.g, p0=g.userData.p0, r0=g.userData.r0; f.t+=dt; const u=Math.min(1,f.t/f.T), e=u*u; g.position.set(p0.x+rand(-.12,.12)*(1-u),p0.y-e*f.H,p0.z+rand(-.12,.12)*(1-u)); g.rotation.set(r0.x+f.tx*e,r0.y,r0.z+f.tz*e); if(f.k>=0&&f.k<RUIN.n) ruinPut(f.k,f.h,clamp(u*1.6-.6,0,1));
     if(Math.random()<dt*34){ const a=rand(0,6.28), hx=(f.h.hx||6), hz=(f.h.hz||6); smokeS.add(CITY.x+f.h.x+Math.cos(a)*hx,CITY.y+rand(.5,3),CITY.z+f.h.z+Math.sin(a)*hz,Math.cos(a)*rand(5,13),rand(1,6),Math.sin(a)*rand(5,13),rand(1.6,3),4,15,DUST0,DUST1,.55,-1,.9); }
@@ -263,7 +263,7 @@ function planeContact(p,dt){
   for(let i=0;i<CPT.length;i++){ const c=CPT[i], wing=i>2, part=wing?p.parts[c[0]]:null; if(wing&&!part.alive) continue; if(i===2&&!p.parts.tail.alive) continue;
     p.root.localToWorld(w.set(c[1],c[2],c[3])); let o=boxAt(w,.2)||(ship?shipBox(w):null); if(o&&o.dyn) o=null;
     if(o&&o.hull&&p.liftT!==undefined&&time-p.liftT<2.5) o=null;
-    if(o){ if(o.house){ o.house.hp=0; collapseHouse(o.house); }
+    if(o){ if(o.house){ const q=o.house; if(q.tower&&(q.hp-=wing?5:15)>0){ wreckHit(q,w,wing?3.2:6.5,wing?9:16,10); } else { q.hp=0; q.wp=w.clone(); collapseHouse(q); } }
       if(wing){ p.breakPart(part,false); p.vel.multiplyScalar(.8); planeKick(p,(i===3?-1:1)*3.4,0); _q1.setFromAxisAngle(AY,(i===3?1:-1)*.28); p.q.multiply(_q1); if(p.isPlayer) shake+=.7; if(!p.alive) return; continue; }
       if(!p.alive) return; if(i===2&&p.parts.tail.alive){ p.breakPart(p.parts.tail,false); p.vel.multiplyScalar(.8); continue; } p.kill(null,'crash'); return; }
     let gy=pGround(w.x,w.z,w.y+3); const terr=PGx.terr, wat=gy<0; if(wat) gy=0; const d=gy-w.y; if(d<=0) continue;
