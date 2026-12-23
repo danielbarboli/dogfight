@@ -132,7 +132,7 @@ function vegTick(){ const c=camera.position; for(let i=0;i<VEG.length;i++){ cons
       // caixa da célula inteira para o corte por câmera funcionar com instâncias
       const gg=new THREE.BufferGeometry(); for(const a in g.attributes) gg.setAttribute(a,g.attributes[a]); if(g.index) gg.setIndex(g.index); gg.boundingSphere=new THREE.Sphere(new V3(cx,90,cz),CL*.86); im.geometry=gg; scene.add(im); return im; };
     const h=mk(hi), l=lo?mk(lo):null; if(l) l.castShadow=l.receiveShadow=false; VEG.push({x:cx,z:cz,hi:h,lo:l,near,far}); });
-  cells(trees,treeHi,treeLo,1250,1e9,true); cells(palms,palmHi,palmLo,1050,4200,true); cells(bushes,bushHi,null,1000,0,false); cells(rocks,bg,null,2100,0,true,rockM);
+  cells(trees,treeHi,treeLo,760,1e9,true); cells(palms,palmHi,palmLo,700,4200,true); cells(bushes,bushHi,null,1000,0,false); cells(rocks,bg,null,2100,0,true,rockM);
   VEG.palmHi=palmHi; VEG.treeHi=treeHi; VEG.bushHi=bushHi; VEG.mat=vm; VEG.rock=bg; VEG.rockM=rockM;
 })();
 

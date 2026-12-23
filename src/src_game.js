@@ -1004,8 +1004,8 @@ function playUpdate(dt){
   window.__showErr=show; }
 let last=performance.now();
 const DQ={ema:1/60,t:0,good:0,L:[],cpu:0,wait:6,cap:0,pr:0};
-// nitidez: nunca abaixo de 1 ponto por pixel de tela, mesmo com o zoom do navegador reduzido
-DQ.cap=DQ.pr=clamp((window.devicePixelRatio||1)*1.25,1,1.5); renderer.setPixelRatio(DQ.cap);
+// nitidez: sempre um pouco acima do pixel de tela, mesmo com o zoom do navegador reduzido
+DQ.cap=DQ.pr=clamp((window.devicePixelRatio||1)*1.25,.88,1.5); renderer.setPixelRatio(DQ.cap);
 /* qualidade automática: mede a MEDIANA dos quadros (engasgo de carregamento não conta), nunca tira o antisserrilhado e só mexe na nitidez
    se a placa de vídeo for mesmo o gargalo. Antes, o engasgo da abertura derrubava a imagem para o pior nível e ela ficava serrilhada */
 function dqLevel(n){ DQ.lv=n; FX.quality=n>=1?1:2; const sm=n>=2?1024:2048; if(sun.shadow.mapSize.x!==sm){ sun.shadow.mapSize.set(sm,sm); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } } const pr=DQ.cap*(n>=6?.7:n>=5?.8:n>=4?.88:n>=3?.94:1); if(Math.abs(pr-DQ.pr)>.01){ DQ.pr=pr; renderer.setPixelRatio(pr); FX.resize(); } }
@@ -1018,8 +1018,8 @@ function frame(now){
   try{
     if(R.phase!==DQ.ph){ DQ.ph=R.phase; DQ.wait=Math.max(DQ.wait,4); DQ.L.length=0; DQ.t=0; } // tela nova compila materiais: espera assentar
     if(rawDt>0&&rawDt<.2&&!paused&&!document.hidden){ if(DQ.wait>0) DQ.wait-=rawDt; else { DQ.t+=rawDt; DQ.L.push(rawDt); if(DQ.t>3&&DQ.L.length>40){ const q=DQ.L.sort((a,b)=>a-b), md=DQ.ema=q[q.length>>1], lv=DQ.lv||0, max=DQ.cpu>.6*md?2:6; DQ.t=0; DQ.L=[];
-        if(md>1/43&&lv<max){ DQ.good=0; if(DQ.upAt&&time-DQ.upAt<15) DQ.up=Math.min(24,(DQ.up||2)*3); dqLevel(lv+1); DQ.wait=1; }
-        else if(md<1/52){ if(++DQ.good>=(DQ.up||2)&&lv>0){ DQ.good=0; DQ.upAt=time; dqLevel(lv-1); DQ.wait=1; } } else DQ.good=0; } } }
+        if(md>1/51&&lv<max){ DQ.good=0; if(DQ.upAt&&time-DQ.upAt<15) DQ.up=Math.min(24,(DQ.up||2)*3); dqLevel(lv+1); DQ.wait=1; }
+        else if(md<1/57){ if(++DQ.good>=(DQ.up||2)&&lv>0){ DQ.good=0; DQ.upAt=time; dqLevel(lv-1); DQ.wait=1; } } else DQ.good=0; } } }
     if(slowT>0&&!paused){ slowT-=dt; dt*=.3; }
     if(!paused){
       time+=dt;
