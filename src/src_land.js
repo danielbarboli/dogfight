@@ -81,7 +81,7 @@ function landPatch(m,inst){ m.onBeforeCompile=s=>{ s.uniforms.noi=gU.noi; s.unif
   for(let qj=0;qj<NQ;qj++) for(let qi=0;qi<NQ;qi++){ const P=new Float32Array((S+1)*(S+1)*3), N=new Float32Array(P.length), I=[]; let mx=-99, o=0;
     for(let j=0;j<=S;j++) for(let i=0;i<=S;i++){ const a=qi*S+i, b=qj*S+j, h=HG[b*TN+a], n=nor(a,b); if(h>mx) mx=h; P[o]=-TS/2+a*TC; P[o+1]=h; P[o+2]=-TS/2+b*TC; N[o]=n[0]; N[o+1]=n[1]; N[o+2]=n[2]; o+=3; }
     if(mx<-12) continue; for(let j=0;j<S;j++) for(let i=0;i<S;i++){ const k=j*(S+1)+i; I.push(k,k+S+1,k+1,k+1,k+S+1,k+S+2); }
-    const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(P,3)); g.setAttribute('normal',new THREE.BufferAttribute(N,3)); g.setIndex(I); const m=new THREE.Mesh(g,mat); m.receiveShadow=true; scene.add(m); }
+    const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(P,3)); g.setAttribute('normal',new THREE.BufferAttribute(N,3)); g.setIndex(I); const m=new THREE.Mesh(g,mat); m.receiveShadow=true; m.renderOrder=1; /* depois do que está na frente */ scene.add(m); }
 })();
 
 /* ================= rochedos e vegetação ================= */
