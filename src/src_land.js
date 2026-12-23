@@ -76,7 +76,7 @@ function landPatch(m,inst){ m.onBeforeCompile=s=>{ s.uniforms.noi=gU.noi; s.unif
      .replace('#include <aomap_fragment>','reflectedLight.directDiffuse*=lVis; reflectedLight.directSpecular*=lVis*.4; reflectedLight.indirectDiffuse*='+(inst?'.95':'lH.b')+';'); };
   m.userData.nobake=true; m.customProgramCacheKey=()=>'land'+(inst?1:0); return m; }
 (function(){ // malha do terreno em quadros, para a placa pular o que está fora da tela
-  const NQ=10, S=(TN-1)/NQ, mat=landPatch(new THREE.MeshStandardMaterial({color:0xffffff,roughness:.96,metalness:0,envMapIntensity:.55}));
+  const NQ=5, S=(TN-1)/NQ, mat=landPatch(new THREE.MeshStandardMaterial({color:0xffffff,roughness:.96,metalness:0,envMapIntensity:.55}));
   const nor=(i,j)=>{ const g=(a,b)=>HG[clamp(b,0,TN-1)*TN+clamp(a,0,TN-1)]; const x=g(i-1,j)-g(i+1,j), z=g(i,j-1)-g(i,j+1), l=Math.hypot(x,2*TC,z); return [x/l,2*TC/l,z/l]; };
   for(let qj=0;qj<NQ;qj++) for(let qi=0;qi<NQ;qi++){ const P=new Float32Array((S+1)*(S+1)*3), N=new Float32Array(P.length), I=[]; let mx=-99, o=0;
     for(let j=0;j<=S;j++) for(let i=0;i<=S;i++){ const a=qi*S+i, b=qj*S+j, h=HG[b*TN+a], n=nor(a,b); if(h>mx) mx=h; P[o]=-TS/2+a*TC; P[o+1]=h; P[o+2]=-TS/2+b*TC; N[o]=n[0]; N[o+1]=n[1]; N[o+2]=n[2]; o+=3; }

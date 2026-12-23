@@ -514,7 +514,7 @@ function fireRay(sh,o,d,W){
   if(sh.isPlayer||Math.random()<.3||W===MWEAP.sniper) tracer(_ka,end);
   if(hitF){ const dm=R.stage==='live'?(sh.guard?.35:sh.isPlayer&&!sh.botCtl?1:.8):1; hitF.hit(hitP,W.dmg*dm*(1-Math.min(.35,best/W.range*.35)),sh,end,d); sfx.hit(end); }
   else if(w.hit&&!hitH){ const n=w.hit==='ground'?_kb.set(0,1,0):boxNormal(w.hit,end); bulletHole(end,n.clone()); for(let i=0;i<9;i++) pSpark(end.x,end.y,end.z,22); for(let i=0;i<2;i++) smokeS.add(end.x,end.y,end.z,n.x*4+rand(-2,2),n.y*4+rand(0,3),n.z*4+rand(-2,2),rand(.4,.7),rand(.4,.7),rand(1.2,1.8),DUST0,DUST1,.4,-2,.6); if(camera.position.distanceTo(end)<120) sfx.hit(end);
-    if(w.hit!=='ground'&&w.hit.house) hitHouseWall(w.hit.house,end); if(w.hit.dyn) dynShot(w.hit.dyn,end,d); }
+    if(w.hit!=='ground'&&w.hit.house) hitHouseWall(w.hit.house,end); if(w.hit.dyn) dynShot(w.hit.dyn,end,d); if(w.hit.wl) wallShot(w.hit.wl,end,W.dmg,d); }
 }
 /* ---------- parede da casa racha e desmorona em pedaços conforme leva tiro ---------- */
 function hitHouseWall(house,end,k){
@@ -943,7 +943,7 @@ function buildArenaProps(){
   const wall=(x,z,len,ax,h,gap)=>{ const n=gap?2:1;
     for(let i=0;i<n;i++){ const sub=gap?(len-gap)/2:len, off=gap?(i?1:-1)*(gap+sub)/2:0;
       const px=ax==='x'?x+off:x, pz=ax==='x'?z:z+off, hx=ax==='x'?sub/2:1.1, hz=ax==='x'?1.1:sub/2;
-      add(new THREE.BoxGeometry(hx*2,h,hz*2),concM,px,h/2,pz); add(new THREE.BoxGeometry(hx*2+.5,.5,hz*2+.5),concM,px,h+.2,pz); col(px,pz,hx+.12,hz+.12,h+.45,true); } };
+      col(px,pz,hx+.12,hz+.12,h+.45,true); WLIST.push({x:px,z:pz,hx,hz,h,ax,gy,o:COL[COL.length-1],p:PLAT[PLAT.length-1]}); } }; const WLIST=[];
   const tower=(x,z)=>{ // andaime de dois níveis para sniper
     const leg=new THREE.BoxGeometry(.5,15,.5); [[-4,-4],[4,-4],[-4,4],[4,4]].forEach(p=>add(leg,rust,x+p[0],7.5,z+p[1]));
     for(const h of [7.5,14.2]){ for(let i=0;i<4;i++){ const a=i*Math.PI/2; add(new THREE.BoxGeometry(8.6,.3,.3),rust,x+Math.cos(a)*4,h-3.5,z+Math.sin(a)*4,a); } }
@@ -1022,7 +1022,7 @@ function buildArenaProps(){
     if(RAMPS.some(r2=>Math.abs(x-r2.x)<r2.hx+7&&Math.abs(z-r2.z)<r2.hz+7)) continue; crate(x,z,3.4,rand(0,6),Math.random()<.5); if(Math.random()<.6){ drum(x+5,z+2); drum(x+6.6,z+4); } }
   setTimeout(contactShade,0);
   // centenas de peças paradas viram poucas malhas (uma por material): muito menos chamadas de desenho
-  arenaProps.updateMatrixWorld(true); mergeJointMeshes(arenaProps);
+  arenaProps.updateMatrixWorld(true); mergeJointMeshes(arenaProps); wallBuild(WLIST,concM);
 }
 
 /* ---------- capim e flores no chão da cidade: tufos instanciados por célula, balançam com o vento e somem suavemente de longe ---------- */

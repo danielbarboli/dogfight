@@ -222,3 +222,8 @@ exports.pe=`{ const h=city.houses.find(h=>h.tower&&h.alive); wreckFall(h,false,n
 exports.cp=`cityPrep(); wreckWarm(); lateWarm(); renderScene();`;
 
 exports.ch0=`{ const o=COL.find(q=>q.house&&q.house.tower&&!q.sub&&!q.house.g.userData.skel), f=fighters[0]; f.alive=true; window.__cw=[o.x+o.hx+2,o.z]; }`+`for(let k=0;k<50;k++){ const f=fighters[0]; f.pos.set(__cw[0],CITY.y+.3,__cw[1]); f.yaw=Math.PI/2; f.pitch=0; f.vel.set(0,0,0); frameId++; liveTPCamera(f,1/60); } camera.updateMatrixWorld(true); renderScene(); console.log('#cam '+TPC.pos.distanceTo(fighters[0].pos).toFixed(1)+' escondido '+!!CHF);`;
+exports.wl0=`{ const W=WLS.w.find(W=>W.C.length>5&&W.q.hx+W.q.hz>7); window.__W=W; const q=W.q; cam(q.x+(q.ax==='x'?6:16),q.gy+8,q.z+(q.ax==='x'?16:6),q.x,q.gy+3,q.z,55); }`;
+exports.wl1=`{ const q=__W.q; explode(new V3(q.x+(q.ax==='x'?-2:-3),q.gy+1.5,q.z+(q.ax==='x'?-3:-2)),1); }`+RUN(22)+exports.wl0.replace('window.__W=W;','');
+exports.wl2=RUN(200)+exports.wl0.replace('window.__W=W;','');
+exports.lp0=`{ const L=city.trunks.filter(t=>t.lamp!==undefined&&!t.dead)[3]; window.__L=L; physBlast(new V3(CITY.x+L[0]+3,CITY.y+1,CITY.z+L[1]),1); }`+RUN(30)+`cam(CITY.x+__L[0]+18,CITY.y+10,CITY.z+__L[1]+18,CITY.x+__L[0],CITY.y+4,CITY.z+__L[1],55);`;
+exports.wl3=`{ const q=__W.q; for(const [n,L] of [['f',fighters],['g',GUARDS],['c',civs]]) L.forEach((f,i)=>{ const d=Math.hypot(f.pos.x-q.x,f.pos.z-q.z); if(d<26&&f.alive) console.log('#'+n+i+' '+f.name+' d'+d.toFixed(0)+' y '+(f.pos.y-q.gy).toFixed(2)+' chao '+(mGroundY(f.pos.x,f.pos.z,f.pos.y)-q.gy).toFixed(2)+' vis '+f.g.visible+' cul '+f._culled+' vy '+f.vy); }); }`;
