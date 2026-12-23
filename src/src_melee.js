@@ -250,7 +250,7 @@ class Fighter{
     if(R.stage==='live'){ if(!(typeof robotify==='function'&&robotify(this))&&typeof dogify==='function') dogify(this); }
     // arma no corpo (terceira pessoa)
     this.gunG=null; if(soldier){ const gg=new THREE.Group(); const handR=this.robo&&this.rparts&&this.rparts.armR&&this.rparts.armR[2];
-      if(handR){ gg.position.set(.02,-.04,.06); gg.rotation.set(0,Math.PI/2,-Math.PI/2); gg.scale.setScalar(1.28); handR.add(gg); } // arma um pouco maior/mais presente na mão (pedido antigo: "armas pequenininhas")
+      if(this.robo&&this.arms){ g.add(gg); } else if(handR){ gg.position.set(.02,-.04,.06); gg.rotation.set(0,Math.PI/2,-Math.PI/2); gg.scale.setScalar(1.28); handR.add(gg); } // arma um pouco maior/mais presente na mão (pedido antigo: "armas pequenininhas")
       else { if(this.robo){ gg.position.set(-.22,.02,.36); gg.scale.setScalar(1.45); } else gg.position.set(-.07,.17,.16); spine.add(gg); }
       this.gunG=gg; this.setWeapon(this.weapon); }
     const S=(obj,x,y,z,r)=>({obj,c:new V3(x,y,z),r});
@@ -273,7 +273,7 @@ class Fighter{
     this.limp=false; this.legsCut=0; this.armsCut=0; this.g.rotation.z=0;
     Object.assign(this,{hp:100,vel:new V3(),vy:0,react:0,reactSide:0,bleed:0,walk:0,lastAtt:null,lastHitT:-9,deathT:0,wounds:0,target:null,stumpsL:[],dead:null,hitDirV:new V3(),crouch:0,defusing:false,recoil:0,fireT:0,reloadT:0,shots:0,kick:0,trig:false,scoped:false,stam:100});
     this.ammo={}; for(const k in MWEAP){ this.ammo[k]={mag:MWEAP[k].mag,res:MWEAP[k].reserve}; }
-    this.primary=this.weapon==='pistola'?'fuzil':this.weapon;
+    if(R.stage==='live'&&!this.civ){ if(this.guard) this.primary=this.weapon; else { this.primary=this.buyW||(this.weapon==='pistola'?null:this.weapon); if(this.buyW&&this.weapon!==this.buyW) this.setWeapon(this.buyW); } } else this.primary=this.weapon==='pistola'?'fuzil':this.weapon;
     this.ai={t:rand(.3,1),strafe:Math.random()<.5?-1:1,path:null,pi:0,goal:null,repath:0,see:null,seeT:0,react:rand(.4,.7),err:new V3(),think:0,burst:0,hold:null,skill:rand(.55,.8),heard:null,heardT:0};
     this.in={x:0,z:0,sprint:false,walk:false}; this.downT=0; this.nades=1; this.smokes=1; this.stepN=0;
     if(this.team==='D'){ this.ai.skill=Math.min(.95,this.ai.skill+.25); this.ai.react*=.55; }
@@ -356,7 +356,7 @@ class Fighter{
     this.tickStumps(dt);
     const cr=this.in.crouch?1:0; this.crouch+=(cr-this.crouch)*Math.min(1,dt*10);
     const legF=Math.min(this.parts.legL.hp,this.parts.legR.hp)/100;
-    const base=(this.civ?(this.in.sprint?SPRINT_CIV:RUN*.55):this.in.crouch?CROUCH:this.in.walk?WALK:RUN)*(this.legsCut?(this.legsCut>1?.25:.5):1);
+    const base=(this.deck?.74:1)*(this.civ?(this.in.sprint?SPRINT_CIV:RUN*.55):this.in.crouch?CROUCH:this.in.walk?WALK:RUN)*(this.legsCut?(this.legsCut>1?.25:.5):1);
     const dirK=this.in.z<-.1?.8:1;
     const sp=base*dirK*(.6+.4*legF)*(this.defusing?0:1)*(this.scoped?.55:1);
     _v1.set(this.in.x,0,this.in.z); if(_v1.lengthSq()>1) _v1.normalize();
@@ -389,7 +389,7 @@ class Fighter{
     if(this.reloadT>0||this.fireT>0) return false;
     if(a.mag<=0){ this.reload(); if(this.isPlayer) tone(900,0,.04,'square',.03); this.fireT=.2; return false; }
     if(!this.canShoot()) return false;
-    a.mag--; this.fireT=1/W.rate; this.shots++; this.kick=1;
+    a.mag--; this.shotT=time; this.fireT=1/W.rate; this.shots++; this.kick=1;
     this.eye(_ro); this.aimDir(_rd);
     // recuo: o tiro vai um pouco acima da mira conforme o spray
     const rp=this.recoil, sp=this.spreadNow(); const r1=rand(-1,1)*sp, r2=rand(-1,1)*sp;
@@ -406,7 +406,7 @@ class Fighter{
   }
   reload(){ const W=MWEAP[this.weapon], a=this.ammo[this.weapon]; if(this.reloadT>0||a.mag>=W.mag||a.res<=0) return; this.reloadT=W.reload; this.scoped=false; this.magEjT=W.reload*.32; if(this.isPlayer) tone(520,0,.05,'square',.03); ejectMag(this); }
   finishReload(){ const W=MWEAP[this.weapon], a=this.ammo[this.weapon], n=Math.min(W.mag-a.mag,a.res); a.mag+=n; a.res-=n; if(this.isPlayer) tone(760,0,.05,'square',.03); }
-  switchTo(w){ if(this.weapon===w||!this.alive) return; this.reloadT=0; this.scoped=false; this.setWeapon(w); this.fireT=.45; }
+  switchTo(w){ if(!w){ if(this.isPlayer) alertMsg('VOCÊ SÓ TEM A PISTOLA — COMPRE UMA ARMA NO AQUECIMENTO'); return; } if(this.weapon===w||!this.alive) return; this.reloadT=0; this.scoped=false; this.setWeapon(w); this.fireT=.45; }
   /* ---------- animação ---------- */
   animate(dt){
     const j=this.j, T=time+this.seed, k=1-Math.exp(-14*dt), kf=1-Math.exp(-22*dt);
@@ -732,7 +732,7 @@ function readMeleeInput(me,dt){
 }
 function meleeKey(code){
   const f=fighters[0]; if(!f.alive) return;
-  if(code==='Digit1'&&f.primary) f.switchTo(f.primary);
+  if(code==='Digit1') f.switchTo(f.primary);
   if(code==='Digit2') f.switchTo('pistola');
   if(code==='KeyQ') f.switchTo(f.weapon==='pistola'?f.primary:'pistola');
   if(code==='KeyR') f.reload();

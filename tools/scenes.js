@@ -1,4 +1,4 @@
-exports.pre=`
+exports.pre=`{ const q=document.getElementById('ldb'); if(q) q.parentNode.parentNode.remove(); }
 const cam=(x,y,z,a,b,c,f)=>{ camera.position.set(x,y,z); camera.fov=f||62; camera.lookAt(a,b,c); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); };
 const tick=n=>{ let t=performance.now(); for(let i=0;i<n;i++){ last=0; const f=window.__raf; const rs=renderScene; f(16.6*(++window.__n||(window.__n=1))+1e6*0); } };
 const post=(fx)=>{ if(typeof gfxFrame==='function') gfxFrame(0,fx||player.pos); };
@@ -36,3 +36,31 @@ exports.bdeck=`{ const p=player; cam(p.pos.x+40,p.pos.y+14,p.pos.z+30,p.pos.x-10
 exports.b1=`{ player.root.visible=false; cam(2050,150,-900,1500,120,-500,58); const c=camera.getWorldDirection(new V3()); explode(camera.position.clone().addScaledVector(c,170).add(new V3(0,4,0)),1.7); const rs=renderScene, uc=updateCamera; renderScene=()=>{}; updateCamera=()=>{}; for(let i=0;i<16;i++){ window.__now=(window.__now||performance.now())+16.7; frame(window.__now); } renderScene=rs; }`;
 exports.b2=`{ const rs=renderScene; renderScene=()=>{}; for(let i=0;i<55;i++){ window.__now+=16.7; frame(window.__now); } renderScene=rs; }`;
 exports.stk=`player.root.visible=false; { const s=STACKS.filter(q=>q.R>32).sort((a,b)=>Math.hypot(a.x-1150,a.z-250)-Math.hypot(b.x-1150,b.z-250))[0]; cam(s.x+s.R*3,s.H*.75,s.z+s.R*2.6,s.x,s.H*.5,s.z,58); }`;
+
+const KEYS=o=>`Object.assign(keys,${JSON.stringify(o)});`;
+exports.w1=`document.getElementById('goD').click();`+RUN(40);
+exports.sh1=`{ const F=fighters[0]; mouse.down=true; }`+RUN(14)+`mouse.down=false; { const F=fighters[0]; const y=F.yaw; const f=new V3(Math.sin(y),0,Math.cos(y)), r=new V3(Math.cos(y),0,-Math.sin(y)); cam(F.pos.x+f.x*9+r.x*9,F.pos.y+6,F.pos.z+f.z*9+r.z*9,F.pos.x+f.x*2,F.pos.y+4,F.pos.z+f.z*2,50); }`;
+exports.sh0=`mouse.down=true;`+RUN(12)+`mouse.down=false;`;
+exports.run30=RUN(30);
+exports.dim=`{ const F=fighters[0]; const m=F.robot; F.g.updateMatrixWorld(true); const inv=new THREE.Matrix4().copy(F.g.matrixWorld).invert(); const f=v=>[v.x,v.y,v.z].map(q=>+q.toFixed(2)).join(','); let L=[]; m.traverse(o=>{ if(o.isMesh){ o.geometry.computeBoundingBox(); const b=o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld).applyMatrix4(inv); L.push('MESH '+o.name+' p='+o.parent.name+' '+(o.material.name)+' ['+f(b.min)+' | '+f(b.max)+'] skin='+!!o.isSkinnedMesh+' n='+o.geometry.attributes.position.count+' idx='+!!o.geometry.index); } else { const p=new V3().setFromMatrixPosition(o.matrixWorld).applyMatrix4(inv); L.push('  '+o.name+' p='+(o.parent&&o.parent.name)+' '+f(p)+(o.isBone?' bone':'')); } }); console.log('#dim '+L.join(' ;; ')); }`;
+exports.h0=`document.getElementById('goD').click();`+RUN(130);
+exports.h1=`hgStep(1);`+RUN(110);
+exports.h2=`hgPick(0); hgPick(1); hgPick(2);hgPick(3);`+RUN(130);
+exports.h2b=`hgPick(5); hgPick(6);`+RUN(110);
+exports.h3=`hgStep(2);`+RUN(130);
+exports.h4=`hgPick(1); hgPick(3); hgPick(4);`+RUN(100);
+exports.h5=`startRound();`+RUN(70);
+exports.rb1=`{ const F=fighters[0]; const y=F.g.rotation.y; const f=(a,h,d)=>cam(F.pos.x+Math.sin(y+a)*d,F.pos.y+h,F.pos.z+Math.cos(y+a)*d,F.pos.x,F.pos.y+1.8,F.pos.z,38); f(.4,2.3,6); }`;
+exports.rb2=exports.rb1.replace('f(.4,2.3,6)','f(1.6,2.3,6)'); exports.rb3=exports.rb1.replace('f(.4,2.3,6)','f(3.0,2.6,6)'); exports.rb4=exports.rb1.replace('f(.4,2.3,6)','f(-.5,1.6,5)');
+exports.h2c=`HNG.yaw=2.4;HNG.idle=-5;HNG.dist=10;HNG.look.set(0,0,0);`+RUN(110);
+exports.h2d=`HNG.yaw=.25;HNG.pit=0.0;HNG.idle=-5;HNG.dist=11;HNG.look.set(0,-.2,0);`+RUN(110);
+exports.go1=`startRound();`+RUN(8); exports.go2=RUN(60);
+exports.bd0=`{ const F=fighters[0], v=vehPos(0); const a=Math.atan2(F.pos.x-v.x,F.pos.z-v.z); F.pos.x=v.x+Math.sin(a)*10; F.pos.z=v.z+Math.cos(a)*10; startBoard(0); }`+RUN(12);
+for(let i=1;i<12;i++) exports['bd'+i]=RUN(15);
+exports.w60=RUN(60); exports.w61=exports.w60; exports.w62=exports.w60;
+exports.hh=`document.getElementById('goA').click();`+RUN(20)+`hgPick(2);`+RUN(150);
+exports.hh1=`hgStep(1); [0,1,2,3,4].forEach(hgPick);`+RUN(160);
+exports.hh2=`HNG.yaw=.9;HNG.pit=.1;HNG.idle=-5;HNG.dist=13;HNG.look.set(0,0,0);`+RUN(100);
+exports.hhs=`hgStep(2); hgPick(0); hgPick(3);`+RUN(130);
+exports.hgo=`startRound();`+RUN(80);
+exports.hb0=exports.bd0; 

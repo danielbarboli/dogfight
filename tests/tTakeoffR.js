@@ -9,7 +9,7 @@ function run(label,pull,thrOnly){
   key('KeyE',true); step(12); key('KeyE',false); step(2); console.log('painel aberto',T.LIVE.panel,'buy visível',!document.getElementById('buy').classList.contains('hide'));
   key('KeyE',true); step(1); key('KeyE',false); step(2); console.log('painel fechado',!T.LIVE.panel);
   F.pos.x=P.parkPos.x+3; F.pos.z=P.parkPos.z+3; T.LIVE.prep[0]={fuel:1,ammo:1,check:1,rotor:1,gun:1}; step(2);
-  key('KeyE',true); step(40); key('KeyE',false); step(80); console.log('embarcou',T.LIVE.mode[0],P.landState);
+  key('KeyE',true); step(40); key('KeyE',false); step(230); console.log('embarcou',T.LIVE.mode[0],P.landState);
   key('KeyE',true); step(60); key('KeyE',false); console.log('motor',P.landState,'rpm',P.rpm.toFixed(2));
   let n=0; while(P.landState!=='hold'&&n<60*60){ step(1); n++; } console.log('alinhou em',(n/60).toFixed(1),'s', P.landState, 'rwy',JSON.stringify(T.LIVE.rwy));
   const B=T.BASES[P.team], o={}; T.deckLocalXZ(B,P.pos.x,P.pos.z,o); console.log('pos local',o.x.toFixed(1),o.z.toFixed(1));

@@ -12,10 +12,11 @@ const CLASSES={
   sniper:{name:'SNIPER',icon:ICO.target,desc:'Frágil, mas derruba de longe. Canhão longo de dano altíssimo. Z ou botão direito = zoom.',hp:.8,spd:1.05,w:[W_SNP,W_MG],rk:0,sn:16,ab:{name:'CAMUFLAGEM',cd:24,dur:6,txt:'Some do radar e da mira inimiga por 6 s (atirar revela)'},ab2:{name:'TIRO PERFURANTE',cd:18,dur:0,txt:'Próximo tiro do canhão longo: dano dobrado e explosão'},zoom:true}
 };
 const SHOP=[
+  {k:'engine',name:'Motor turbinado',price:550,txt:'+10% de velocidade e turbo recarrega mais rápido'},
+  {k:'guns',name:'Metralhadoras pesadas',price:800,txt:'Mais 4 canos .50 nas asas: +25% de dano'},
   {k:'armor',name:'Blindagem extra',price:650,txt:'+30% de vida em todas as peças'},
   {k:'rockets',name:'Foguetes +4',price:400,txt:'Mais 4 foguetes (tecla 3 se a classe não tiver)'},
-  {k:'fuel',name:'Tanque extra',price:300,txt:'+60% de combustível'},
-  {k:'engine',name:'Motor turbinado',price:550,txt:'+10% de velocidade e turbo recarrega mais rápido'}
+  {k:'fuel',name:'Tanque extra',price:300,txt:'+60% de combustível'}
 ];
 const DEV_FREE=true;
 const UTILS=[

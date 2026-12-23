@@ -108,10 +108,10 @@ class Heli{
     // velocidade de cruzeiro: longe da cidade e sem inimigo perto, o helicóptero viaja bem mais rápido
     this.cruT=(this.cruT||0)-dt; if(this.cruT<=0){ this.cruT=.5; let near=false; if(R.stage==='live'&&cityDist(this.pos)>650){ for(const t of ALLU){ if(t.alive&&t.team!==this.team&&t.pos.distanceTo(this.pos)<550){ near=true; break; } } this.cruise=!near; } else this.cruise=false; }
     const cz=this.cruise&&I.fwd>.6?1.9:1;
-    const tf=I.fwd*(I.fwd>0?(R.stage==='live'?74:58):22)*lift*cz, ts=I.side*26*lift;
+    const eg=this.items&&this.items.engine?1.12:1, tf=I.fwd*(I.fwd>0?(R.stage==='live'?74:58):22)*lift*cz*eg, ts=I.side*26*lift;
     const tvx=fx*tf+rx*ts, tvz=fz*tf+rz*ts, k=Math.min(1,(this.landed?3:1.5)*dt);
     this.vel.x+=(tvx-this.vel.x)*k; this.vel.z+=(tvz-this.vel.z)*k;
-    let tvy=(I.up*15)*lift-(1-lift)*14; if(!rot) tvy=-60;
+    let tvy=(I.up*15*eg)*lift-(1-lift)*14; if(!rot) tvy=-60;
     this.vel.y+=(tvy-this.vel.y)*Math.min(1,(rot?2.2:.6)*dt);
     if(this.onFire&&Math.random()<dt*30){ this.root.localToWorld(_cc.set(0,1.2,1.5)); pFire(_cc.x,_cc.y,_cc.z,1.6,3); pSmoke(_cc.x,_cc.y+1,_cc.z,true,1.6); }
     this.pos.addScaledVector(this.vel,dt);
@@ -144,7 +144,7 @@ class Heli{
   }
 }
 function heliShoot(h){
-  const muz=h.gun.localToWorld(new V3(0,0,-1.3)); const dir=h.aimDir(new V3());
+  let muz=h.gun.localToWorld(new V3(0,0,-1.3)); const dir=h.aimDir(new V3()); if(h.items&&h.items.guns){ h.mn=(h.mn||0)+1; if(h.mn%3) muz=h.root.localToWorld(new V3(h.mn%3===1?1.62:-1.62,-.40,-2.45)); }
   const sp=HW_GUN.spread*(h.isPlayer?1:2.5);
   if(h.isPlayer){ let best=null,bs=.07; for(const t of ALLU){ if(!t.alive||t.team===h.team) continue; _v3.subVectors(t.pos,muz); const d=_v3.length(); if(d>900) continue; const a=Math.acos(clamp(_v3.dot(dir)/d,-1,1)); if(a<bs){ bs=a; best=t; } } if(best){ _v3.subVectors(best.pos,muz); const d0=_v3.length(); _v3.addScaledVector(_v4.subVectors(best.vel,h.vel),d0/HW_GUN.speed); _v3.normalize(); dir.lerp(_v3,.5).normalize(); } }
   else if(h.aiTgt&&h.aiTgt.alive&&(h.aiTgt.flareT||0)<=0){ _v3.subVectors(h.aiTgt.pos,muz); const d0=_v3.length(); _v3.addScaledVector(_v4.subVectors(h.aiTgt.vel,h.vel),d0/HW_GUN.speed); _v3.normalize(); if(Math.acos(clamp(_v3.dot(dir),-1,1))<.3) dir.lerp(_v3,.85).normalize(); }
@@ -152,7 +152,7 @@ function heliShoot(h){
   h.gun.lookAt(_v1.copy(muz).add(dir)); h.gun.rotateY(Math.PI);
   const vel=dir.clone().multiplyScalar(HW_GUN.speed).add(h.vel); h.shots=(h.shots||0)+1; let mesh=null;
   if(h.shots%2===0){ mesh=new THREE.Mesh(G.bullet,tracerMat(HW_GUN.col)); mesh.scale.set(HW_GUN.th,HW_GUN.th,HW_GUN.len); mesh.position.copy(muz); scene.add(mesh); }
-  bullets.push({mesh,tr:!!mesh,pos:muz,vel,life:2.4,owner:h,dmg:HW_GUN.dmg});
+  bullets.push({mesh,tr:!!mesh,pos:muz,vel,life:2.4,owner:h,dmg:HW_GUN.dmg*(h.items&&h.items.guns?1.3:1)});
   if(R.stage==='live'&&fighters.some(f=>f.alive&&f.team!==h.team&&f.pos.distanceTo(muz)<750)) fireRay(h,muz.clone(),dir.clone(),HW_GROUND);
   pFire(muz.x,muz.y,muz.z,.9,1); sfx.gun(muz,false);
 }

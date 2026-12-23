@@ -820,7 +820,9 @@ function explode(p,sc){
 function shoot(pl,w){
   pl.root.updateMatrixWorld();
   const fwd=_v2.set(0,0,-1).applyQuaternion(pl.q);
-  if(w.cannon) _o.set(0,-.3,-4.7); else { pl.side*=-1; _o.set(pl.side*2.45,-.13,-2.1); }
+  // cada tiro sai do cano que está montado no avião: foguete do trilho da asa, canhão do queixo, metralhadora alternando os canos
+  if(w.rocket){ pl.side*=-1; pl.rkN=(pl.rkN||0)+1; _o.set(pl.side*(3.62+(pl.rkN&2?.34:-.34)),(pl.ammo&&pl.ammo.rk>=4)?-.80:-.50,-1.4); } else if(w.cannon) _o.set(0,-.86,-4.35);
+  else { pl.side*=-1; pl.gnN=(pl.gnN||0)+1; const hv=pl.items&&pl.items.guns; _o.set(pl.side*(2.45+(hv?[0,-.40,.40][(pl.gnN>>1)%3]:0)),-.13,hv?-2.5:-2.1); }
   const muz=pl.root.localToWorld(_o).clone();
   const tgt=_l.copy(pl.pos).addScaledVector(fwd,380); tgt.y+=.5*BG*Math.pow(380/w.speed,2);
   const dir=tgt.sub(muz).normalize(); const sp=w.spread*(pl.isPlayer?1:3.2);

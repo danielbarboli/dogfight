@@ -16,9 +16,10 @@ const src=fs.readFileSync(__dirname+'/../src/src_robot.js','utf8');
 const m=src.match(/const RBP=\{[^;]*\};/);
 chk('achou a definição de RBP em src_robot.js',!!m);
 const rbp=m&&m[0]||'';
-chk('armR usa "Palm2.R" (osso real, animado)',/armR:\[[^\]]*'Palm2\.R'/.test(rbp));
-chk('armL usa "Palm2.L" (osso real, animado)',/armL:\[[^\]]*'Palm2\.L'/.test(rbp));
-chk('armR não referencia mais o "Hand.R" (osso morto)',!/armR:\[[^\]]*'Hand\.R'/.test(rbp));
-chk('armL não referencia mais o "Hand.L" (osso morto)',!/armL:\[[^\]]*'Hand\.L'/.test(rbp));
+// o GLTFLoader tira os pontos dos nomes dos ossos: procurar "Palm2.R" nunca acha nada e a arma cai no peito
+chk('nomes de RBP sem ponto (o carregador tira os pontos)',!/'[^']*\.[^']*'/.test(rbp));
+const gear=fs.readFileSync(__dirname+'/../src/src_gear.js','utf8');
+chk('braços seguram a arma pelos ossos animados',/UpperArmR/.test(gear)&&/LowerArmR/.test(gear)&&/Palm2R/.test(gear)&&/Palm2L/.test(gear));
+chk('nada usa HandR/HandL como osso da arma',!/g\('Hand[RL]'\)/.test(gear));
 console.log('OK '+ok+' · falhas '+bad);
 process.exit(bad?1:0);

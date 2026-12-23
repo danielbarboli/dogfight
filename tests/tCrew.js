@@ -12,7 +12,7 @@ key('KeyJ',true); step(45); key('KeyJ',false); console.log('J →',T.LIVE.mode[0
 // 2) piloto do helicóptero
 T.LIVE.wantRole='heli'; T.newMatch('A','navio'); step(3);
 console.log('função',T.LIVE.role[0],'artilheiro',T.planes.findIndex((p,i)=>T.LIVE.host[i]===0));
-const H=T.helis[0]; F.pos.x=H.deckPos.x+4; F.pos.z=H.deckPos.z+4; T.LIVE.prep[0]={fuel:1,ammo:1,check:1,rotor:1,gun:1}; step(2); key('KeyE',true); step(40); key('KeyE',false);
+const H=T.helis[0]; F.pos.x=H.deckPos.x+4; F.pos.z=H.deckPos.z+4; T.LIVE.prep[0]={fuel:1,ammo:1,check:1,rotor:1,gun:1}; step(2); key('KeyE',true); step(40); key('KeyE',false); step(140);
 console.log('modo',T.LIVE.mode[0],'landed',H.landed,'rotW',H.rotW.toFixed(1)); step(60); const y0=H.pos.y; key('Space',true); step(60); console.log('com rotor parado? subiu',(H.pos.y-y0).toFixed(1)); step(240); key('Space',false); console.log('subiu total',(H.pos.y-y0).toFixed(1),'rotW',H.rotW.toFixed(0),'vivo',H.alive);
 step(120); const g=T.planes.findIndex((p,i)=>T.LIVE.host[i]===0); console.log('artilheiro do heli:',T.LIVE.mode[g]);
 console.log('erros',errs.length,errs.slice(0,3));

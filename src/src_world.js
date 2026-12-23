@@ -105,16 +105,16 @@ function buildBase(team,pos){
   B(4.6,3,.12,ix+2.4,58.6,20,TC,0,.2); B(1.6,1.1,.14,ix+2.4,58.6,20,0xf3efe4,0,.2);
   B(9.7,2.2,46.2,ix,19.8,30,TC);                                                                                                                        // faixa do time
   // guindaste, tratores e carrinhos de bomba no convés
-  Y(1.2,1.4,5,-25,14.5,-40,C1); D.push(vrod([-25,17,-40],[-25,24,-58],.45,0xd9a628),vrod([-25,16,-39],[-25,24,-58],.15,C3)); [[-24,-62],[22,72],[20,-196]].forEach((q,k)=>{ B(2.4,1.2,4,q[0],13,q[1],0xd9a628); B(1.5,1,1.2,q[0],14,q[1]+1.1,0x2a2d30); [-1,1].forEach(s=>[-1.2,1.2].forEach(w=>Y(.55,.55,.4,q[0]+s*1.2,12.55,q[1]+w,0x111111,'x'))); for(let b=0;b<3;b++) Y(.36,.36,2.4,q[0]-1+b,12.9,q[1]+5,0x55613f,'z',10); });
+  Y(1.2,1.4,5,-25,14.5,-40,C1); D.push(vrod([-25,17,-40],[-25,24,-58],.45,0xd9a628),vrod([-25,16,-39],[-25,24,-58],.15,C3)); [[-26,-20],[26,-14],[20,-196]].forEach((q,k)=>{ B(2.4,1.2,4,q[0],13,q[1],0xd9a628); B(1.5,1,1.2,q[0],14,q[1]+1.1,0x2a2d30); [-1,1].forEach(s=>[-1.2,1.2].forEach(w=>Y(.55,.55,.4,q[0]+s*1.2,12.55,q[1]+w,0x111111,'x'))); for(let b=0;b<3;b++) Y(.36,.36,2.4,q[0]-1+b,12.9,q[1]+5,0x55613f,'z',10); });
   { const m=new THREE.Mesh(vmerge(D),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.62,metalness:.22})); m.castShadow=m.receiveShadow=true; g.add(m); m.userData.keep=1; }
   const rad=add(new THREE.BoxGeometry(9,1.6,.5),dark,ix,47.8,20); g.userData.radar=rad;
   { const cv=document.createElement('canvas'); cv.width=cv.height=128; const x=cv.getContext('2d'); x.fillStyle='#f4f1ea'; x.font='900 104px Arial'; x.textAlign='center'; x.textBaseline='middle'; x.fillText(team==='A'?'13':'87',64,70); const t=new THREE.CanvasTexture(cv); t.encoding=THREE.sRGBEncoding; const nm=new THREE.MeshBasicMaterial({map:t,transparent:true,color:0xcfd4d8}); [-1,1].forEach(s=>{ const n=new THREE.Mesh(new THREE.PlaneGeometry(7,7),nm); n.position.set(ix+s*4.42,24.2,30); n.rotation.y=s*Math.PI/2; g.add(n); }); }
   // luzes do convés, faixa de toque e boias de aproximação (instanciadas)
-  const lg=new THREE.SphereGeometry(.17,8,6), M4=new THREE.Matrix4(), qI=new Q(), sI=new V3(1,1,1), pI=new V3();
+  const lg=new THREE.SphereGeometry(.13,10,6,0,Math.PI*2,0,Math.PI/2), M4=new THREE.Matrix4(), qI=new Q(), sI=new V3(1,1,1), pI=new V3();
   const edge=new THREE.InstancedMesh(lg,new THREE.MeshBasicMaterial({color:0xfff2b8,fog:false}),88);
-  for(let i=0;i<44;i++){ edge.setMatrixAt(i*2,M4.compose(pI.set(-28.6,12.4,106-i*10),qI,sI)); edge.setMatrixAt(i*2+1,M4.compose(pI.set(28.6,12.4,106-i*10),qI,sI)); } g.add(edge);
+  for(let i=0;i<44;i++){ edge.setMatrixAt(i*2,M4.compose(pI.set(-28.6,12.22,106-i*10),qI,sI)); edge.setMatrixAt(i*2+1,M4.compose(pI.set(28.6,12.22,106-i*10),qI,sI)); } g.add(edge);
   const tdz=new THREE.InstancedMesh(lg,new THREE.MeshBasicMaterial({color:0x3dff7a,fog:false}),14);
-  for(let i=0;i<7;i++){ tdz.setMatrixAt(i*2,M4.compose(pI.set(-21+i*7,12.4,107.5),qI,sI)); tdz.setMatrixAt(i*2+1,M4.compose(pI.set(-21+i*7,12.4,40),qI,sI)); } g.add(tdz);
+  for(let i=0;i<7;i++){ tdz.setMatrixAt(i*2,M4.compose(pI.set(-21+i*7,12.22,107.5),qI,sI)); tdz.setMatrixAt(i*2+1,M4.compose(pI.set(-21+i*7,12.22,40),qI,sI)); } g.add(tdz);
   const buoy=new THREE.InstancedMesh(new THREE.SphereGeometry(1.6,8,6),new THREE.MeshBasicMaterial({color:0xffd06a,fog:false}),24);
   for(let i=0;i<8;i++){ const z=150+i*110; buoy.setMatrixAt(i*3,M4.compose(pI.set(0,1.5,z),qI,sI)); buoy.setMatrixAt(i*3+1,M4.compose(pI.set(-26,1.5,z),qI,sI)); buoy.setMatrixAt(i*3+2,M4.compose(pI.set(26,1.5,z),qI,sI)); } g.add(buoy);
   // espelho de pouso (meatball): antes era só uma caixa + bola laranja boiando em x=-31,y=15, sem apoio nenhum
