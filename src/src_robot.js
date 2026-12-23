@@ -42,14 +42,23 @@ function robotTick(F,dt){ if(!F.robo||!F.rmix) return;
   F.rmix.update(dt); }
 function robotSever(F,part){ if(!F.robo||!F.rparts) return; const L=F.rparts[part.name]; if(L) L.forEach(o=>{ o.visible=false; }); }
 
-// piloto do avião = o MESMO robô que anda a pé, afundado na cabine (a fuselagem esconde as pernas; só cabeça+ombros aparecem)
+// piloto do avião = o MESMO robô que anda a pé. O avião é remontado a cada decolagem, então conferimos se o robô está
+// na cabine ATUAL (antes ele ficava preso na cabine velha e sumia).
+let PCAP=null;
+function pilotGear(team){ if(!PCAP) PCAP={}; if(PCAP[team]) return PCAP[team]; const L=[], c=team==='A'?0xf0e4cc:0xf4f1ea, st=team==='A'?0xb7271f:0xe07a1f, K=0x1c1e21;
+  const S=(r,sx,sy,sz,x,y,z,h,a,b)=>L.push(vpaint(new THREE.SphereGeometry(r,26,16,0,Math.PI*2,a||0,b||Math.PI).scale(sx,sy,sz).translate(x,y,z),h));
+  S(1,1,1,1,0,0,0,c,0,Math.PI*.56); S(1.02,.26,1.005,1.005,0,0,0,st,0,Math.PI*.54);
+  L.push(vpaint(new THREE.TorusGeometry(.985,.055,8,30).rotateX(Math.PI/2).translate(0,-.17,0),K)); [-1,1].forEach(s=>{ L.push(vcyl(.30,.34,.20,18,'x',s*.98,-.16,0,K),vcyl(.17,.17,.26,14,'x',s*1.0,-.16,0,st)); L.push(vpaint(new THREE.TorusGeometry(.26,.075,8,22).translate(s*.31,.40,-.86).rotateX(.10),K),vpaint(new THREE.SphereGeometry(.25,16,10).scale(1,1,.45).translate(s*.31,.40,-.86).rotateX(.10),0x58c4e8)); });
+  L.push(vbox(.2,.1,.12,0,.40,-.95,K)); return PCAP[team]=vmerge(L); }
+let PCAPM=null;
 function planeRobotPilot(pl){
-  if(!ROBOT.ready||pl.robotPilot||!pl.parts||!pl.parts.cockpit) return;
-  const cp=pl.parts.cockpit;
-  const m=THREE.SkeletonUtils.clone(ROBOT.scene); m.scale.setScalar(1.5/ROBOT.h); m.rotation.y=Math.PI; // encara o nariz (-z)
-  const col=ROBO_COL[pl.team]||ROBO_COL.A, seen=new Map();
-  m.traverse(o=>{ if(!o.isMesh) return; o.castShadow=true; o.frustumCulled=false; const src=o.material; let c=seen.get(src); if(!c){ c=src.clone(); if(src.name==='Main') c.color.setHex(col[0]); else if(src.name==='Grey') c.color.setHex(col[1]).multiplyScalar(.85); c.roughness=.45; c.metalness=src.name==='Black'?.2:.1; seen.set(src,c);} o.material=c; });
-  m.position.set(0,-1.12,-.05); cp.group.add(m); pl.robotPilot=m; // afundado: pés dentro da fuselagem
-  if(cp.pilot) cp.pilot.forEach(o=>{ o.visible=false; }); // esconde o busto simples antigo
+  if(!ROBOT.ready||!pl.parts||!pl.parts.cockpit) return; const cp=pl.parts.cockpit; if(cp.robot) return;
+  const W=new THREE.Group(), m=THREE.SkeletonUtils.clone(ROBOT.scene); m.scale.setScalar(1.62/ROBOT.h); m.rotation.y=Math.PI;
+  const col=ROBO_COL[pl.team]||ROBO_COL.A, seen=new Map(); let head=null;
+  m.traverse(o=>{ if(o.name==='Head') head=o; if(!o.isMesh) return; o.castShadow=true; o.frustumCulled=false; const src=o.material; let c=seen.get(src); if(!c){ c=src.clone(); if(src.name==='Main') c.color.setHex(col[0]); else if(src.name==='Grey') c.color.setHex(col[1]).multiplyScalar(.85); c.roughness=.45; c.metalness=src.name==='Black'?.2:.1; seen.set(src,c);} o.material=c; });
+  W.add(m); W.position.set(0,-1.13,.03); cp.group.add(W); cp.robot=W; cp.pilot.push(W); pl.robotPilot=W;
+  // capacete de voo por cima da cabeça, medido no próprio modelo
+  W.updateMatrixWorld(true); if(head){ const inv=new THREE.Matrix4().copy(W.matrixWorld).invert(), b=new THREE.Box3(), v=new V3(); head.traverse(o=>{ if(!o.isMesh||!o.geometry.attributes.position) return; const pa=o.geometry.attributes.position; for(let i=0;i<pa.count;i+=3){ v.fromBufferAttribute(pa,i).applyMatrix4(o.matrixWorld).applyMatrix4(inv); b.expandByPoint(v); } });
+    if(!b.isEmpty()){ const c=b.getCenter(new V3()), s=b.getSize(new V3()); PCAPM=PCAPM||new THREE.MeshStandardMaterial({vertexColors:true,roughness:.28,metalness:.1}); const h=new THREE.Mesh(pilotGear(pl.team),PCAPM); h.scale.set(s.x*.545,s.y*.70,s.z*.60); h.position.set(c.x,c.y+s.y*.10,c.z); h.castShadow=true; W.add(h); cp.headBox=[c,s]; } }
 }
 loadRobot();

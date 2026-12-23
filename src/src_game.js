@@ -254,11 +254,17 @@ function travelAlt(b,to,alt){
   const L=Math.hypot(to.x,to.z)||1; let ah=-50; for(let k=1;k<=5;k++) ah=Math.max(ah,terrainH(b.pos.x+to.x/L*150*k,b.pos.z+to.z/L*150*k));
   const want=Math.max(alt,ah+150); to.y=clamp((want-b.pos.y)*2.5,-L*.6,L*.9);
 }
+const _sf=new V3(), _sr=new V3(), _su=new V3();
+// pilotagem de avião de verdade: inclina para o lado da curva, puxa, e controla subida/descida pela linha do horizonte.
+// (antes o bot só apontava o topo do avião para o alvo: virava de dorso e puxava para dentro do mar)
 function steer(b,to,agg){
-  _qi.copy(b.q).invert(); const lc=_s.copy(to).applyQuaternion(_qi);
-  const ang=Math.atan2(Math.hypot(lc.x,lc.y),-lc.z), rollErr=Math.atan2(lc.x,lc.y);
-  b.in.roll=Math.hypot(lc.x,lc.y)<4?0:clamp(rollErr*1.3,-1,1)*agg;
-  b.in.pitch=(Math.abs(rollErr)<1.3?clamp(ang*3,0,1):.15)*agg;
+  const f=_sf.set(0,0,-1).applyQuaternion(b.q), r=_sr.set(1,0,0).applyQuaternion(b.q), u=_su.set(0,1,0).applyQuaternion(b.q);
+  const tl=to.length()||1, ang=Math.acos(clamp(f.dot(to)/tl,-1,1)), hl=Math.hypot(f.x,f.z)||1e-3, hx=f.x/hl, hz=f.z/hl, L=Math.hypot(to.x,to.z);
+  const he=L<1?0:Math.atan2(-to.x*hz+to.z*hx,to.x*hx+to.z*hz), el=Math.asin(clamp(f.y,-1,1)), we=clamp(Math.atan2(to.y,L),-.7,.7);
+  const bank=Math.atan2(-r.y,u.y), wb=clamp(he*1.9,-1,1)*(agg>.9?1.30:1.08); let d=wb-bank; if(d>Math.PI) d-=6.2832; else if(d<-Math.PI) d+=6.2832;
+  b.in.roll=clamp(d*1.9,-1,1);
+  const same=wb*bank>0?1:0, turn=clamp(Math.abs(he)*1.8,0,1)*Math.abs(Math.sin(bank))*same;
+  b.in.pitch=u.y<.05?0:clamp((we-el)*2.4*Math.max(.25,u.y)+turn*(.55+.45*agg),-.6,1);
   return ang;
 }
 function ai(b,dt){
@@ -274,8 +280,8 @@ function ai(b,dt){
   // desvio de terreno: olha à frente proporcional à velocidade (puxa ANTES de bater na montanha) e usa margem maior em alta velocidade
   const look=clamp(b.speed*2.8,340,780); let ahead=gh; for(let k=1;k<=6;k++){ const f=look*k/6; ahead=Math.max(ahead,terrainH(b.pos.x+fwd.x*f,b.pos.z+fwd.z*f)); }
   const agl=b.pos.y-Math.max(0,gh), sink=Math.max(0,-b.vel.y), marg=clamp(b.speed*.6,90,190)+sink*1.6; // margem maior quando está afundando rápido: puxa antes de cravar
-  if(landing?ahead>b.pos.y-40:(agl<marg||ahead>b.pos.y-marg)){ b.turboOn=false; I.pitch=1; I.roll=up.y<0?1:clamp(right.y*2.4,-1,1); b.throttle=1; return; }
-  const out=Math.abs(b.pos.x)>3300||Math.abs(b.pos.z)>2600;
+  if(landing?ahead>b.pos.y-40:(agl<marg||ahead>b.pos.y-marg)){ b.turboOn=false; I.pitch=up.y<.1?0:1; I.roll=up.y<0?(right.y>0?1:-1):clamp(right.y*2.4,-1,1); b.throttle=1; return; }
+  const out=Math.abs(b.pos.x)>3650||Math.abs(b.pos.z)>2700;
   const to=_l; let tgt=null, wantThr=.55, agg=.7, wantTurbo=false;
   const sn=b.cls==='sniper', angLim=sn?.1:.36, rng=sn?1000:560; b.aiTgt=null;
   if(out){ to.set(-b.pos.x,0,-b.pos.z); travelAlt(b,to,280); }
@@ -312,7 +318,7 @@ function ai(b,dt){
   // piso de combate: se desceu demais, SOBE de volta em vez de rasar e cravar na montanha (principal causa de morte dos bots)
   if(b.breakT<=0){
     const floor=landing?25:170;
-    if(agl<floor){ const u=clamp((floor-agl)/floor,0,1); I.pitch=Math.max(I.pitch,.3+u*.6); if(up.y<.2) I.pitch=1; const rl=clamp(agl/floor,.25,1); I.roll=clamp(I.roll,-rl,rl); }
+    if(agl<floor){ const u=clamp((floor-agl)/floor,0,1); I.pitch=Math.max(I.pitch,.3+u*.6); if(up.y<.1) I.pitch=0; const rl=clamp(agl/floor,.25,1); I.roll=clamp(I.roll,-rl,rl); }
     const diveLim=clamp((agl-70)/260,0,1); if(I.pitch<-diveLim) I.pitch=-diveLim; // quanto mais baixo, menos nariz pra baixo
   }
   b.throttle+=(wantThr-b.throttle)*Math.min(1,dt*(landing?2:1));
@@ -673,9 +679,8 @@ function updateCamera(dt){
   camera.updateProjectionMatrix(); camera.updateMatrixWorld();
   sky.position.copy(camera.position);
   water.position.set(Math.round(camera.position.x/TILE)*TILE,0,Math.round(camera.position.z/TILE)*TILE);
-  wtex.offset.x=(time*.004)%1; wtex.offset.y=(time*.0025)%1; const wn=water.material.normalMap; if(wn){ wn.offset.x=(time*.012)%1; wn.offset.y=(time*.008)%1; }
   { const ml=melCam, sz=ml?55:110; if(sun.shadow.camera.right!==sz){ Object.assign(sun.shadow.camera,{left:-sz,right:sz,top:sz,bottom:-sz}); sun.shadow.camera.updateProjectionMatrix(); }
-    const fn=ml?220:1600, ff=ml?2400:7500; if(scene.fog.near!==fn){ scene.fog.near=fn; scene.fog.far=ff; } }
+    const fn=1600, ff=ml?6200:7500; if(scene.fog.near!==fn){ scene.fog.near=fn; scene.fog.far=ff; } }
   sun.position.set(focus.x+skyU.sunDir.value.x*200,focus.y+skyU.sunDir.value.y*200,focus.z+skyU.sunDir.value.z*200); sun.target.position.copy(focus);
   const px=renderer.domElement.height/(2*Math.tan(camera.fov*Math.PI/360)); smokeS.mat.uniforms.scale.value=px; fireS.mat.uniforms.scale.value=px;
 }
@@ -981,11 +986,11 @@ function frame(now){
   requestAnimationFrame(frame);
   const rawDt=(now-last)/1000;
   let dt=Math.min(rawDt,.05); last=now; if(!(dt>0)) dt=.016;
-  if(ROBOT.ready) for(let i=0;i<planes.length;i++){ const pl=planes[i]; if(pl.parts&&!pl.robotPilot) planeRobotPilot(pl); } // piloto = mesmo robô que anda a pé, na cabine
+  if(ROBOT.ready) for(let i=0;i<planes.length;i++){ const pl=planes[i]; if(pl.parts) planeRobotPilot(pl); } // piloto = mesmo robô que anda a pé, na cabine
   try{
     if(rawDt>0&&rawDt<.2&&!paused){ DQ.ema+=(rawDt-DQ.ema)*.05; DQ.t+=rawDt; if(DQ.t>1.5){ DQ.t=0;
-        if(DQ.ema>1/38&&DQ.pr>.77){ DQ.pr=Math.max(.75,DQ.pr-.1); DQ.good=0; renderer.setPixelRatio(DQ.pr); if(DQ.pr<.8&&sun.shadow.mapSize.x>1536){ sun.shadow.mapSize.set(1536,1536); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } } }
-        else if(DQ.ema<1/56){ if(++DQ.good>=3&&DQ.pr<DQ.cap){ DQ.pr=Math.min(DQ.cap,DQ.pr+.1); DQ.good=0; renderer.setPixelRatio(DQ.pr); } } else DQ.good=0; } }
+        if(DQ.ema>1/38&&DQ.pr>.77){ DQ.pr=Math.max(.75,DQ.pr-.1); DQ.good=0; renderer.setPixelRatio(DQ.pr); FX.resize(); if(DQ.pr<1.0) FX.quality=1; if(DQ.pr<.8&&sun.shadow.mapSize.x>1536){ sun.shadow.mapSize.set(1536,1536); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } } if(DQ.ema>1/30&&DQ.pr<.8) FX.quality=0; }
+        else if(DQ.ema<1/56){ if(++DQ.good>=3&&DQ.pr<DQ.cap){ DQ.pr=Math.min(DQ.cap,DQ.pr+.1); DQ.good=0; renderer.setPixelRatio(DQ.pr); FX.resize(); } } else DQ.good=0; } }
     if(slowT>0&&!paused){ slowT-=dt; dt*=.3; }
     if(!paused){
       time+=dt;
@@ -1011,9 +1016,9 @@ function frame(now){
     if(_frErr<12){ _frErr++; console.error('frame error',e); if(window.__showErr) window.__showErr((e&&e.message)+' | '+String(e&&e.stack||'').split('\n').slice(1,3).join(' | ')); }
     try{ if(R.phase!=='menu'&&R.phase!=='over'&&(!player)||(player&&!isFinite(player.pos.x))){ /* estado corrompido demais: nada a fazer além de seguir renderizando */ } }catch(e2){ /* ignore */ }
   }
-  try{ renderer.render(scene,camera); }catch(e){ if(_frErr<12){ _frErr++; console.error('render error',e); } }
+  try{ renderScene(); }catch(e){ if(_frErr<12){ _frErr++; console.error('render error',e); } }
 }
-function resize(){ const w=innerWidth,h=innerHeight; renderer.setSize(w,h); camera.aspect=w/h; camera.updateProjectionMatrix(); }
+function resize(){ const w=innerWidth,h=innerHeight; renderer.setSize(w,h); camera.aspect=w/h; camera.updateProjectionMatrix(); FX.resize(); }
 addEventListener('resize',resize); resize();
 menuReset(); camera.position.set(MENU_POS.x,MENU_POS.y+5,MENU_POS.z+22); camera.lookAt(player.pos);
 requestAnimationFrame(frame);

@@ -309,7 +309,6 @@ function liveSetupRound(){
   fighters.forEach(f=>{ endJumpFx(f); f.alive=false; f.spawned=false; f.jumping=null; f.deck=null; f.g.visible=false; if(f.cshadow) f.cshadow.visible=false; });
   helis.forEach(h=>{ h.alive=false; h.root.visible=false; h.unmanned=false; });
   setupPads(); siteDecor(); buildTerminals(); prepProps();
-  if(!LIVE.toon){ LIVE.toon=true; toonify(city.g); if(typeof arenaProps!=='undefined'&&arenaProps) toonify(arenaProps); for(const t in BASES) toonify(BASES[t].g); }
   if(!LIVE.merged){ LIVE.merged=true; city.houses.forEach(h=>{ h.g.updateMatrixWorld(true); mergeJointMeshes(h.g); }); }
   city.people.forEach(q=>{ q.g.visible=false; }); // a multidão antiga (simplificada) sai: quem anda na cidade agora são os moradores de verdade
   spawnGuards();
@@ -855,9 +854,9 @@ let DRUMT=null; function drumTex(hex){ if(DRUMT&&DRUMT.hex===hex) return DRUMT; 
   g.save(); g.translate(128,60); g.strokeStyle='rgba(255,255,255,.75)'; g.lineWidth=5; g.beginPath(); g.arc(0,0,34,0,Math.PI*2); g.stroke(); g.restore();
   const t=new THREE.CanvasTexture(c); t.wrapS=THREE.RepeatWrapping; t.wrapT=THREE.ClampToEdgeWrapping; t.repeat.set(3,1); t.hex=hex; DRUMT=t; return t; }
 function prepProps(){ if(LIVE.props) return; LIVE.props=true;
-  const dt=drumTex(0xb23a28), drumM=new THREE.MeshToonMaterial({color:0xffffff,map:dt,bumpMap:dt,bumpScale:.25,gradientMap:toonGrad()});
-  const wt=woodTex(), crateM=new THREE.MeshToonMaterial({color:0xffffff,map:wt,bumpMap:wt,bumpScale:.4,gradientMap:toonGrad()});
-  const capM=new THREE.MeshToonMaterial({color:0xf1c232,gradientMap:toonGrad()});
+  const dt=drumTex(0xb23a28), drumM=new THREE.MeshStandardMaterial({color:0xffffff,map:dt,roughness:.55,metalness:.3});
+  const wt=woodTex(), crateM=new THREE.MeshStandardMaterial({color:0x9c9484,map:wt,roughness:.85});
+  const capM=new THREE.MeshStandardMaterial({color:0xd9a628,roughness:.5});
   for(const t in BASES){ const B=BASES[t]; const add=(lx,lz)=>{ const g=new THREE.Group(); const d=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.1,2.6,14),drumM); d.position.set(0,1.3,0); d.castShadow=true; g.add(d); const c=new THREE.Mesh(new THREE.CylinderGeometry(1.12,1.12,.25,14),capM); c.position.set(0,2.2,0); g.add(c);
       const k=new THREE.Mesh(new THREE.BoxGeometry(2.4,1.5,1.6),crateM); k.position.set(2.8,.75,0); k.castShadow=true; g.add(k); g.position.set(lx,12,lz); B.g.add(g); };
     PARK.slice(0,2).forEach(sl=>add(sl[0]+(sl[0]<0?-6:6),sl[1]+4)); HPARK.slice(0,1).forEach(sl=>add(sl[0]+(sl[0]<0?-8:8),sl[1])); } }

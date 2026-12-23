@@ -27,7 +27,7 @@ const UTILS=[
   {k:'medkit',name:'Kit de reparo rápido',icon:ICO.medic,price:500,uses:1,txt:'Conserta 35% de todas as peças na hora'}
 ];
 const UTIL=k=>UTILS.find(u=>u.k===k);
-const TEAMCOL={A:{body:0xc8372b,accent:0xf2eee2},D:{body:0x2f6fd6,accent:0xf2eee2}};
+const TEAMCOL={A:{body:0xb7271f,accent:0xf2eee2},D:{body:0x22406f,accent:0xf2eee2}};
 const TEAMNAME={A:'VERMELHO',D:'AZUL'};
 const WIN_R=5, HALF=4, ROUND_T=180, BUY_T=25;
 const R={phase:'menu',round:0,ally:0,enemy:0,timer:0,endT:0,buyT:0,side:'A',bombT:0,bombOwner:null,lastWin:null,spec:null,deathT:0,reason:''};
