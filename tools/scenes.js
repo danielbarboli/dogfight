@@ -220,3 +220,5 @@ exports.pc=`NIGHT.on=true; LIVE.boom.push({}); for(let z=0;z<30;z++) nightTick(1
 exports.pd=`for(let z=0;z<1800;z++) nightTick(1/60);`+PB('noite1');
 exports.pe=`{ const h=city.houses.find(h=>h.tower&&h.alive); wreckFall(h,false,null); for(let z=0;z<60;z++) physTick(1/60); ruinAdd(city.houses[3]); }`+PB('queda');
 exports.cp=`cityPrep(); wreckWarm(); lateWarm(); renderScene();`;
+
+exports.ch0=`{ const o=COL.find(q=>q.house&&q.house.tower&&!q.sub&&!q.house.g.userData.skel), f=fighters[0]; f.alive=true; window.__cw=[o.x+o.hx+2,o.z]; }`+`for(let k=0;k<50;k++){ const f=fighters[0]; f.pos.set(__cw[0],CITY.y+.3,__cw[1]); f.yaw=Math.PI/2; f.pitch=0; f.vel.set(0,0,0); frameId++; liveTPCamera(f,1/60); } camera.updateMatrixWorld(true); renderScene(); console.log('#cam '+TPC.pos.distanceTo(fighters[0].pos).toFixed(1)+' escondido '+!!CHF);`;

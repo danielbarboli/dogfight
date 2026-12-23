@@ -76,7 +76,7 @@ function solidTick(dt){ if(dt<=0||R.stage!=='live') return; frameId++; SJ.length
   // parados: helicóptero no pouso e avião estacionado no convés são obstáculo para quem anda
   for(let i=0;i<fighters.length;i++){ const f=fighters[i]; if(!f.alive||f.jumping||!f.spawned||f.brdClip||(LIVE.brd&&LIVE.brd[i])||(i===0&&LIVE.board)) continue; if(f.deck){ if(R.phase!=='play') continue; for(let k=0;k<planes.length;k++){ const p=planes[k]; if(p.team===f.team&&p.root.visible&&(p.parkPos&&!p.alive||p.landState)) solVG(p,f,dt,true); const h=helis[k]; if(h.team===f.team&&h.root.visible&&h.parts&&(h.deckPos&&!h.alive||h.landed&&h.alive)) solVG(h,f,dt,true); } }
     else { for(const P of PADS) if(P.h&&P.h.root.visible&&P.taken<0||P.h&&P.h.root.visible&&P.taken===undefined) solVG(P.h,f,dt,true); for(const h of helis) if(h.alive&&h.landed&&h.parts) solVG(h,f,dt,true); } }
-  drapeTick(dt); }
+  camHideTick(); drapeTick(dt); }
 
 /* ---------- casa furada: tiro, visão e corpo passam pelo buraco (e só por ele) ---------- */
 const wOpen=h=>h&&h.W&&h.W.on&&h.alive, CBX={x:0,z:0,hx:0,hz:0,y0:0,y1:0}; function cellBox(c){ CBX.x=CITY.x+c.c.x; CBX.z=CITY.z+c.c.z; CBX.hx=c.e[0]; CBX.hz=c.e[2]; CBX.y0=CITY.y+c.c.y-c.e[1]; CBX.y1=CITY.y+c.c.y+c.e[1]; return CBX; }
