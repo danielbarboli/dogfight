@@ -3667,7 +3667,7 @@ function liveBrains(dt){
   const late=LIVE.t>170;
   for(let i=0;i<planes.length;i++){ if(!isBotP(i)||LIVE.mode[i]!=='aviao') continue; const p=planes[i]; if(!p.alive||p.landState) continue;
     if(time-(p.liftT||-99)<9&&hpFrac(p)>.25&&p.fuel>0) continue; // acabou de decolar: não abandona o avião em cima do próprio navio
-    const hd=cityDist(p.pos), hp=hpFrac(p), t=p.team; if(BOMB.state==='carried'&&crewOf(i).indexOf(BOMB.holder)>=0&&LIVE.mode[BOMB.holder]==='passageiro'){ if(hd<800||hp<.3) setMode(i,'saltando',{why:'saltou com a bomba'}); continue; } if(LIVE.ace[t]===i&&BOMB.holder!==i){ if(hp<.2||p.fuel<=0) setMode(i,'saltando',{why:'saltou'}); continue; } let go=late||p.fuel<=0; const dog=airTime(i)&&hp>.3&&p.fuel>0; // primeiro a briga no ar, depois o salto
+    const hd=cityDist(p.pos), hp=hpFrac(p), t=p.team; if(BOMB.state==='carried'&&crewOf(i).indexOf(BOMB.holder)>=0&&LIVE.mode[BOMB.holder]==='passageiro'){ if((hd<800&&!airTime(BOMB.holder))||hp<.3) setMode(i,'saltando',{why:'saltou com a bomba'}); continue; } if(LIVE.ace[t]===i&&BOMB.holder!==i){ if(hp<.2||p.fuel<=0) setMode(i,'saltando',{why:'saltou'}); continue; } let go=late||p.fuel<=0; const dog=airTime(i)&&hp>.3&&p.fuel>0; // primeiro a briga no ar, depois o salto
     if(!go){ if(t==='A'){ if(BOMB.holder===i) go=hd<800||hp<.35; else go=((BOMB.state!=='carried'||LIVE.mode[BOMB.holder]!=='aviao')&&hd<(C4.on&&C4.state==='armed'?3500:2400))||hp<.35; }
       else { const bombOff=BOMB.state!=='carried'||LIVE.mode[BOMB.holder]!=='aviao'; go=(bombOff&&hd<2200)||(countMode('A','aviao')===0&&hd<1500)||hp<.25; } }
     if(go&&!dog&&(hd<2700||late||p.fuel<=0)) setMode(i,'saltando',{why:'saltou'}); }
@@ -4906,7 +4906,7 @@ function rotorWash(h,dt,agl,water){ if(dt<=0||agl>26||h.rotW<12||camera.position
    · os caças brigam no ar antes de saltar;  · quem morre volta de paraquedas enquanto o time tiver reforços;
    · os terroristas têm 3 cargas: desarmar uma não acaba o round, só gasta a carga;  · suprimentos caem no meio da cidade e viram disputa */
 const RVN={A:15,D:11}, CHG=3, RND={rv:{A:RVN.A,D:RVN.D},ch:CHG,next:0,rt:[],air:[],sup:[],supT:60,saved:0,hot:0,ov:0};
-function roundInit(){ RND.rv={A:RVN.A,D:RVN.D}; RND.ch=CHG; RND.next=0; RND.rt=[]; RND.saved=0; RND.last=null; RND.supT=rand(70,85); RND.air=planes.map((p,i)=>i===BOMB.holder?rand(82,96):rand(88,135)); supClear(); }
+function roundInit(){ RND.rv={A:RVN.A,D:RVN.D}; RND.ch=CHG; RND.next=0; RND.rt=[]; RND.saved=0; RND.last=null; RND.supT=rand(70,85); RND.air=planes.map((p,i)=>(i===BOMB.holder||crewOf(i).indexOf(BOMB.holder)>=0)?rand(104,114):rand(80,118)); supClear(); }
 const airTime=i=>LIVE.start==='navio'&&LIVE.t<(RND.air[i]||0);
 function respawnIn(i){ return LIVE.mode[i]==='morto'&&RND.rv[planes[i].team]>0&&RND.rt[i]?Math.max(0,RND.rt[i]-LIVE.t):-1; }
 /* volta num salto a partir da borda da cidade, do lado do próprio time */
@@ -5982,9 +5982,14 @@ function frame(now){
   let dt=Math.min(rawDt,.05); last=now; if(!(dt>0)) dt=.016;
   try{
     if(R.phase!==DQ.ph){ DQ.ph=R.phase; DQ.wait=Math.max(DQ.wait,4); DQ.L.length=0; DQ.t=0; } // tela nova compila materiais: espera assentar
+    if(rawDt>=.2){ DQ.wait=Math.max(DQ.wait,3); DQ.L.length=0; DQ.t=0; } // aba em segundo plano: o que foi medido não vale
     if(rawDt>0&&rawDt<.2&&!paused&&!document.hidden){ if(DQ.wait>0) DQ.wait-=rawDt; else { DQ.t+=rawDt; DQ.L.push(rawDt); if(DQ.t>3&&DQ.L.length>40){ const q=DQ.L.sort((a,b)=>a-b), md=DQ.ema=q[q.length>>1], lv=DQ.lv||0, max=DQ.cpu>.6*md?2:6; DQ.t=0; DQ.L=[];
-        if(md>1/51&&lv<max){ DQ.good=0; if(DQ.upAt&&time-DQ.upAt<15) DQ.up=Math.min(24,(DQ.up||2)*3); dqLevel(lv+1); DQ.wait=1; }
-        else if(md<1/57){ if(++DQ.good>=(DQ.up||2)&&lv>0){ DQ.good=0; DQ.upAt=time; dqLevel(lv-1); DQ.wait=1; } } else DQ.good=0; } } }
+        // navegador segurando o quadro (economia de energia, janela coberta): baixar a imagem não ajuda, então devolve a nitidez
+        if(md>1/51&&DQ.t0&&lv>=max&&md>DQ.t0*.93){ dqLevel(DQ.l0); DQ.hold=time+90; DQ.t0=0; DQ.wait=1; }
+        else if(md>1/51&&time<(DQ.hold||0)){}
+        else if(md>1/51&&lv<max&&DQ.t0&&lv-DQ.l0>=2&&md>DQ.t0*.93){ dqLevel(max); DQ.wait=1; }
+        else if(md>1/51&&lv<max){ if(!DQ.t0){ DQ.t0=md; DQ.l0=lv; } DQ.good=0; if(DQ.upAt&&time-DQ.upAt<15) DQ.up=Math.min(24,(DQ.up||2)*3); dqLevel(lv+1); DQ.wait=1; }
+        else if(md<1/57){ DQ.t0=0; DQ.hold=0; if(++DQ.good>=(DQ.up||2)&&lv>0){ DQ.good=0; DQ.upAt=time; dqLevel(lv-1); DQ.wait=1; } } else DQ.good=0; } } }
     if(slowT>0&&!paused){ slowT-=dt; dt*=.3; }
     if(!paused){
       time+=dt;

@@ -3,7 +3,7 @@
    · os caças brigam no ar antes de saltar;  · quem morre volta de paraquedas enquanto o time tiver reforços;
    · os terroristas têm 3 cargas: desarmar uma não acaba o round, só gasta a carga;  · suprimentos caem no meio da cidade e viram disputa */
 const RVN={A:15,D:11}, CHG=3, RND={rv:{A:RVN.A,D:RVN.D},ch:CHG,next:0,rt:[],air:[],sup:[],supT:60,saved:0,hot:0,ov:0};
-function roundInit(){ RND.rv={A:RVN.A,D:RVN.D}; RND.ch=CHG; RND.next=0; RND.rt=[]; RND.saved=0; RND.last=null; RND.supT=rand(70,85); RND.air=planes.map((p,i)=>i===BOMB.holder?rand(82,96):rand(88,135)); supClear(); }
+function roundInit(){ RND.rv={A:RVN.A,D:RVN.D}; RND.ch=CHG; RND.next=0; RND.rt=[]; RND.saved=0; RND.last=null; RND.supT=rand(70,85); RND.air=planes.map((p,i)=>(i===BOMB.holder||crewOf(i).indexOf(BOMB.holder)>=0)?rand(104,114):rand(80,118)); supClear(); }
 const airTime=i=>LIVE.start==='navio'&&LIVE.t<(RND.air[i]||0);
 function respawnIn(i){ return LIVE.mode[i]==='morto'&&RND.rv[planes[i].team]>0&&RND.rt[i]?Math.max(0,RND.rt[i]-LIVE.t):-1; }
 /* volta num salto a partir da borda da cidade, do lado do próprio time */
