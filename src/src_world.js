@@ -230,9 +230,9 @@ function cowTex(){
 }
 (function(){
   const r=mulberry(1971), g=city.g; g.position.copy(CITY); scene.add(g);
-  const wallC=[0xf3ead8,0xf0d3a2,0xe8b193,0xb9d6d4,0xf6f2ea,0xe6c3b2,0xd8e2c6,0xf0c079], WVAR=4, wm=[];
+  const wallC=[0xf3ead8,0xf0d3a2,0xe8b193,0xb9d6d4,0xf6f2ea,0xe6c3b2,0xd8e2c6,0xf0c079], WVAR=2, wm=[];
   wallC.forEach(c=>{ for(let v=0;v<WVAR;v++){ const t=houseTex(c,v); wm.push(new THREE.MeshStandardMaterial({color:0xffffff,map:t,roughness:.88})); } });
-  const roofC=[0xc65a3a,0xb34a30,0xd07048,0xa24a38], RVAR=3, roofMs=[];
+  const roofC=[0xc65a3a,0xb34a30,0xd07048,0xa24a38], RVAR=2, roofMs=[];
   roofC.forEach(c=>{ for(let v=0;v<RVAR;v++){ const t=roofTex(c,v); roofMs.push(new THREE.MeshStandardMaterial({color:0xffffff,map:t,roughness:.85})); } });
   const box=new THREE.BoxGeometry(1,1,1); box.translate(0,.5,0); const roof=(function(){ // quatro águas com cumeeira e beiral
     const e=.57,k=.20,P=[],U=[],N=[]; const q=(a,b,c2,d2)=>{ [[a,0,0],[b,3,0],[c2,3-(b[0]-c2[0]||b[2]-c2[2]?.8:0),1.6],[a,0,0],[c2,3-.8,1.6],[d2,.8,1.6]].forEach(v=>{ P.push(...v[0]); U.push(v[1],v[2]); }); };
@@ -345,10 +345,18 @@ function cowTex(){
 })();
 function resetCity(){
   city.alive=true; city.queue.length=0; city.burn.length=0; physReset();
-  city.houses.forEach(h=>{ h.alive=true; h.g.visible=true; });
+  city.houses.forEach(h=>{ h.alive=true; h.g.visible=!h.segs; houseBatch(h,true); });
   if(typeof spawnCivs==='function') spawnCivs();
   city.people.forEach(q=>{ q.x=q.hx; q.z=q.hz; q.y=.3; q.vx=q.vz=q.vy=0; q.mode='walk'; q.g.rotation.set(0,0,0); q.g.position.set(q.x,q.y,q.z); });
 }
+/* casas inteiras moram em malhas únicas por material; quando uma cai, o pedaço dela some do lote e a casa solta assume a queda */
+function batchCity(){ const by=new Map(), inv=new THREE.Matrix4().copy(city.g.matrixWorld).invert(), M=new THREE.Matrix4(), nm=new THREE.Matrix3(), v=new V3();
+  city.houses.forEach(h=>{ h.segs=[]; h.g.updateMatrixWorld(true); h.g.traverse(o=>{ if(!o.isMesh||!o.visible||!o.geometry.attributes.position||Array.isArray(o.material)) return; let b=by.get(o.material); if(!b) by.set(o.material,b={L:[],n:0}); const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry; b.L.push({h,g,m:M.multiplyMatrices(inv,o.matrixWorld).clone(),o:b.n}); b.n+=g.attributes.position.count; }); });
+  by.forEach((b,mat)=>{ const n=b.n, P=new Float32Array(n*3), N=new Float32Array(n*3), U=mat.map?new Float32Array(n*2):null, C=mat.vertexColors?new Float32Array(n*3).fill(1):null, geo=new THREE.BufferGeometry(); b.L.forEach(e=>{ const a=e.g.attributes, c=a.position.count; nm.getNormalMatrix(e.m); for(let i=0;i<c;i++){ const d=(e.o+i)*3; v.fromBufferAttribute(a.position,i).applyMatrix4(e.m); P[d]=v.x; P[d+1]=v.y; P[d+2]=v.z; v.fromBufferAttribute(a.normal,i).applyMatrix3(nm).normalize(); N[d]=v.x; N[d+1]=v.y; N[d+2]=v.z; } if(U&&a.uv) for(let i=0;i<c;i++){ U[(e.o+i)*2]=a.uv.getX(i); U[(e.o+i)*2+1]=a.uv.getY(i); } if(C&&a.color) for(let i=0;i<c;i++){ C[(e.o+i)*3]=a.color.getX(i); C[(e.o+i)*3+1]=a.color.getY(i); C[(e.o+i)*3+2]=a.color.getZ(i); }
+      e.h.segs.push({geo,a:e.o*3,b:(e.o+c)*3,src:P.slice(e.o*3,(e.o+c)*3)}); });
+    geo.setAttribute('position',new THREE.BufferAttribute(P,3)); geo.setAttribute('normal',new THREE.BufferAttribute(N,3)); if(U) geo.setAttribute('uv',new THREE.BufferAttribute(U,2)); if(C) geo.setAttribute('color',new THREE.BufferAttribute(C,3)); geo.boundingSphere=new THREE.Sphere(new V3(0,20,0),310); const me=new THREE.Mesh(geo,mat); me.castShadow=me.receiveShadow=true; city.g.add(me); me.updateMatrixWorld(true); });
+  city.houses.forEach(h=>{ h.on=true; h.g.visible=false; }); }
+function houseBatch(h,on){ if(!h.segs||h.on===on) return; h.on=on; h.segs.forEach(s=>{ const p=s.geo.attributes.position; if(on) p.array.set(s.src,s.a); else p.array.fill(0,s.a,s.b); p.needsUpdate=true; }); }
 const BUB_PANIC=['AAAAAH!','SOCORRO!','MINHA VACA!!','CORRE, ZÉ!','O AVIÃO VERMELHO!','EU SÓ VIM COMPRAR PÃO!','ESCONDE O GATO!','NÃO NA MINHA HORTA!','MÃÃÃE!','CHAMA OS AZUIS!','AI MEU DEUS!','DEIXA EU TERMINAR O CAFÉ!','QUEM PEDIU ISSO?!','MEU CHINELO!','FOI O VIZINHO!','SALVEM O BOLO!','AAAAAAAAAH!','A NOVELA VAI COMEÇAR!','CADÊ MEU DOG?!'];
 const BUB_PARTY=['UHUUL!','VALEU, AZUL!','SALVOS!','É CAMPEÃO!','CHURRASCO HOJE!','EU SABIA!','VOLTA SEMPRE!','OLÊ OLÊ OLÊ!'];
 const BUB_DOWN=['ai...','minha casa...','tô bem!','alguém viu meu chinelo?','de novo não...','e agora?','vou processar!','meu bolo...'];

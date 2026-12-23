@@ -176,7 +176,8 @@ const FX=(function(){
       fin.uniforms.sp.value.set(_sv.x*.5+.5,_sv.y*.5+.5,bloom?on:0); fin.uniforms.t.value=main.texture; fin.uniforms.b.value=L[0].texture; pass(fin,null);
       renderer.shadowMap.enabled=sh; }};
 })();
-function renderScene(){ gU.t.value=(performance.now()-T0)/1000; if(typeof cloudTick==='function') cloudTick(); if(typeof vegTick==='function') vegTick(); FX.render(); if(!BOOT.f1){ BOOT.f1=performance.now(); } else if(!BOOT.f2) BOOT.f2=performance.now(); statTick(); }
+let shN=0;
+function renderScene(){ const sm=renderer.shadowMap; if(sm&&FX.ok){ sm.autoUpdate=false; sm.needsUpdate=!(shN++&1)||!sun.shadow.map; } /* sombra a 30 por segundo: ninguém percebe e sobra tempo */  gU.t.value=(performance.now()-T0)/1000; if(typeof cloudTick==='function') cloudTick(); if(typeof vegTick==='function') vegTick(); FX.render(); if(!BOOT.f1){ BOOT.f1=performance.now(); } else if(!BOOT.f2) BOOT.f2=performance.now(); statTick(); }
 /* medidor de desempenho: tecla F2 liga/desliga */
 let STAT=null, stN=0, stT=0, stW=0;
 function statTick(){ if(!STAT) return; const n=performance.now(); stN++; stW=Math.max(stW,n-(statTick.l||n)); statTick.l=n; if(n-stT<700) return; const i=FX.info||renderer.info.render; let g=''; try{ const x=renderer.getContext(), e=x.getExtension('WEBGL_debug_renderer_info'); g=e?String(x.getParameter(e.UNMASKED_RENDERER_WEBGL)).slice(0,70):''; }catch(e){}

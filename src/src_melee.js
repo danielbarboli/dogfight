@@ -524,7 +524,7 @@ function hitHouseWall(house,end){
   if(!house.alive||house.hp==null) return;
   house.hp--; chunks(end,new THREE.Color(house.col),2,9,false,null);
   if(house.hp<=0){
-    house.alive=false; house.g.visible=false;
+    house.alive=false; houseFall(house);
     const wp=new V3(CITY.x+house.x,CITY.y+Math.min(5,(house.h||10)*.3),CITY.z+house.z);
     chunks(wp,new THREE.Color(house.col),9,26,true,null);
     for(let i=0;i<4;i++) pFire(wp.x,wp.y,wp.z,2.2,5);

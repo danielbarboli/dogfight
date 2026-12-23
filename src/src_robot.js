@@ -13,10 +13,24 @@ const ROBO_COL={A:[0xe2463a,0xffd7c4],D:[0x2f7de1,0xd6e6ff],G:[0x24448f,0xd8e0f2
 const RBP={armL:['ShoulderL_1','ArmL','HandL_1','HandL_2'],armR:['ShoulderR_1','ArmR','HandR_1','HandR_2'],legL:['LegL','LowerLegL_1','FootL_1'],legR:['LegR','LowerLegR_1','FootR_1'],head:['Head_2','Head_3','Head_4']};
 const RMG={};
 /* cor na malha: peças irmãs do mesmo osso viram uma só por cor de time (menos chamadas de desenho, mesma aparência) */
-function paintRobot(m,col){ const mats=new Map(), body=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.38,metalness:.12}), eye=new THREE.MeshStandardMaterial({color:0x17191d,roughness:.18,metalness:.35}), sk=body.clone(); eye.name='Black'; body.name=sk.name='Main'; sk.skinning=true; mats.set('b',body); mats.set('s',sk); mats.set('e',eye);
+function paintRobot(m,col,noLegs){ const mats=new Map(), body=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.38,metalness:.12}), eye=new THREE.MeshStandardMaterial({color:0x17191d,roughness:.18,metalness:.35}), sk=body.clone(); eye.name='Black'; body.name=sk.name='Main'; sk.skinning=true; mats.set('b',body); mats.set('s',sk); mats.set('e',eye);
   const grey=new THREE.Color(col[1]).multiplyScalar(.85), C1=new THREE.Color().setHex(col[0]), H=new Map(); m.traverse(o=>{ if(!o.isMesh) return; o.castShadow=!/Foot|Hand|Shoulder/.test(o.name); o.receiveShadow=true; o.frustumCulled=false; if(o.material.name==='Black'){ o.material=eye; o.castShadow=false; return; } let L=H.get(o.parent); if(!L) H.set(o.parent,L=[]); L.push(o); });
   H.forEach(L=>{ const a=L[0], id=a.name+'|'+col.join(); let g=RMG[id]; if(!g){ const gs=L.map(o=>o.geometry.index?o.geometry.toNonIndexed():o.geometry); let n=0; gs.forEach(q=>n+=q.attributes.position.count); g=new THREE.BufferGeometry(); for(const k in gs[0].attributes){ if(k==='uv'||k==='color') continue; const A0=gs[0].attributes[k], z=A0.itemSize, arr=new A0.array.constructor(n*z); let p=0; gs.forEach(q=>{ const at=q.attributes[k]; for(let i=0;i<at.count;i++) for(let c=0;c<z;c++) arr[p++]=c===0?at.getX(i):c===1?at.getY(i):c===2?at.getZ(i):at.getW(i); }); g.setAttribute(k,new THREE.BufferAttribute(arr,z,A0.normalized)); } const c=new Float32Array(n*3); let p=0; L.forEach((o,i)=>{ const q=o.material.name==='Grey'?grey:C1; for(let v=0;v<gs[i].attributes.position.count;v++){ c[p++]=q.r; c[p++]=q.g; c[p++]=q.b; } }); g.setAttribute('color',new THREE.BufferAttribute(c,3)); RMG[id]=g; }
-    a.geometry=g; a.material=a.isSkinnedMesh?sk:body; for(let k=1;k<L.length;k++) L[k].parent.remove(L[k]); }); return mats; }
+    a.geometry=g; a.material=a.isSkinnedMesh?sk:body; for(let k=1;k<L.length;k++) L[k].parent.remove(L[k]); }); robotJoin(m,col.join()+(noLegs?'n':''),noLegs,mats); return mats; }
+/* o robô inteiro numa malha só: cada peça vira pele rígida do seu osso. Eram ~20 chamadas de desenho por robô, agora é 1 (e some quando sai da tela).
+   As peças soltas continuam guardadas: se ele perde um membro, elas voltam */
+const RONE={};
+function robotJoin(m,key,noLegs,mats){ m.updateMatrixWorld(true); const inv=new THREE.Matrix4().copy(m.matrixWorld).invert(), parts=[], bones=[], invs=[], bi=new Map(), add=(b,im)=>{ let k=bi.get(b); if(k===undefined){ k=bones.length; bi.set(b,k); bones.push(b); invs.push(im?im.clone():new THREE.Matrix4()); } return k; };
+  m.traverse(o=>{ if(!o.isMesh) return; if(noLegs){ let q=o, leg=false; while(q&&q!==m){ if(/Leg|Foot/.test(q.name)) leg=true; q=q.parent; } if(leg){ o.visible=false; return; } } parts.push(o); });
+  // cada malha com pele tem o seu esqueleto: as matrizes inversas são de cada um, então a chave do osso inclui a malha
+  const maps=parts.map(o=>o.isSkinnedMesh?o.skeleton.bones.map((b,i)=>{ const k=bones.length; bones.push(b); invs.push(o.skeleton.boneInverses[i].clone()); return k; }):add(o.parent)); if(bones.length>1000||!parts.length) return;
+  let g=RONE[key]; if(!g){ let n=0; const gs=parts.map(o=>{ const q=o.geometry.index?o.geometry.toNonIndexed():o.geometry; n+=q.attributes.position.count; return q; }); const P=new Float32Array(n*3),N=new Float32Array(n*3),C=new Float32Array(n*3),I=new Uint16Array(n*4),W=new Float32Array(n*4), v=new V3(), nm=new THREE.Matrix3(), rel=new THREE.Matrix4(); let p=0;
+    parts.forEach((o,pi)=>{ const q=gs[pi].attributes, sk=o.isSkinnedMesh; o.updateMatrix(); const M=sk?o.bindMatrix:o.matrix; nm.getNormalMatrix(M); rel.multiplyMatrices(inv,sk?o.matrixWorld:o.parent.matrixWorld); const flip=(rel.determinant()<0)!==(M.determinant()<0), blk=o.material.name==='Black', cnt=q.position.count;
+      for(let i=0;i<cnt;i++){ const s=flip?(i%3===1?i+1:i%3===2?i-1:i):i, d=p+i; v.fromBufferAttribute(q.position,s).applyMatrix4(M); P[d*3]=v.x; P[d*3+1]=v.y; P[d*3+2]=v.z; v.fromBufferAttribute(q.normal,s).applyMatrix3(nm).normalize(); N[d*3]=v.x; N[d*3+1]=v.y; N[d*3+2]=v.z; if(blk||!q.color){ C[d*3]=C[d*3+1]=C[d*3+2]=.009; } else { C[d*3]=q.color.getX(s); C[d*3+1]=q.color.getY(s); C[d*3+2]=q.color.getZ(s); }
+        if(sk){ const a=q.skinIndex, w=q.skinWeight; I[d*4]=maps[pi][a.getX(s)]; I[d*4+1]=maps[pi][a.getY(s)]; I[d*4+2]=maps[pi][a.getZ(s)]; I[d*4+3]=maps[pi][a.getW(s)]; let x=w.getX(s),y=w.getY(s),z=w.getZ(s),u=w.getW(s), t=x+y+z+u||1; W[d*4]=x/t; W[d*4+1]=y/t; W[d*4+2]=z/t; W[d*4+3]=u/t; } else { I[d*4]=maps[pi]; W[d*4]=1; } } p+=cnt; });
+    g=RONE[key]=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(P,3)); g.setAttribute('normal',new THREE.BufferAttribute(N,3)); g.setAttribute('color',new THREE.BufferAttribute(C,3)); g.setAttribute('skinIndex',new THREE.BufferAttribute(I,4)); g.setAttribute('skinWeight',new THREE.BufferAttribute(W,4)); g.boundingSphere=new THREE.Sphere(new V3(0,ROBOT.h*.55,0),ROBOT.h*1.15); g.computeBoundingSphere=()=>{}; }
+  const mt=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.34,metalness:.13,skinning:true}); mt.name='Main'; const s=new THREE.SkinnedMesh(g,mt); s.name='RobotOne'; m.add(s); s.updateMatrixWorld(true); s.bind(new THREE.Skeleton(bones,invs),new THREE.Matrix4()); s.castShadow=s.receiveShadow=true; s.frustumCulled=true; if(mats) mats.set('m',mt); m.userData.one={s,parts}; robotOne(m,true); }
+function robotOne(m,on){ const o=m&&m.userData.one; if(!o) return; o.s.visible=on; o.parts.forEach(p=>{ p.visible=!on; }); }
 function robotify(F){ if(!ROBOT.ready||!F.j) return false; const g=F.g, j=F.j;
   // tira as malhas do boneco antigo (as juntas continuam) e encolhe o esqueleto para o tamanho do robô
   const strip=o=>{ for(let k=o.children.length-1;k>=0;k--){ const c=o.children[k]; if(c.isMesh) o.remove(c); } };
@@ -28,7 +42,7 @@ function robotify(F){ if(!ROBOT.ready||!F.j) return false; const g=F.g, j=F.j;
     F.ract.Death&&(F.ract.Death.setLoop(THREE.LoopOnce),F.ract.Death.clampWhenFinished=true); F.ract.Jump&&(F.ract.Jump.setLoop(THREE.LoopOnce),F.ract.Jump.clampWhenFinished=true);
     F.arms=robotArms(m); F.gear=null; if(!F.civ){ F.gear={}; const tm=F.guard?'D':F.team; ['vest','helmet','kit'].forEach(k=>{ const e=robotGearAdd(m,k,tm); if(e){ e.visible=false; e.userData.on=false; e.userData.t=1; F.gear[k]=e; } }); }
     F.rparts={}; m.traverse(o=>{ for(const k in RBP) if(RBP[k].indexOf(o.name)>=0) (F.rparts[k]||(F.rparts[k]=[])).push(o); }); }
-  g.add(F.robot); F.robot.visible=true; for(const k in F.rparts) F.rparts[k].forEach(o=>{ o.visible=true; });
+  g.add(F.robot); F.robot.visible=true; for(const k in F.rparts) F.rparts[k].forEach(o=>{ o.visible=true; }); robotOne(F.robot,true);
   for(const n in F.ract){ F.ract[n].stop(); } F.rcur=null; robotPlay(F,'Idle',0);
   F.clothM=F.rmats.slice(); F.robo=true; return true; }
 function robotPlay(F,n,fade){ const a=F.ract&&F.ract[n]; if(!a||F.rcur===n) return; const old=F.rcur?F.ract[F.rcur]:null; a.reset(); a.enabled=true; a.setEffectiveWeight(1); a.play(); if(old&&fade) old.crossFadeTo(a,fade,false); else if(old) old.stop(); F.rcur=n; }
@@ -49,7 +63,7 @@ function robotTick(F,dt){ if(!F.robo||!F.rmix) return; if(F.gear){ dressRobot(F)
     else if(spd>1.2){ robotPlay(F,'Walking',.2); F.ract.Walking&&F.ract.Walking.setEffectiveTimeScale(clamp(spd/6,.6,1.5)); } else robotPlay(F,F.planting||F.defusing?'Punch':'Idle',.25);
   }
   F.rmix.update(dt); gearTick(F,dt); if(F.gunG&&F.arms&&(F.showOff||camera.position.distanceToSquared(F.pos)<48400)) holdGun(F,dt); if(F.jumping&&F.arms&&camera.position.distanceToSquared(F.pos)<48400) jumpArms(F); }
-function robotSever(F,part){ if(!F.robo||!F.rparts) return; const L=F.rparts[part.name]; if(L) L.forEach(o=>{ o.visible=false; }); }
+function robotSever(F,part){ if(!F.robo||!F.rparts) return; const L=F.rparts[part.name]; { const one=F.robot.userData.one; if(one&&one.s.visible) robotOne(F.robot,false); } if(L) L.forEach(o=>{ o.visible=false; }); }
 
 // piloto do avião = o MESMO robô que anda a pé. O avião é remontado a cada decolagem, então conferimos se o robô está
 // na cabine ATUAL (antes ele ficava preso na cabine velha e sumia).
@@ -62,7 +76,7 @@ function pilotGear(team){ if(!PCAP) PCAP={}; if(PCAP[team]) return PCAP[team]; c
 let PCAPM=null;
 function planeRobotPilot(pl){
   if(!ROBOT.ready||!pl.parts||!pl.parts.cockpit) return; const cp=pl.parts.cockpit; if(cp.robot) return;
-  const W=new THREE.Group(), m=THREE.SkeletonUtils.clone(ROBOT.scene); m.scale.setScalar(1.62/ROBOT.h); m.rotation.y=Math.PI; paintRobot(m,ROBO_COL[pl.team]||ROBO_COL.A);
+  const W=new THREE.Group(), m=THREE.SkeletonUtils.clone(ROBOT.scene); m.scale.setScalar(1.62/ROBOT.h); m.rotation.y=Math.PI; paintRobot(m,ROBO_COL[pl.team]||ROBO_COL.A,true); cp.one=!!m.userData.one;
   W.add(m); W.position.set(0,-1.13,.03); cp.group.add(W); cp.robot=W; cp.pilot.push(W); pl.robotPilot=W; robotHelm(W,m,pl.team); cp.headBone=robotBone(m,'Head_1'); if(cp.headBone) cp.headQ=cp.headBone.quaternion.clone();
 }
 // capacete de voo por cima da cabeça, medido no próprio modelo e preso no osso da cabeça (acompanha quando ele olha para os lados)
