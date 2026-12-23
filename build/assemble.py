@@ -166,6 +166,8 @@ _k=out.find(_a); assert _k>0
 out=out[:_k]+"  hit(part,dmg,by,pt){\n    if(!this.alive||!part.alive) return; if(R.stage==='live'&&this.landState&&cityDist(this.pos)>CITY_R+400) return;"+out[_k+len(_a):]
 _a2="if(t.landState) d+=600;"
 assert out.count(_a2)==1; out=out.replace(_a2,"if(t.landState){ if(R.stage==='live') continue; d+=600; }")
+# Math.hypot aloca memória e é ~10x mais lento que a conta direta
+out=out.replace('Math.hypot(','HYP('); _u=out.rindex("'use strict';")+len("'use strict';"); out=out[:_u]+'\nfunction HYP(a,b,c,d){ return c===undefined?Math.sqrt(a*a+b*b):d===undefined?Math.sqrt(a*a+b*b+c*c):Math.sqrt(a*a+b*b+c*c+d*d); }'+out[_u:]
 open(OUT_HTML,'w',encoding='utf8').write(out)
 i=out.rfind('<script>'); j=out.rfind('</script>')
 open(OUT_JS,'w',encoding='utf8').write(out[i+8:j])

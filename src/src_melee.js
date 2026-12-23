@@ -123,6 +123,9 @@ function gunModel(w,big){
 /* ---------- colisão da cidade (casas, igreja, celeiro, obstáculos) ---------- */
 const COL=[], PLAT=[], RAMPS=[], STEPUP=2.4;
 const inOb=(o,x,z,m)=>{ const dx=x-o.x, dz=z-o.z, b=o.ob; return Math.abs(dx*b.c-dz*b.s)<=b.hx+m&&Math.abs(dx*b.s+dz*b.c)<=b.hz+m; };
+/* pisos em grade de 20 m; os que se mexem (carro, caixa) ficam numa lista à parte */
+const PGRD={n:-1,m:new Map(),dyn:[]};
+function platNear(x,z){ if(PGRD.n!==PLAT.length){ PGRD.n=PLAT.length; PGRD.m.clear(); PGRD.dyn.length=0; for(const p of PLAT){ if(p.dynp){ PGRD.dyn.push(p); continue; } const x0=Math.floor((p.x-p.hx)/20),x1=Math.floor((p.x+p.hx)/20),z0=Math.floor((p.z-p.hz)/20),z1=Math.floor((p.z+p.hz)/20); for(let i=x0;i<=x1;i++) for(let j=z0;j<=z1;j++){ const k=i*8192+j; let L=PGRD.m.get(k); if(!L) PGRD.m.set(k,L=[]); L.push(p); } } } return PGRD.m.get(Math.floor(x/20)*8192+Math.floor(z/20)); }
 function mGroundY(x,z,feet){
   if(DECKS.length&&(Math.abs(x-CITY.x)>600)){ const D=deckAt(x,z); if(D) return D.B.deckY; }
   const base=Math.max(CITY.y,terrainH(x,z))+GROUND_OFF, lim=feet+STEPUP; // piso segue a montanha fora do planalto: quem pousa de paraquedas na encosta fica em cima do terreno, não atravessa o mapa
@@ -133,7 +136,8 @@ function mGroundY(x,z,feet){
     if(h>rh){ rh=h; onRamp=true; } }
   if(onRamp&&rh<=lim) return Math.max(base,rh);
   let g=base;
-  for(let i=0;i<PLAT.length;i++){ const p=PLAT[i]; if(p.y1>g&&p.y1<=lim&&Math.abs(x-p.x)<=p.hx&&Math.abs(z-p.z)<=p.hz&&(!p.ob||inOb(p,x,z,0))&&(!p.r||(x-p.x)*(x-p.x)+(z-p.z)*(z-p.z)<p.r*p.r)) g=p.y1; }
+  const Lp=platNear(x,z); if(Lp) for(let i=0;i<Lp.length;i++){ const p=Lp[i]; if(p.y1>g&&p.y1<=lim&&Math.abs(x-p.x)<=p.hx&&Math.abs(z-p.z)<=p.hz&&(!p.ob||inOb(p,x,z,0))&&(!p.r||(x-p.x)*(x-p.x)+(z-p.z)*(z-p.z)<p.r*p.r)) g=p.y1; }
+  for(let i=0;i<PGRD.dyn.length;i++){ const p=PGRD.dyn[i]; if(p.y1>g&&p.y1<=lim&&Math.abs(x-p.x)<=p.hx&&Math.abs(z-p.z)<=p.hz&&(!p.ob||inOb(p,x,z,0))&&(!p.r||(x-p.x)*(x-p.x)+(z-p.z)*(z-p.z)<p.r*p.r)) g=p.y1; }
   if(onRamp&&rh>g&&rh<=lim) g=rh;
   return g;
 }
@@ -148,14 +152,21 @@ function buildCol(){
   makeDyn(); OBST.forEach(o=>COL.push({x:o.x,z:o.z,hx:o.hx,hz:o.hz,y0:CITY.y,y1:CITY.y+(o.h||4)})); cityGrass();
 }
 function colPush(f,rad){ mvPush(f,rad); return; for(const o of COL){ if(o.house&&!o.house.alive) continue; if(o.y1<=f.pos.y+STEPUP) continue; const dx=f.pos.x-o.x, dz=f.pos.z-o.z, px=o.hx+rad-Math.abs(dx), pz=o.hz+rad-Math.abs(dz); if(px>0&&pz>0&&f.pos.y<o.y1){ if(px<pz){ f.pos.x+=Math.sign(dx||1)*px; f.vel.x*=.2; } else { f.pos.z+=Math.sign(dz||1)*pz; f.vel.z*=.2; } } } }
-function rayBox(o,d,b,maxT){ let t0=0,t1=maxT; let ax; if(b.ob){ const q=b.ob, x=o.x-b.x, z=o.z-b.z; ax=[[x*q.c-z*q.s,d.x*q.c-d.z*q.s,-q.hx,q.hx],[o.y,d.y,b.y0,b.y1],[x*q.s+z*q.c,d.x*q.s+d.z*q.c,-q.hz,q.hz]]; } else ax=[[o.x,d.x,b.x-b.hx,b.x+b.hx],[o.y,d.y,b.y0,b.y1],[o.z,d.z,b.z-b.hz,b.z+b.hz]];
-  for(const a of ax){ if(Math.abs(a[1])<1e-8){ if(a[0]<a[2]||a[0]>a[3]) return -1; continue; } let ta=(a[2]-a[0])/a[1], tb=(a[3]-a[0])/a[1]; if(ta>tb){ const q=ta; ta=tb; tb=q; } if(ta>t0) t0=ta; if(tb<t1) t1=tb; if(t0>t1) return -1; } return t0; }
+function rayBox(o,d,b,maxT){ let t0=0,t1=maxT, ox=o.x-b.x, oz=o.z-b.z, dx=d.x, dz=d.z, hx=b.hx, hz=b.hz, q, ta, tb; if(b.ob){ const u=b.ob, x=ox, z=oz; ox=x*u.c-z*u.s; oz=x*u.s+z*u.c; dx=d.x*u.c-d.z*u.s; dz=d.x*u.s+d.z*u.c; hx=u.hx; hz=u.hz; }
+  if(dx<1e-8&&dx>-1e-8){ if(ox<-hx||ox>hx) return -1; } else { ta=(-hx-ox)/dx; tb=(hx-ox)/dx; if(ta>tb){ q=ta; ta=tb; tb=q; } if(ta>t0) t0=ta; if(tb<t1) t1=tb; if(t0>t1) return -1; }
+  if(dz<1e-8&&dz>-1e-8){ if(oz<-hz||oz>hz) return -1; } else { ta=(-hz-oz)/dz; tb=(hz-oz)/dz; if(ta>tb){ q=ta; ta=tb; tb=q; } if(ta>t0) t0=ta; if(tb<t1) t1=tb; if(t0>t1) return -1; }
+  if(d.y<1e-8&&d.y>-1e-8){ if(o.y<b.y0||o.y>b.y1) return -1; } else { ta=(b.y0-o.y)/d.y; tb=(b.y1-o.y)/d.y; if(ta>tb){ q=ta; ta=tb; tb=q; } if(ta>t0) t0=ta; if(tb<t1) t1=tb; if(t0>t1) return -1; }
+  return t0; }
 let CAMR=false;
-function rayWorld(o,d,maxT){ let best=maxT, nb=null; for(const b of COL){ if(b.house&&!b.house.alive||CAMR&&b.r) continue; if(Math.abs(b.x-o.x)>maxT+b.hx&&Math.abs(b.z-o.z)>maxT+b.hz) continue; let t=rayBox(o,d,b,best); if(t>=0&&wOpen(b.house)) t=rayCells(o,d,b.house.W,best); if(t>=0&&t<best){ best=t; nb=b; } }
-  const gy=CITY.y+.4; if(d.y<-1e-4){ const t=(gy-o.y)/d.y; if(t>0&&t<best){ best=t; nb='ground'; } } return {t:best,hit:nb}; }
-function segBlocked(a,b,pad,floor){ for(const o of COL){ if(o.house&&!o.house.alive) continue; if(o.y1<=floor+STEPUP||o.y1-o.y0<=STEPUP||o.y0>floor+BODY_H) continue; let hx=o.hx+pad, hz=o.hz+pad, ox=o.x, oz=o.z; let t0=0,t1=1; let dx=b.x-a.x, dz=b.z-a.z, A0=a.x, A1=a.z; if(o.ob){ const q=o.ob; hx=q.hx+pad; hz=q.hz+pad; const x=a.x-ox, z=a.z-oz; A0=x*q.c-z*q.s; A1=x*q.s+z*q.c; const d0=dx*q.c-dz*q.s, d1=dx*q.s+dz*q.c; dx=d0; dz=d1; ox=oz=0; }
-  const clip=(p,q)=>{ if(Math.abs(p)<1e-6) return q>=0; const r=q/p; if(p<0){ if(r>t1) return false; if(r>t0) t0=r; } else { if(r<t0) return false; if(r<t1) t1=r; } return true; };
-  if(clip(-dx,A0-(ox-hx))&&clip(dx,(ox+hx)-A0)&&clip(-dz,A1-(oz-hz))&&clip(dz,(oz+hz)-A1)) return true; } return false; }
+let RST=0, RWB=0, RWN=null; function rayOne(o,d,b){ if(b.rs===RST) return; b.rs=RST; if(b.house&&!b.house.alive||CAMR&&b.r||b.y1<-1e8) return; let t=rayBox(o,d,b,RWB); if(t>=0&&b.house&&wOpen(b.house)) t=rayCells(o,d,b.house.W,RWB); if(t>=0&&t<RWB){ RWB=t; RWN=b; } }
+/* anda pela grade na direção do raio e para no primeiro obstáculo */
+function rayWorld(o,d,maxT){ RST++; RWB=maxT; RWN=null; const L0=mvNear(o.x,o.z); void L0; const R=330; let t=0, tE=maxT; { // recorta o raio no círculo da cidade
+    const x=o.x-CITY.x, z=o.z-CITY.z, a=d.x*d.x+d.z*d.z, b=x*d.x+z*d.z, c=x*x+z*z-R*R; if(c>0||a>1e-9){ const D=b*b-a*c; if(a<1e-9||D<0){ if(c>0) tE=-1; } else { const s=Math.sqrt(D); t=Math.max(0,(-b-s)/a); tE=Math.min(tE,(-b+s)/a); } } }
+  if(tE>t){ for(let i=0;i<DYN.length;i++) if(DYN[i].col) rayOne(o,d,DYN[i].col); let ix=Math.floor((o.x+d.x*t)/20), iz=Math.floor((o.z+d.z*t)/20); const sx=d.x>0?1:-1, sz=d.z>0?1:-1, ax=Math.abs(d.x)>1e-9?1/Math.abs(d.x)*20:1e18, az=Math.abs(d.z)>1e-9?1/Math.abs(d.z)*20:1e18; let nx=ax>1e17?1e18:((ix+(sx>0?1:0))*20-o.x)/d.x, nz=az>1e17?1e18:((iz+(sz>0?1:0))*20-o.z)/d.z;
+    for(let g=0;g<90;g++){ const L=MGR.m.get(ix*8192+iz); if(L) for(let i=0;i<L.length;i++) rayOne(o,d,L[i]); const tn=Math.min(nx,nz); if(RWB<=tn||tn>tE) break; if(nx<nz){ ix+=sx; nx+=ax; } else { iz+=sz; nz+=az; } } }
+  const gy=CITY.y+.4; if(d.y<-1e-4){ const u=(gy-o.y)/d.y; if(u>0&&u<RWB){ RWB=u; RWN='ground'; } } return {t:RWB,hit:RWN}; }
+function segBlocked(a,b,pad,floor){ const mx=(a.x+b.x)/2, mz=(a.z+b.z)/2, ex=Math.abs(a.x-b.x)/2+pad, ez=Math.abs(a.z-b.z)/2+pad; for(let i=0;i<COL.length;i++){ const o=COL[i]; if(Math.abs(o.x-mx)>o.hx+ex||Math.abs(o.z-mz)>o.hz+ez||o.y1<=floor+STEPUP||o.y1-o.y0<=STEPUP||o.y0>floor+BODY_H||o.house&&!o.house.alive) continue; let hx=o.hx+pad, hz=o.hz+pad, x=a.x-o.x, z=a.z-o.z, dx=b.x-a.x, dz=b.z-a.z; if(o.ob){ const q=o.ob, x0=x, d0=dx; hx=q.hx+pad; hz=q.hz+pad; x=x0*q.c-z*q.s; z=x0*q.s+z*q.c; dx=d0*q.c-dz*q.s; dz=d0*q.s+dz*q.c; }
+  let t0=0, t1=1, u, v, w; if(dx<1e-6&&dx>-1e-6){ if(x<-hx||x>hx) continue; } else { u=(-hx-x)/dx; v=(hx-x)/dx; if(u>v){ w=u; u=v; v=w; } if(u>t0) t0=u; if(v<t1) t1=v; if(t0>t1) continue; } if(dz<1e-6&&dz>-1e-6){ if(z<-hz||z>hz) continue; } else { u=(-hz-z)/dz; v=(hz-z)/dz; if(u>v){ w=u; u=v; v=w; } if(u>t0) t0=u; if(v<t1) t1=v; if(t0>t1) continue; } return true; } return false; }
 const SMOKES=[];
 function smokeBlocks(a,b){ if(!SMOKES.length) return false;
   for(let i=0;i<SMOKES.length;i++){ const s=SMOKES[i]; if(s.up<.35) continue; const r=s.r*Math.min(1,s.up);

@@ -90,7 +90,6 @@ function civUpdate(dt){
     // limites da cidade e casas
     const lx=c.pos.x-CITY.x, lz=c.pos.z-CITY.z, d=Math.hypot(lx,lz);
     if(d>250){ c.pos.x=CITY.x+lx*250/d; c.pos.z=CITY.z+lz*250/d; c.jit=(c.jit||0)+Math.PI*.6; }
-    for(const h of city.houses){ if(!h.alive) continue; const hx=lx-h.x, hz=lz-h.z, hd=Math.hypot(hx,hz); if(hd<8&&hd>.01){ c.pos.x+=hx/hd*(8-hd); c.pos.z+=hz/hd*(8-hd); } }
     // fala (com voz) e grito
     if(mood!=='calm'&&Math.random()<dt*(mood==='party'?.25:.35)&&talkers<1){ if(say(c,mood)) talkers++;  }
     else if(mood==='calm'&&camera.position.distanceTo(c.pos)<70&&Math.random()<dt*.04) say(c,'idle');
