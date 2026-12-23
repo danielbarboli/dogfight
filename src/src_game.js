@@ -648,11 +648,12 @@ function updateCamera(dt){
     else { if(!R.spec||!R.spec.alive){ R.spec=null; cycleSpec(); } fp=R.spec; if(!fp){ focus=player.wreck?player.wreck.position:player.pos; alive=false; } }
   } else if(R.phase==='menu'){ if(!player.alive) focus=player.wreck?player.wreck.position:player.pos; }
   else if(R.phase==='over'){ focus=_v4.set(CITY.x,CITY.y+40,CITY.z); alive=true; }
-  if(HNG.on) LC={kind:'hangar'};
+  if(HNG.on) LC={kind:'hangar'}; else if(LC&&R.phase==='end'&&LIVE.hero&&LIVE.hero.alive&&LIVE.hero.pose) LC={kind:'hero'};
   const melCam=inFlight()&&(R.stage==='melee'||(LC&&LC.kind==='melee'));
   if(!melCam){ setNear(.5); const mc=$('mcross'); if(mc) mc.style.display='none'; }
   { const gx=document.getElementById('gunx'); if(gx) gx.style.display=LC&&LC.kind==='gun'?'block':'none'; }
   if(LC&&LC.kind==='hangar'){ focus=hangarCamera(dt); if(VM.g) VM.g.visible=false; }
+  else if(LC&&LC.kind==='hero'){ focus=heroCamera(dt); if(VM.g) VM.g.visible=false; }
   else if(LC&&LC.kind==='boarding'){ focus=boardCamera(dt); }
   else if(LC&&LC.kind==='gun'){ focus=gunCamera(dt); }
   else if(LC&&(LC.kind==='melee'||LC.kind==='heli'||LC.kind==='jump')){ focus=LC.kind==='melee'?meleeCamera(dt):LC.kind==='heli'?heliCamera(dt):jumpCamera(dt,LC.body); }
@@ -872,6 +873,7 @@ function startRound(){
   if(R.phase!=='buy') return;
   $('buy').classList.add('hide'); $('hud').style.opacity=1;
   if(R.stage==='live'){ if(HNG.on){ hangarClose(); camBlend(1.1); LIVE.t=0; LIVE.panelSeen=true; LIVE.prep[0]={fuel:1,ammo:1,check:1,rotor:1,gun:1}; } else liveSetupRound(); } else if(R.stage==='air') spawnTeams(); else if(R.stage==='melee') spawnFighters(); else { spawnHelis(); spawnTeams('A'); }
+  if(R.stage==='live') LIVE.k0=planes.map((p,i)=>(p.kills||0)+(fighters[i].kills||0)+(helis[i].kills||0)); LIVE.hero=null;
   setPhase('play'); R.timer=R.stage==='live'?ROUND_LIVE:R.stage==='air'?ROUND_T:R.stage==='melee'?C4_TIME:150; R.bombT=0; R.bombOwner=null; R.spec=null; R.deathT=0;
   bots.forEach(b=>{ b.grace=5; b.fireClock=rand(.5,1.5); });
   if(R.stage==='air') giveBomb(null);
@@ -889,8 +891,9 @@ function endRound(w,reason){
   setPhase('end'); R.endT=R.si<2?3.6:5.5; R.lastWin=w; R.reason=reason;
   const win=w===player.team; if(win) R.ally++; else R.enemy++;
   planes.forEach(p=>{ p.money=Math.min(16000,p.money+(p.team===w?3000:1700)); if(R.stage==='air'&&!p.alive){ p.items={}; p.utils=[]; } p.grace=99; }); helis.forEach(h=>{ h.grace=99; }); fighters.forEach(f=>{ if(f.ai) f.ai.t=99; });
-  const b=$('banner'); b.className='show '+(win?'win':'lose'); $('bnT').textContent=R.si<2?(win?'FASE VENCIDA':'FASE PERDIDA'):(win?'RODADA VENCIDA':'RODADA PERDIDA'); $('bnS').textContent=reason; $('bnSc').textContent='ROUNDS '+R.ally+' × '+R.enemy+'  ·  PARTIDAS '+R.mA+' × '+R.mE;
-  { let bj=$('bnJ'); if(!bj){ bj=document.createElement('div'); bj.id='bnJ'; b.appendChild(bj); } bj.innerHTML=R.stage==='live'&&!LIVE.auto?journeyHtml():''; }
+  const b=$('banner'); b.className='show '+(win?'win':'lose'); $('bnT').textContent=LIVE.auto?(w==='A'?'Terroristas vencem':'Polícia vence'):R.si<2?(win?'Fase vencida':'Fase perdida'):(win?'Round vencido':'Round perdido'); $('bnS').textContent=reason; $('bnSc').textContent=R.ally+' × '+R.enemy;
+  { let bj=$('bnJ'); if(!bj){ bj=document.createElement('div'); bj.id='bnJ'; b.appendChild(bj); } bj.innerHTML=R.stage==='live'?podiumHtml():''; }
+  if(R.stage==='live') victoryPose(w);
   sfx.horn();
 }
 function afterEnd(){
@@ -912,8 +915,8 @@ function chainStage(){
   startRound();
 }
 function gameOver(){
-  unlockMouse(); setPhase('over'); $('hud').style.opacity=0; clearWorld(); clearMelee(); clearHelis(); planes.forEach(p=>{ p.alive=false; p.root.visible=false; });
-  const win=R.mA>R.mE; $('ovTag').textContent='FIM DE JOGO · PARTIDAS '+R.mA+' × '+R.mE; $('ovTitle').textContent=win?'VITÓRIA!':'DERROTA';
+  $('banner').classList.remove('show'); unlockMouse(); setPhase('over'); $('hud').style.opacity=0; clearWorld(); clearMelee(); clearHelis(); planes.forEach(p=>{ p.alive=false; p.root.visible=false; });
+  const win=R.mA>R.mE; $('ovTag').textContent='Fim de jogo: '+R.mA+' partidas a '+R.mE; $('ovTitle').textContent=win?'VITÓRIA!':'DERROTA';
   $('ovText').textContent=win?'Seu esquadrão venceu. A cidade agradece (ou não).':'O outro esquadrão levou essa. Bora revanche?';
   $('ov').classList.remove('off','dim');
 }
@@ -1019,7 +1022,7 @@ function frame(now){
     }
     hangarTick(paused?0:rawDt>.2?.016:dt); pilotsTick(dt); equipTick(dt); crewTick(paused?0:dt);
     updateCamera(paused?0:dt);
-    if(inFlight()&&!HNG.on) hud(paused?0:dt); { const cn=HNG.on||!!(R.stage==='live'&&LIVE.board); if(cn!==LIVE.cine){ LIVE.cine=cn; $('hud').classList.toggle('cine',cn); $('alert').style.visibility=cn?'hidden':''; $('hint').style.visibility=cn?'hidden':''; } if((HNG.on||R.phase!=='play')&&LIVE.kp&&LIVE.kp._on){ LIVE.kp._on=false; LIVE.kp.style.display='none'; } if(HNG.on||R.phase!=='play'){ const ls=document.getElementById('lvsteps'); if(ls) ls.style.display='none'; } }
+    if(inFlight()&&!HNG.on) hud(paused?0:dt); { const cn=HNG.on||(R.stage==='live'&&(!!LIVE.board||R.phase==='end')); if(cn!==LIVE.cine){ LIVE.cine=cn; $('hud').classList.toggle('cine',cn); $('alert').style.visibility=cn?'hidden':''; $('hint').style.visibility=cn?'hidden':''; } if((HNG.on||R.phase!=='play')&&LIVE.kp&&LIVE.kp._on){ LIVE.kp._on=false; LIVE.kp.style.display='none'; } if(HNG.on||R.phase!=='play'){ const ls=document.getElementById('lvsteps'); if(ls) ls.style.display='none'; } }
     if(R.stage==='live'){ liveCenterBar(); liveSteps(); takeoffHud(); } else { const lb=document.getElementById('lvbar'); if(lb) lb.style.display='none'; const ls=document.getElementById('lvsteps'); if(ls) ls.style.display='none'; if(LIVE.siteDeco) LIVE.siteDeco.forEach(d=>{ d.g.visible=false; }); }
     if(engA&&AC){
       const on=inFlight()&&pMode()==='plane'&&player.alive&&!paused, ea=player.parts?player.parts.engine.alive&&player.fuel>0:false;

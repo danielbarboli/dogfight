@@ -358,6 +358,14 @@ html,body{font-family:"Inter","Segoe UI",system-ui,-apple-system,Roboto,sans-ser
 #lockhint{top:auto!important;bottom:168px!important;background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;font-size:13px!important;font-weight:700;letter-spacing:0!important;text-shadow:0 1px 4px #000}
 /* em tela grande (ou navegador com zoom reduzido) a interface cresce junto */
 #hg>.tt,#hg>.top,#hg>.cl,#hg>.list,#hg>.stt,#hg>.mn,#hg>.ft,#hg>.msg,#sb,#topL,#topR,#obj,#alert,#feed,#dmg,#inst,#stp,#radar,#mmap,#land,#toff,#lvsteps,#kp,#hint,#spec,#banner,#card,#lockhint{zoom:var(--ui,1)}
+/* fim de round */
+#banner{top:auto!important;bottom:12%!important;left:5%!important;right:auto!important;text-align:left!important;transition:opacity .35s,transform .35s!important;transform:translateY(16px)}#banner.show{transform:none!important}
+#banner .t{font-size:58px!important;letter-spacing:-.01em!important;line-height:1!important;color:#fff!important;text-shadow:0 4px 22px rgba(0,0,0,.55)!important}
+#banner.win .t{color:#ffd45c!important}#banner .s{letter-spacing:0!important;font-size:17px!important;font-weight:700;margin-top:8px!important;text-transform:lowercase}#banner .s::first-letter{text-transform:uppercase}
+#banner .sc{font-size:34px!important;margin-top:6px!important}
+#banner .pod{display:inline-block;text-align:left;min-width:270px;margin-top:14px;background:rgba(6,16,34,.72);padding:12px 16px}#banner .ph{font-size:13px;font-weight:700;opacity:.8;margin-bottom:6px}
+#banner .pr2{display:flex;justify-content:space-between;gap:30px;font-size:15px;font-weight:700;padding:3px 0 3px 10px;border-left:4px solid #888}#banner .pr2.A{border-color:#e2452f}#banner .pr2.D{border-color:#3b82e6}#banner .pr2.me{color:#ffd45c}
+#card .tag{border:0!important;padding:0!important;letter-spacing:0!important;font-size:15px!important;font-weight:700;display:block;margin-bottom:18px;text-transform:none}
 </style>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -2070,6 +2078,7 @@ class Fighter{
   }
   update(dt){
     if(!this.alive){ this.deathAnim(dt); return; }
+    if(this.pose&&R.phase==='end'){ this.in.x=0; this.in.z=0; this.in.crouch=false; this.trig=false; this.planting=this.defusing=false; }
     if(this.hitGlow>0){ this.hitGlow-=dt; const on=this.hitGlow>0; if(this.clothM) this.clothM.forEach(cm=>{ if(cm.emissive) cm.emissive.setRGB(on?.5:0,on?.08:0,on?.05:0); }); }
     if(this.react>0) this.react-=dt; if(this.fireT>0) this.fireT-=dt; if(this.kick>0) this.kick=Math.max(0,this.kick-dt*6);
     if(this.recoil>0) this.recoil=Math.max(0,this.recoil-dt*(this.trig?.6:2.2));
@@ -4289,6 +4298,11 @@ function crewTick(dt){ if(!ROBOT.ready) return; for(const t in BASES){ const B=B
 function jumpArms(F){ const w=F.jumping.kind==='wing', A=F.arms, g=F.g; g.updateWorldMatrix(true,false); const sw=Math.sin(time*3+F.seed)*.02; const L=F.legB||(F.legB=['UpperLegL','UpperLegR'].map(n=>robotBone(F.robot,n)));
   if(w){ g.localToWorld(_g1.set(-.84,.80+sw,-.02)); g.localToWorld(_g2.set(.84,.80-sw,-.02)); } else { g.localToWorld(_g1.set(-.62,1.26+sw,.08)); g.localToWorld(_g2.set(.62,1.26-sw,.08)); }
   reachArm(A.R,_g1,_g3.set(0,-1,0)); reachArm(A.L,_g2,_g3.set(0,-1,0)); void L; }
+
+/* ================= FIM DO ROUND: quem venceu dança, a câmera gira em volta e aparece quem mais derrubou ================= */
+function victoryPose(w){ const L=[]; for(let i=0;i<planes.length;i++){ const F=fighters[i]; if(F.alive&&F.robo&&!F.jumping&&!F.deck&&LIVE.mode[i]==='chao'&&planes[i].team===w){ F.pose='Dance'; if(F.gunG) F.gunG.visible=false; L.push(F); } } LIVE.hero=L.indexOf(fighters[0])>=0?fighters[0]:LIVE.spec>0&&L.indexOf(fighters[LIVE.spec])>=0?fighters[LIVE.spec]:L[0]||null; if(LIVE.hero){ LIVE.heroT=0; LIVE.heroP=null; const a=LIVE.hero.yaw; let best=a,bs=-1; for(let k=0;k<12;k++){ const b=a+k*Math.PI/6, o=_h1.set(LIVE.hero.pos.x,LIVE.hero.pos.y+4,LIVE.hero.pos.z), t=rayWorld(o,_h2.set(Math.sin(b),.12,Math.cos(b)),22).t; if(t>bs+.5){ bs=t; best=b; } } LIVE.heroA=best; LIVE.heroD=Math.min(14,Math.max(7,bs-1.5)); LIVE.hero.yaw=best; camBlend(.7); } }
+function heroCamera(dt){ const F=LIVE.hero; LIVE.heroT+=dt; const a=LIVE.heroA+Math.sin(LIVE.heroT*.5)*.5-.2, d=LIVE.heroD; camera.position.set(F.pos.x+Math.sin(a)*d,F.pos.y+4.6,F.pos.z+Math.cos(a)*d); const gy=mGroundY(camera.position.x,camera.position.z,F.pos.y+4)+1.2; if(camera.position.y<gy) camera.position.y=gy; camera.lookAt(F.pos.x,F.pos.y+3.6,F.pos.z); camera.fov+=(50-camera.fov)*Math.min(1,6*dt); return F.pos; }
+function podiumHtml(){ const k0=LIVE.k0||[], L=planes.map((p,i)=>({n:p.name,t:p.team,me:i===0&&!LIVE.auto,k:(p.kills||0)+(fighters[i].kills||0)+(helis[i].kills||0)-(k0[i]||0)})).filter(x=>x.k>0||x.me).sort((a,b)=>b.k-a.k); const top=L.slice(0,4); const me=L.find(x=>x.me); if(me&&top.indexOf(me)<0) top.push(me); if(!top.length) return ''; return '<div class="pod"><div class="ph">Mais abates no round</div>'+top.map(x=>'<div class="pr2 '+x.t+(x.me?' me':'')+'"><span>'+x.n+'</span><b>'+x.k+'</b></div>').join('')+'</div>'; }
 /* ================= AQUECIMENTO: hangar no próprio convés. 1) veículo  2) melhorias montadas no veículo  3) soldado montado no robô ================= */
 const HNG={on:false,warm:false,step:0,t:15,el:0,yaw:.75,pit:.16,dist:11,look:new V3(0,0,-.4),cy:.75,cp:.16,cd:11,cl:new V3(),drag:null,hover:null,ghost:null,pos:null,tgt:null,idle:0,el3:0,said:0};
 const HG_TX={engine:'+10% de velocidade',guns:'+25% de dano nas asas',armor:'+30% de vida em tudo',rockets:'Mais 4 foguetes',fuel:'+60% de combustível',missile:'Trava e persegue · 2 tiros',tailgun:'Atira em quem vem atrás',flare:'Despista mísseis por 3 s',nitro:'6 s de turbo infinito',smoke:'Some da mira de quem segue',medkit:'Conserta 35% na hora',flares:'3 flares em vez de 1'}, HG_TH={engine:'+12% de velocidade',guns:'+30% de dano',rockets:'22 foguetes em vez de 14'}, HG_TS={smg:'Rápida, boa correndo',fuzil:'Automático, forte e preciso',sniper:'Um tiro mata. Mira com botão direito',armor:'Tronco recebe 40% menos dano',helmet:'Protege contra tiro na cabeça',kit:'Desarma em 3 s em vez de 5'};
@@ -5054,11 +5068,12 @@ function updateCamera(dt){
     else { if(!R.spec||!R.spec.alive){ R.spec=null; cycleSpec(); } fp=R.spec; if(!fp){ focus=player.wreck?player.wreck.position:player.pos; alive=false; } }
   } else if(R.phase==='menu'){ if(!player.alive) focus=player.wreck?player.wreck.position:player.pos; }
   else if(R.phase==='over'){ focus=_v4.set(CITY.x,CITY.y+40,CITY.z); alive=true; }
-  if(HNG.on) LC={kind:'hangar'};
+  if(HNG.on) LC={kind:'hangar'}; else if(LC&&R.phase==='end'&&LIVE.hero&&LIVE.hero.alive&&LIVE.hero.pose) LC={kind:'hero'};
   const melCam=inFlight()&&(R.stage==='melee'||(LC&&LC.kind==='melee'));
   if(!melCam){ setNear(.5); const mc=$('mcross'); if(mc) mc.style.display='none'; }
   { const gx=document.getElementById('gunx'); if(gx) gx.style.display=LC&&LC.kind==='gun'?'block':'none'; }
   if(LC&&LC.kind==='hangar'){ focus=hangarCamera(dt); if(VM.g) VM.g.visible=false; }
+  else if(LC&&LC.kind==='hero'){ focus=heroCamera(dt); if(VM.g) VM.g.visible=false; }
   else if(LC&&LC.kind==='boarding'){ focus=boardCamera(dt); }
   else if(LC&&LC.kind==='gun'){ focus=gunCamera(dt); }
   else if(LC&&(LC.kind==='melee'||LC.kind==='heli'||LC.kind==='jump')){ focus=LC.kind==='melee'?meleeCamera(dt):LC.kind==='heli'?heliCamera(dt):jumpCamera(dt,LC.body); }
@@ -5278,6 +5293,7 @@ function startRound(){
   if(R.phase!=='buy') return;
   $('buy').classList.add('hide'); $('hud').style.opacity=1;
   if(R.stage==='live'){ if(HNG.on){ hangarClose(); camBlend(1.1); LIVE.t=0; LIVE.panelSeen=true; LIVE.prep[0]={fuel:1,ammo:1,check:1,rotor:1,gun:1}; } else liveSetupRound(); } else if(R.stage==='air') spawnTeams(); else if(R.stage==='melee') spawnFighters(); else { spawnHelis(); spawnTeams('A'); }
+  if(R.stage==='live') LIVE.k0=planes.map((p,i)=>(p.kills||0)+(fighters[i].kills||0)+(helis[i].kills||0)); LIVE.hero=null;
   setPhase('play'); R.timer=R.stage==='live'?ROUND_LIVE:R.stage==='air'?ROUND_T:R.stage==='melee'?C4_TIME:150; R.bombT=0; R.bombOwner=null; R.spec=null; R.deathT=0;
   bots.forEach(b=>{ b.grace=5; b.fireClock=rand(.5,1.5); });
   if(R.stage==='air') giveBomb(null);
@@ -5295,8 +5311,9 @@ function endRound(w,reason){
   setPhase('end'); R.endT=R.si<2?3.6:5.5; R.lastWin=w; R.reason=reason;
   const win=w===player.team; if(win) R.ally++; else R.enemy++;
   planes.forEach(p=>{ p.money=Math.min(16000,p.money+(p.team===w?3000:1700)); if(R.stage==='air'&&!p.alive){ p.items={}; p.utils=[]; } p.grace=99; }); helis.forEach(h=>{ h.grace=99; }); fighters.forEach(f=>{ if(f.ai) f.ai.t=99; });
-  const b=$('banner'); b.className='show '+(win?'win':'lose'); $('bnT').textContent=R.si<2?(win?'FASE VENCIDA':'FASE PERDIDA'):(win?'RODADA VENCIDA':'RODADA PERDIDA'); $('bnS').textContent=reason; $('bnSc').textContent='ROUNDS '+R.ally+' × '+R.enemy+'  ·  PARTIDAS '+R.mA+' × '+R.mE;
-  { let bj=$('bnJ'); if(!bj){ bj=document.createElement('div'); bj.id='bnJ'; b.appendChild(bj); } bj.innerHTML=R.stage==='live'&&!LIVE.auto?journeyHtml():''; }
+  const b=$('banner'); b.className='show '+(win?'win':'lose'); $('bnT').textContent=LIVE.auto?(w==='A'?'Terroristas vencem':'Polícia vence'):R.si<2?(win?'Fase vencida':'Fase perdida'):(win?'Round vencido':'Round perdido'); $('bnS').textContent=reason; $('bnSc').textContent=R.ally+' × '+R.enemy;
+  { let bj=$('bnJ'); if(!bj){ bj=document.createElement('div'); bj.id='bnJ'; b.appendChild(bj); } bj.innerHTML=R.stage==='live'?podiumHtml():''; }
+  if(R.stage==='live') victoryPose(w);
   sfx.horn();
 }
 function afterEnd(){
@@ -5318,8 +5335,8 @@ function chainStage(){
   startRound();
 }
 function gameOver(){
-  unlockMouse(); setPhase('over'); $('hud').style.opacity=0; clearWorld(); clearMelee(); clearHelis(); planes.forEach(p=>{ p.alive=false; p.root.visible=false; });
-  const win=R.mA>R.mE; $('ovTag').textContent='FIM DE JOGO · PARTIDAS '+R.mA+' × '+R.mE; $('ovTitle').textContent=win?'VITÓRIA!':'DERROTA';
+  $('banner').classList.remove('show'); unlockMouse(); setPhase('over'); $('hud').style.opacity=0; clearWorld(); clearMelee(); clearHelis(); planes.forEach(p=>{ p.alive=false; p.root.visible=false; });
+  const win=R.mA>R.mE; $('ovTag').textContent='Fim de jogo: '+R.mA+' partidas a '+R.mE; $('ovTitle').textContent=win?'VITÓRIA!':'DERROTA';
   $('ovText').textContent=win?'Seu esquadrão venceu. A cidade agradece (ou não).':'O outro esquadrão levou essa. Bora revanche?';
   $('ov').classList.remove('off','dim');
 }
@@ -5425,7 +5442,7 @@ function frame(now){
     }
     hangarTick(paused?0:rawDt>.2?.016:dt); pilotsTick(dt); equipTick(dt); crewTick(paused?0:dt);
     updateCamera(paused?0:dt);
-    if(inFlight()&&!HNG.on) hud(paused?0:dt); { const cn=HNG.on||!!(R.stage==='live'&&LIVE.board); if(cn!==LIVE.cine){ LIVE.cine=cn; $('hud').classList.toggle('cine',cn); $('alert').style.visibility=cn?'hidden':''; $('hint').style.visibility=cn?'hidden':''; } if((HNG.on||R.phase!=='play')&&LIVE.kp&&LIVE.kp._on){ LIVE.kp._on=false; LIVE.kp.style.display='none'; } if(HNG.on||R.phase!=='play'){ const ls=document.getElementById('lvsteps'); if(ls) ls.style.display='none'; } }
+    if(inFlight()&&!HNG.on) hud(paused?0:dt); { const cn=HNG.on||(R.stage==='live'&&(!!LIVE.board||R.phase==='end')); if(cn!==LIVE.cine){ LIVE.cine=cn; $('hud').classList.toggle('cine',cn); $('alert').style.visibility=cn?'hidden':''; $('hint').style.visibility=cn?'hidden':''; } if((HNG.on||R.phase!=='play')&&LIVE.kp&&LIVE.kp._on){ LIVE.kp._on=false; LIVE.kp.style.display='none'; } if(HNG.on||R.phase!=='play'){ const ls=document.getElementById('lvsteps'); if(ls) ls.style.display='none'; } }
     if(R.stage==='live'){ liveCenterBar(); liveSteps(); takeoffHud(); } else { const lb=document.getElementById('lvbar'); if(lb) lb.style.display='none'; const ls=document.getElementById('lvsteps'); if(ls) ls.style.display='none'; if(LIVE.siteDeco) LIVE.siteDeco.forEach(d=>{ d.g.visible=false; }); }
     if(engA&&AC){
       const on=inFlight()&&pMode()==='plane'&&player.alive&&!paused, ea=player.parts?player.parts.engine.alive&&player.fuel>0:false;

@@ -346,6 +346,7 @@ class Fighter{
   }
   update(dt){
     if(!this.alive){ this.deathAnim(dt); return; }
+    if(this.pose&&R.phase==='end'){ this.in.x=0; this.in.z=0; this.in.crouch=false; this.trig=false; this.planting=this.defusing=false; }
     if(this.hitGlow>0){ this.hitGlow-=dt; const on=this.hitGlow>0; if(this.clothM) this.clothM.forEach(cm=>{ if(cm.emissive) cm.emissive.setRGB(on?.5:0,on?.08:0,on?.05:0); }); }
     if(this.react>0) this.react-=dt; if(this.fireT>0) this.fireT-=dt; if(this.kick>0) this.kick=Math.max(0,this.kick-dt*6);
     if(this.recoil>0) this.recoil=Math.max(0,this.recoil-dt*(this.trig?.6:2.2));
