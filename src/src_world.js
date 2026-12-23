@@ -275,7 +275,7 @@ function cowTex(){
   bake(g,city.houses.map(h=>h.g).concat(city.people.map(q=>q.g),greens));
 })();
 function resetCity(){
-  city.alive=true; city.queue.length=0; city.burn.length=0;
+  city.alive=true; city.queue.length=0; city.burn.length=0; physReset();
   city.houses.forEach(h=>{ h.alive=true; h.g.visible=true; });
   if(typeof spawnCivs==='function') spawnCivs();
   city.people.forEach(q=>{ q.x=q.hx; q.z=q.hz; q.y=.3; q.vx=q.vz=q.vy=0; q.mode='walk'; q.g.rotation.set(0,0,0); q.g.position.set(q.x,q.y,q.z); });
@@ -304,10 +304,10 @@ function destroyCity(p){
 // tirando esse hp fora da destruição total. Isso é colateral/espetáculo: NÃO vence o round nem zera a cidade.
 let _houseBoom=false; // trava: a explosão de uma casa caindo não derruba as vizinhas em cascata descontrolada
 function collapseHouse(h){
-  if(!h.alive) return; h.alive=false; h.g.visible=false;
+  if(!h.alive) return; h.alive=false; houseFall(h);
   const wp=new V3(CITY.x+h.x,CITY.y+((h.h||8)*.45),CITY.z+h.z);
   _houseBoom=true; explode(wp,.9); _houseBoom=false;
-  chunks(wp,new THREE.Color(h.col),12,32,true,null);
+  chunks(wp,new THREE.Color(h.col),6,28,true,null);
   for(let n=0;n<5;n++) pFire(wp.x,wp.y,wp.z,2.2,5);
   city.burn.push(wp);
 }
@@ -326,7 +326,7 @@ function damageHousesAt(wp,rad,dmg){
 function cityUpdate(dt){
   civUpdate(dt);
   // explosões em cadeia
-  for(let i=city.queue.length-1;i>=0;i--){ const e=city.queue[i]; e.t-=dt; if(e.t<=0){ city.queue.splice(i,1); const h=e.h; if(!h.alive) continue; h.alive=false; h.g.visible=false; const wp=new V3(CITY.x+h.x,CITY.y+5,CITY.z+h.z); if(i%3===0) explode(wp,.7); else { for(let n=0;n<4;n++) pFire(wp.x,wp.y,wp.z,2.4,6); } chunks(wp,new THREE.Color(h.col),6,26,true,null); city.burn.push(wp); } }
+  for(let i=city.queue.length-1;i>=0;i--){ const e=city.queue[i]; e.t-=dt; if(e.t<=0){ city.queue.splice(i,1); const h=e.h; if(!h.alive) continue; h.alive=false; houseFall(h,true); const wp=new V3(CITY.x+h.x,CITY.y+5,CITY.z+h.z); if(i%3===0) explode(wp,.7); else { for(let n=0;n<4;n++) pFire(wp.x,wp.y,wp.z,2.4,6); } city.burn.push(wp); } }
   if(city.burn.length){ for(let i=0;i<city.burn.length;i+=2){ const b=city.burn[i]; if(Math.random()<dt*6) pSmoke(b.x+rand(-4,4),b.y+4,b.z+rand(-4,4),true,2.4); if(Math.random()<dt*8) pFire(b.x+rand(-5,5),b.y+1,b.z+rand(-5,5),2,3); } }
   const camD=camera.position.distanceTo(CITY); if(camD>2600) { hideBubbles(); return; }
   const danger=cityDanger(), party=R.phase==='end'&&R.lastWin==='D'&&city.alive;

@@ -110,13 +110,19 @@ class Heli{
     const cz=this.cruise&&I.fwd>.6?1.9:1;
     const eg=this.items&&this.items.engine?1.12:1, tf=I.fwd*(I.fwd>0?(R.stage==='live'?74:58):22)*lift*cz*eg, ts=I.side*26*lift;
     const tvx=fx*tf+rx*ts, tvz=fz*tf+rz*ts, k=Math.min(1,(this.landed?3:1.5)*dt);
-    this.vel.x+=(tvx-this.vel.x)*k; this.vel.z+=(tvz-this.vel.z)*k;
-    let tvy=(I.up*15*eg)*lift-(1-lift)*14; if(!rot) tvy=-60;
+    // o rotor só empurra para onde o disco inclina: a aceleração tem limite, então a máquina tem peso, embala e precisa frear
+    let ax=(tvx-this.vel.x)*k, az=(tvz-this.vel.z)*k; { const am=(this.landed?60:this.cruise?46:38)*dt, l=Math.hypot(ax,az); if(l>am){ ax*=am/l; az*=am/l; } } this.vel.x+=ax; this.vel.z+=az;
+    const af=dt>0?(ax*fx+az*fz)/dt:0, as=dt>0?(ax*rx+az*rz)/dt:0; this.kr=(this.kr||0)*Math.max(0,1-2.4*dt); this.kp=(this.kp||0)*Math.max(0,1-2.4*dt);
+    const agl=this.pos.y-heliFloor(this)-2.15*(this.sc||1); let tvy=(I.up*15*eg)*lift-(1-lift)*14; if(!rot) tvy=-60;
+    if(rot&&!this.landed){ const tk=Math.min(1,Math.hypot(this.tiltP,this.tiltR)); tvy-=tk*tk*7*lift; // inclinado, sobra menos força para segurar o peso
+      if(agl<11&&tvy<0) tvy*=.45+.55*clamp(agl/11,0,1); tvy+=Math.sin(time*1.3+this.pos.x*.01)*.35; } // efeito solo: o colchão de ar amortece a descida
     this.vel.y+=(tvy-this.vel.y)*Math.min(1,(rot?2.2:.6)*dt);
     if(this.onFire&&Math.random()<dt*30){ this.root.localToWorld(_cc.set(0,1.2,1.5)); pFire(_cc.x,_cc.y,_cc.z,1.6,3); pSmoke(_cc.x,_cc.y+1,_cc.z,true,1.6); }
     this.pos.addScaledVector(this.vel,dt);
     const lvz=this.vel.x*fx+this.vel.z*fz, lvx=this.vel.x*rx+this.vel.z*rz;
-    this.tiltP+=((-lvz/58)*.32-I.fwd*.12-this.tiltP)*Math.min(1,3*dt); this.tiltR+=((-lvx/26)*.3-this.tiltR)*Math.min(1,3*dt);
+    { let tp=-lvz/58*.17-af*.0072, tr=-lvx/26*.12-as*.0085-I.yaw*Math.min(1,Math.abs(lvz)/60)*.16; if(this.landed){ tp=tr=0; if(agl<1&&!this.fromDeckNow){ const hx=terrainH(this.pos.x+fx*4,this.pos.z+fz*4)-terrainH(this.pos.x-fx*4,this.pos.z-fz*4), hr=terrainH(this.pos.x+rx*4,this.pos.z+rz*4)-terrainH(this.pos.x-rx*4,this.pos.z-rz*4); if(Math.abs(hx)<5&&Math.abs(hr)<5&&!heliFlat(this)){ tp=Math.atan2(hx,8); tr=Math.atan2(hr,8); } } }
+      // corpo pendurado no rotor: inclina com mola e passa um pouco do ponto antes de assentar
+      const hh=Math.min(dt,.033); this.tpV=(this.tpV||0)+((tp-this.tiltP)*22-(this.tpV||0)*6.4)*hh; this.trV=(this.trV||0)+((tr-this.tiltR)*22-(this.trV||0)*6.4)*hh; this.tiltP=clamp(this.tiltP+(this.tpV+this.kp)*hh,-.6,.6); this.tiltR=clamp(this.tiltR+(this.trV+this.kr)*hh,-.6,.6); }
     if(!rot) this.spin+=dt*1.2;
     this.updateQ();
     this.rotW+=((rot?(eng?28:18):0)-this.rotW)*Math.min(1,dt); this.rotA+=this.rotW*dt; if(rot) P.rotor.hub.rotation.y=this.rotA; if(tail) P.tail.trot.rotation.x=this.rotA*2.2; if(rot) P.rotor.disc.material.opacity=.08+.06*Math.min(1,this.rotW/28);
@@ -130,6 +136,7 @@ class Heli{
       if(soft){ this.pos.y=gh+hb; this.vel.y=Math.max(0,this.vel.y); this.vel.x*=.9; this.vel.z*=.9; this.landed=true; }
       else { if(water) pSplash(this.pos.x,this.pos.z,3); this.kill(null,'crash'); return; }
     } else if(bottom>gh+.5) this.landed=false;
+    if(heliContact(this,dt)) return; rotorWash(this,dt,bottom-gh,water);
     if(Math.abs(this.pos.x)>3500||Math.abs(this.pos.z)>2800){ this.vel.x-=Math.sign(this.pos.x)*20*dt*(Math.abs(this.pos.x)>3500?1:0); this.vel.z-=Math.sign(this.pos.z)*20*dt*(Math.abs(this.pos.z)>2800?1:0); this.oob=true; } else this.oob=false;
     if(this.pos.y>900) this.vel.y=Math.min(this.vel.y,0);
     this.root.updateMatrixWorld(true);

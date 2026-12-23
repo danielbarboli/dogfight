@@ -1,3 +1,4 @@
+const TREEP=[]; // [x,z,base,altura,raio] de cada árvore, preenchido no plantio
 /* ================= arquipélago: ilhas, falésias, lagoas ================= */
 const RED_BASE=new V3(-2600,0,300), BLUE_BASE=new V3(2650,0,-250), CITY=new V3(1150,14,250), MENU_POS=new V3(1905,175,-330);
 const TS=8400, TN=421, TC=TS/(TN-1), HG=new Float32Array(TN*TN);
@@ -98,7 +99,7 @@ function vegTick(){ const c=camera.position; for(let i=0;i<VEG.length;i++){ cons
   const sgeo=[1,2,3,4].map(s=>stack(s,40,24)); sgeo.forEach((g,v)=>{ const L=STACKS.filter(s=>s.v===v), im=new THREE.InstancedMesh(g,rockM,L.length); L.forEach((s,i)=>{ Qt.setFromAxisAngle(AY,s.ry); im.setMatrixAt(i,M.compose(P.set(s.x,-14,s.z),Qt,S.set(s.R*1.08,s.H+14,s.R*1.08))); }); im.castShadow=im.receiveShadow=true; im.frustumCulled=false; scene.add(im); });
   // blocos de pedra soltos na praia e no pé das falésias
   const bg=new THREE.IcosahedronGeometry(1,2), bp=bg.attributes.position; for(let i=0;i<bp.count;i++){ const x=bp.getX(i),y=bp.getY(i),z=bp.getZ(i), k=.72+.55*fbm(x*1.6+5,z*1.6+y*1.9+9,3); bp.setXYZ(i,x*k,y*k*.8,z*k); } bg.computeVertexNormals();
-  const put=(cells,key,m,c)=>{ let q=cells.get(key); if(!q) cells.set(key,q=[]); q.push([m.clone(),c.clone()]); };
+  const put=(cells,key,m,c)=>{ let q=cells.get(key); if(!q) cells.set(key,q=[]); q.push([m.clone(),c.clone()]); if(cells===trees||cells===palms){ const e=m.elements, sy=Math.hypot(e[4],e[5],e[6]); TREEP.push([e[12],e[14],e[13],sy*(cells===trees?1.25:1.1),Math.hypot(e[0],e[1],e[2])*.4]); } }; // posição/altura para a colisão
   const CL=600, ck=(x,z)=>Math.floor((x+4200)/CL)*100+Math.floor((z+4200)/CL);
   const slopeAt=(x,z)=>Math.hypot(gridH(x+14,z)-gridH(x-14,z),gridH(x,z+14)-gridH(x,z-14))/28;
   const rocks=new Map(), palms=new Map(), trees=new Map(), bushes=new Map();

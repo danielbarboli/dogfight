@@ -136,7 +136,7 @@ function buildCol(){
   COL.push({x:CITY.x+70,z:CITY.z-100,hx:4.8,hz:4.8,y0:CITY.y,y1:CITY.y+42});
   COL.push({x:CITY.x+PASTURE.x+28,z:CITY.z+PASTURE.z-30,hx:8.3,hz:6.3,y0:CITY.y,y1:CITY.y+15});
   COL.push({x:CITY.x,z:CITY.z,hx:7.5,hz:7.5,y0:CITY.y,y1:CITY.y+4.5});
-  buildArenaProps(); mergeStatic(arenaProps); OBST.forEach(o=>COL.push({x:o.x,z:o.z,hx:o.hx,hz:o.hz,y0:CITY.y,y1:CITY.y+(o.h||4)})); cityGrass();
+  buildArenaProps(); mergeStatic(arenaProps); makeDyn(); OBST.forEach(o=>COL.push({x:o.x,z:o.z,hx:o.hx,hz:o.hz,y0:CITY.y,y1:CITY.y+(o.h||4)})); cityGrass();
 }
 function colPush(f,rad){ for(const o of COL){ if(o.house&&!o.house.alive) continue; if(o.y1<=f.pos.y+STEPUP) continue; const dx=f.pos.x-o.x, dz=f.pos.z-o.z, px=o.hx+rad-Math.abs(dx), pz=o.hz+rad-Math.abs(dz); if(px>0&&pz>0&&f.pos.y<o.y1){ if(px<pz){ f.pos.x+=Math.sign(dx||1)*px; f.vel.x*=.2; } else { f.pos.z+=Math.sign(dz||1)*pz; f.vel.z*=.2; } } } }
 function rayBox(o,d,b,maxT){ let t0=0,t1=maxT; const ax=[[o.x,d.x,b.x-b.hx,b.x+b.hx],[o.y,d.y,b.y0,b.y1],[o.z,d.z,b.z-b.hz,b.z+b.hz]];
@@ -328,11 +328,13 @@ class Fighter{
   deathAnim(dt){
     const j=this.j, D=this.dead; this.deathT+=dt; const t=this.deathT;
     const kb=ease(Math.min(1,t/.3)), tp=ease(clamp((t-.18)/.6,0,1)), k=Math.min(1,dt*12);
-    this.pos.x+=this.vel.x*dt; this.pos.z+=this.vel.z*dt; this.vel.multiplyScalar(Math.max(0,1-dt*4));
+    this.pos.x+=this.vel.x*dt; this.pos.z+=this.vel.z*dt; if(D.bh===undefined){ D.bh=Math.max(0,this.pos.y-mGroundY(this.pos.x,this.pos.z,this.pos.y)); D.bv=this.vy||0; D.sp=0; }
+    if(D.bv>0||D.bh>0){ D.bv-=30*dt; D.bh+=D.bv*dt; if(D.bh>.4) D.sp+=dt*(2+Math.abs(D.bv)*.12); if(D.bh<=0){ const v=-D.bv; D.bh=0; D.bv=v>7?v*.28:0; if(v>9&&typeof smokeS!=='undefined') smokeS.add(this.pos.x,this.pos.y+.5,this.pos.z,0,2,0,.8,1.5,5,DUST0,DUST1,.45,-1,.8); } } // corpo cai, quica e rola
+    this.vel.multiplyScalar(Math.max(0,1-dt*(D.bh>.1?.5:4)));
     if(COL.length) colPush(this,1);
     this.g.rotation.set(D.fall*1.45*tp,this.yaw,D.side*tp);
     const dgy=mGroundY(this.pos.x,this.pos.z,this.pos.y+2);
-    this.pos.y=dgy-.3*kb*(1-tp)-.05*tp+Math.sin(clamp((t-.72)/.28,0,1)*Math.PI)*.4; this.g.rotation.x+=Math.sin(clamp((t-.72)/.28,0,1)*Math.PI)*-.08*D.fall; const fl=Math.sin(t*15)*(1-tp)*.5;
+    this.pos.y=dgy+D.bh-.3*kb*(1-tp)-.05*tp+Math.sin(clamp((t-.72)/.28,0,1)*Math.PI)*.4; if(D.bh>.05||D.sp){ const full=Math.round(D.sp/6.283)*6.283; if(D.bh<=.05) D.sp+=(full-D.sp)*Math.min(1,dt*9); this.g.rotation.x+=D.sp*D.fall; } this.g.rotation.x+=Math.sin(clamp((t-.72)/.28,0,1)*Math.PI)*-.08*D.fall; const fl=Math.sin(t*15)*(1-tp)*.5;
     j.hips.position.y=.95-.4*kb*(1-tp*.6);
     sm(j.hips,(-.9*kb)*(1-tp),0,0,k); sm(j.abd,.3*kb,0,0,k); sm(j.spine,.35*kb-.2*tp*D.fall,0,0,k); sm(j.neck,-.5*tp*D.fall+.4*kb,D.r[0],0,k);
     [j.lL,j.lR].forEach((l,i)=>{ sm(l.hp,-1.1*kb*(1-tp)+.1,0,(i?-1:1)*.15,k); sm(l.kn,1.6*kb*(1-tp)+.2,0,0,k); });
@@ -362,12 +364,13 @@ class Fighter{
     const sp=base*dirK*(.6+.4*legF)*(this.defusing?0:1)*(this.scoped?.55:1);
     _v1.set(this.in.x,0,this.in.z); if(_v1.lengthSq()>1) _v1.normalize();
     const c=Math.cos(this.yaw), s=Math.sin(this.yaw); const wx=_v1.x*c+_v1.z*s, wz=-_v1.x*s+_v1.z*c;
-    const acc=R.stage==='live'?(this.grounded()?16:4.5):(this.grounded()?9:1.5);
+    if(this.kbT>0) this.kbT-=dt; const acc=this.kbT>0?1.2:R.stage==='live'?(this.grounded()?16:4.5):(this.grounded()?9:1.5); // arremessado por explosão: não freia no ar
     this.vel.x+=(wx*sp-this.vel.x)*Math.min(1,acc*dt); this.vel.z+=(wz*sp-this.vel.z)*Math.min(1,acc*dt);
     const px0=this.pos.x, pz0=this.pos.z;
     this.pos.x+=this.vel.x*dt; this.pos.z+=this.vel.z*dt;
     this.vy-=42*dt; this.pos.y+=this.vy*dt;
-    const gy=mGroundY(this.pos.x,this.pos.z,this.pos.y); if(this.pos.y<gy){ if(this.vy<-26&&!this.civ){ const f=Math.min(42,(-this.vy-26)*1.4); this.hp-=f; if(this.isPlayer&&f>4){ shake+=.3; alertMsg('QUEDA!'); } if(this.hp<=0){ this.die(null,'queda'); return; } } this.pos.y=gy; this.vy=0; } else if(this.pos.y>gy+.05&&this.vy===0&&this.grounded2) this.vy=-.1;
+    const gy=mGroundY(this.pos.x,this.pos.z,this.pos.y); if(this.pos.y<gy){ if(this.vy<-26&&!this.civ){ const f=Math.min(42,(-this.vy-26)*1.4); this.hp-=f; if(this.isPlayer&&f>4){ shake+=.3; alertMsg('QUEDA!'); } if(this.hp<=0){ this.die(null,'queda'); return; } } this.pos.y=gy; this.vy=0; } else if(this.grounded2&&this.vy<=0&&this.pos.y-gy<.95&&!(this.kbT>0)){ this.pos.y=gy; this.vy=0; } // descendo rampa/degrau o pé acompanha o chão em vez de quicar
+    else if(this.pos.y>gy+.05&&this.vy===0&&this.grounded2) this.vy=-.1;
     const wasAir=!this.grounded2, landV=this.vy0||0; this.grounded2=this.pos.y<=gy+.02; this.vy0=this.vy;
     if(R.stage==='live'&&this.grounded2){ this.lastG=time; if(this.jumpBuf&&time-this.jumpBuf<.16){ this.jumpBuf=0; this.vy=14.5; this.lastG=-9; liveJumpFx(this); } else if(wasAir&&landV<-9) liveLandFx(this,landV); }
     if(COL.length) colPush(this,1.15);
@@ -508,7 +511,7 @@ function fireRay(sh,o,d,W){
   if(sh.isPlayer||Math.random()<.3||W===MWEAP.sniper) tracer(_ka,end);
   if(hitF){ const dm=R.stage==='live'?(sh.guard?.35:sh.isPlayer&&!sh.botCtl?1:.8):1; hitF.hit(hitP,W.dmg*dm*(1-Math.min(.35,best/W.range*.35)),sh,end,d); sfx.hit(end); }
   else if(w.hit&&!hitH){ const n=w.hit==='ground'?_kb.set(0,1,0):boxNormal(w.hit,end); bulletHole(end,n.clone()); for(let i=0;i<9;i++) pSpark(end.x,end.y,end.z,22); for(let i=0;i<2;i++) smokeS.add(end.x,end.y,end.z,n.x*4+rand(-2,2),n.y*4+rand(0,3),n.z*4+rand(-2,2),rand(.4,.7),rand(.4,.7),rand(1.2,1.8),DUST0,DUST1,.4,-2,.6); if(camera.position.distanceTo(end)<120) sfx.hit(end);
-    if(w.hit!=='ground'&&w.hit.house) hitHouseWall(w.hit.house,end); }
+    if(w.hit!=='ground'&&w.hit.house) hitHouseWall(w.hit.house,end); if(w.hit.dyn) dynShot(w.hit.dyn,end,d); }
 }
 /* ---------- parede da casa racha e desmorona em pedaços conforme leva tiro ---------- */
 function hitHouseWall(house,end){
@@ -925,9 +928,10 @@ function buildArenaProps(){
   const stairs=(x,z,ax,sgn,n,rise,run,wid)=>{ for(let i=0;i<n;i++){ const h=(i+1)*rise, off=(i-(n-1)/2)*run*sgn;
       const px=ax==='x'?x+off:x, pz=ax==='x'?z:z+off, hx=ax==='x'?run/2:wid/2, hz=ax==='x'?wid/2:run/2;
       add(new THREE.BoxGeometry(hx*2,h,hz*2),concM,px,h/2,pz); COL.push({x:px,z:pz,hx,hz,y0:gy,y1:gy+h}); PLAT.push({x:px,z:pz,hx,hz,y1:gy+h}); } };
-  const crate=(x,z,sz,ry,stack)=>{ add(new THREE.BoxGeometry(sz,sz,sz),woodM,x,sz/2,z,ry); if(stack) add(new THREE.BoxGeometry(sz*.85,sz*.85,sz*.85),woodM,x+rand(-.3,.3),sz+sz*.425,z+rand(-.3,.3),ry+rand(-.4,.4));
-    col(x,z,sz/2+.1,sz/2+.1,stack?sz*1.85:sz,true); };
-  const drum=(x,z)=>{ add(new THREE.CylinderGeometry(1,1,2.9,16),drumM,x,1.45,z,rand(0,6)); [.35,1.45,2.55].forEach(y=>{ const rg=add(new THREE.TorusGeometry(1.01,.06,5,20),rust,x,y,z); rg.rotation.x=Math.PI/2; }); col(x,z,1,1,2.9,true); };
+  // caixas e tambores soltos viram corpos físicos (src_phys): tombam, rolam e voam com explosão
+  const dyn=(L,x,y,z,ry,mat,sz,hx,h)=>{ col(x,z,hx,hx,h,true); L.push({x,y:gy+y,z,ry,mat,sz,col:COL[COL.length-1],plat:PLAT[PLAT.length-1]}); };
+  const crate=(x,z,sz,ry,stack)=>{ dyn(DYS.crates,x,sz/2,z,ry,woodM,sz,sz/2+.1,sz); if(stack){ const s2=sz*.85; dyn(DYS.crates,x+rand(-.3,.3),sz+s2/2,z+rand(-.3,.3),ry+rand(-.4,.4),woodM,s2,s2/2+.1,sz+s2); } };
+  const drum=(x,z)=>dyn(DYS.drums,x,1.45,z,rand(0,6),drumM,0,1,2.9);
   const pallet=(x,z,ry)=>{ for(let k=0;k<5;k++) add(new THREE.BoxGeometry(4,.12,.55),palletM,x+Math.sin(ry)*(k-2)*.8,.42,z+Math.cos(ry)*(k-2)*.8,ry); [-1.6,0,1.6].forEach(o=>add(new THREE.BoxGeometry(.4,.36,4),palletM,x+Math.cos(ry)*o,.18,z-Math.sin(ry)*o,ry)); };
   const car=(x,z,ry)=>{ const g3=new THREE.Group(); g3.position.set(x,gy,z); g3.rotation.y=ry; const b=new THREE.Mesh(new THREE.BoxGeometry(4.6,1.4,9.4),burnt); b.position.y=1.5; g3.add(b); const t=new THREE.Mesh(new THREE.BoxGeometry(4,1.3,4.6),burnt); t.position.set(0,2.8,-.5); g3.add(t);
     [[-2.2,3],[2.2,3],[-2.2,-3],[2.2,-3]].forEach(w=>{ const wh=new THREE.Mesh(new THREE.CylinderGeometry(.85,.85,.6,12).rotateZ(Math.PI/2),rust); wh.position.set(w[0],.85,w[1]); g3.add(wh); });

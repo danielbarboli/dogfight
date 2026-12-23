@@ -403,7 +403,7 @@ function liveUpdate(dt){
   for(let i=0;i<planes.length;i++) if(LIVE.mode[i]==='passageiro') gunnerUpdate(i,dt);
   for(let i=0;i<planes.length;i++) planes[i].tickFx(dt);
   for(let i=0;i<planes.length;i++) for(let j=i+1;j<planes.length;j++){ const a=planes[i],b=planes[j]; if(!a.alive||!b.alive||a.team===b.team||a.landState||b.landState) continue;
-    if(a.pos.distanceTo(b.pos)<7*Math.max(a.root.scale.x,b.root.scale.x)){ a.kill(b,'colisão'); b.kill(a,'colisão'); if(i===0||j===0) alertMsg('COLISÃO'); } }
+    planeBump(a,b); }
   // helicópteros
   for(let i=0;i<helis.length;i++){ const h=helis[i]; if(!h.alive||LIVE.mode[i]!=='heli') continue; if(isBotP(i)) heliAI(h,dt); else readHeliInput(h,dt); }
   for(let i=0;i<helis.length;i++){ const h=helis[i]; if(h.alive&&LIVE.mode[i]==='heli') h.update(dt); }

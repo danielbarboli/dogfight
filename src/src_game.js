@@ -990,7 +990,7 @@ function playUpdate(dt){
   for(let i=0;i<planes.length;i++) planes[i].tickFx(dt);
   for(let i=0;i<planes.length;i++) for(let j=i+1;j<planes.length;j++){
     const a=planes[i],b=planes[j]; if(!a.alive||!b.alive||a.team===b.team) continue;
-    if(a.pos.distanceTo(b.pos)<7*Math.max(a.root.scale.x,b.root.scale.x)){ a.kill(b,'colisão'); b.kill(a,'colisão'); if(a.isPlayer||b.isPlayer) alertMsg('COLISÃO'); }
+    planeBump(a,b);
   }
   if(R.stage==='heli') for(const a of planes) for(const h of helis){ if(a.alive&&h.alive&&a.team!==h.team&&a.pos.distanceTo(h.pos)<11){ a.kill(h,'colisão'); h.kill(a,'colisão'); } }
   baseDefense(dt);
