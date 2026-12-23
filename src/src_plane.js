@@ -100,7 +100,7 @@ function buildParts(cols){
   const parts={}, team=cols===TEAMCOL.A?'A':'D';
   function mk(name,pivot,mount){ const d=PART_DEFS[name]; const g=new THREE.Group(); g.name=name; const p={name,label:d.label,max:d.hp,hp:d.hp,alive:true,group:g,mats:[],spheres:[],pivot:new V3(pivot[0],pivot[1],pivot[2]),mount:new V3(mount[0],mount[1],mount[2]),a1:0,a2:0,col:new THREE.Color(cols.body)}; parts[name]=p; return p; }
   function put(p,geo,m,x,y,z,cast){ const mesh=new THREE.Mesh(geo,m); mesh.position.set(x||0,y||0,z||0); mesh.castShadow=cast!==false; mesh.receiveShadow=true; p.group.add(mesh); return mesh; }
-  function skin(p,k,o){ const m=new THREE.MeshStandardMaterial(Object.assign({color:0xffffff,map:panelTex(k,false,team),roughness:.50,metalness:.14},o||{})); p.mats.push({m,base:m.color.clone(),dark:true,panel:{k,team}}); return m; }
+  function skin(p,k,o){ const m=new THREE.MeshStandardMaterial(Object.assign({color:0xffffff,map:panelTex(k,false,team),roughness:.60,metalness:.10},o||{})); p.mats.push({m,base:m.color.clone(),dark:true,panel:{k,team}}); return m; }
   function metal(p,o){ const m=new THREE.MeshStandardMaterial(Object.assign({color:0xffffff,vertexColors:true,roughness:.45,metalness:.45},o||{})); p.mats.push({m,base:m.color.clone(),dark:false,panel:null}); return m; }
   const sph=(p,x,y,z,r)=>p.spheres.push({c:new V3(x,y,z),r:r});
   let p=mk('body',[0,0,.6],[0,0,.6]);

@@ -35,3 +35,4 @@ exports.fly1=exports.fly2=exports.fly3=exports.fly;
 exports.bdeck=`{ const p=player; cam(p.pos.x+40,p.pos.y+14,p.pos.z+30,p.pos.x-10,p.pos.y,p.pos.z,58); }`;
 exports.b1=`{ player.root.visible=false; cam(2050,150,-900,1500,120,-500,58); const c=camera.getWorldDirection(new V3()); explode(camera.position.clone().addScaledVector(c,170).add(new V3(0,4,0)),1.7); const rs=renderScene, uc=updateCamera; renderScene=()=>{}; updateCamera=()=>{}; for(let i=0;i<16;i++){ window.__now=(window.__now||performance.now())+16.7; frame(window.__now); } renderScene=rs; }`;
 exports.b2=`{ const rs=renderScene; renderScene=()=>{}; for(let i=0;i<55;i++){ window.__now+=16.7; frame(window.__now); } renderScene=rs; }`;
+exports.stk=`player.root.visible=false; { const s=STACKS.filter(q=>q.R>32).sort((a,b)=>Math.hypot(a.x-1150,a.z-250)-Math.hypot(b.x-1150,b.z-250))[0]; cam(s.x+s.R*3,s.H*.75,s.z+s.R*2.6,s.x,s.H*.5,s.z,58); }`;

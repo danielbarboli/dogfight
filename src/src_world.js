@@ -269,7 +269,7 @@ function cowTex(){
     bake(c,legs);
     c.scale.setScalar(2.2);
     const a=r()*6.283, d=r()*PASTURE.r*.7, hx=PASTURE.x+Math.cos(a)*d, hz=PASTURE.z+Math.sin(a)*d;
-    g.add(c); city.people.push({g:c,cow:true,legs,x:hx,z:hz,y:.3,vx:0,vz:0,vy:0,mode:'walk',t:r()*10,tt:0,ph:r()*6,hx,hz,sx:0,sz:0});
+    c.position.set(hx,.3,hz); c.rotation.y=r()*6.28; g.add(c); city.people.push({g:c,cow:true,legs,x:hx,z:hz,y:.3,vx:0,vz:0,vy:0,mode:'walk',t:r()*10,tt:0,ph:r()*6,hx,hz,sx:0,sz:0});
   }
   city.houses.forEach(h=>bake(h.g));
   bake(g,city.houses.map(h=>h.g).concat(city.people.map(q=>q.g),greens));
