@@ -173,3 +173,5 @@ exports.mk0=`{ const i=planes.findIndex(p=>p.team==='D'); setMode(i,'saltando',{
 
 const RC=`{ const g=GUARDS[1], b=g.rag&&g.rag.b, p=b?b.p:g.pos; cam(p.x+9,p.y+5,p.z+5,p.x,p.y-.5,p.z,45); console.log('#r',p.y-pGround(p.x,p.z,p.y)); }`;
 exports.rh0=exports.rg1.replace(RG,'')+RC; exports.rh1=RUN(16)+RC; exports.rh2=RUN(20)+RC; exports.rh3=RUN(160)+RC;
+exports.wd0=`{ window.__H=city.houses.filter(h=>h.tower&&h.alive)[3]; for(const h of city.houses.filter(h=>h.tower).slice(2,7)) wreckHit(h,new V3(CITY.x+h.x+h.hx,CITY.y+h.h*.5,CITY.z+h.z),3.5,9,8); }`+RUN(200)+`{ const h=window.__H; cam(CITY.x+h.x+62,CITY.y+26,CITY.z+h.z+28,CITY.x+h.x,CITY.y+h.h*.42,CITY.z+h.z,52); }`;
+exports.wd1=`{ const h=city.houses.filter(h=>h.tower)[5]; cam(CITY.x+h.x+62,CITY.y+26,CITY.z+h.z-28,CITY.x+h.x,CITY.y+h.h*.42,CITY.z+h.z,52); }`;

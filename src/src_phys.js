@@ -232,7 +232,7 @@ Plane.prototype.fly=function(dt){
   const slow=clamp((30-V)/14,0,1), sx=Math.max(stalled?clamp((aa-A.st)*2.4,.12,1.5):0,slow*(aa>.12?1:.2));
   if(sx>0&&dt>0&&V>2){ const ax=PV[6].crossVectors(fwd,vd), s=ax.length(); if(s>1e-3){ ax.multiplyScalar(1/s); _q1.setFromAxisAngle(ax,Math.min(Math.asin(Math.min(1,s)),sx*1.3*dt)); this.q.premultiply(_q1); }
     if(!this.stl) this.stl=Math.sin(this.aiT*7+time)>0?1:-1; _q1.setFromAxisAngle(AZ,(this.stl*sx*.55+Math.sin(time*23)*.35*sx)*dt); this.q.multiply(_q1);
-    this.stT=(this.stT||0)+dt; if(this.isPlayer&&this.stT>.35){ shake=Math.max(shake,.10*sx); if(time-(this.stW||-9)>2.4){ this.stW=time; alertMsg('ESTOL! BAIXE O NARIZ E ACELERE'); } } } else { this.stT=0; this.stl=0; }
+    this.stT=(this.stT||0)+dt; if(this.isPlayer&&!this.unmanned&&!(R.stage==='live'&&LIVE.mode[0]!=='aviao')&&this.stT>.35){ shake=Math.max(shake,.10*sx); if(time-(this.stW||-9)>2.4){ this.stW=time; alertMsg('ESTOL! BAIXE O NARIZ E ACELERE'); } } } else { this.stT=0; this.stl=0; }
   this.speed=this._sp=Math.max(4,V);
   if(dt>0&&eng.alive) this.fuel=Math.max(0,this.fuel-dt*(this.throttle*.45+.25)*(this.turboOn?2.6:1)*1.2);
   if(this.turboOn&&dt>0){ this.root.localToWorld(_cc.set(0,0,3.4)); pFire(_cc.x,_cc.y,_cc.z,1.3,1); pFire(_cc.x,_cc.y,_cc.z,.8,1); }
