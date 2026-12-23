@@ -18,7 +18,7 @@ function huntPick(b,t){ if(R.stage!=='live'||R.phase!=='play') return t; const i
 /* atropelamento e vácuo */
 function huntTick(dt){ if(R.stage!=='live'||R.phase!=='play') return; for(let i=0;i<fighters.length;i++){ const f=fighters[i], J=f.jumping; if(!J||!f.alive) continue; if(J.dg>0) J.dg-=dt; if(J.dcd>0) J.dcd-=dt; if(J.wk>0) J.wk-=dt; if(J.gunT>0) J.gunT-=dt; f.lvy=f.vel.y;
     for(const V of ALLU){ if(!V.alive||V.landState||V.landed||i===planes.indexOf(V)&&J.t<3) continue; const d=HV0.subVectors(f.pos,V.pos).length(), hel=V instanceof Heli, sp=hel?70:V.speed; if(d>34) continue;
-      if(V.team!==f.team&&d<(hel?5.5:6.5)&&J.t>1){ HV1.copy(V.vel).normalize(); HUNT=true; f.hit(f.parts.torso,220,V,f.pos.clone(),HV1); HUNT=false; f.vel.addScaledVector(V.vel,.6); if(V.isPlayer){ popup('ATROPELADO!',f.pos.clone()); shake+=.5; } const p=V.parts&&(V.parts.wingL||V.parts.body); if(p&&p.alive) V.hit(p,9,f,f.pos.clone()); sfx.crunch(f.pos); break; }
+/* o choque em si está em src_solid */
       if(d<30&&sp>40&&!(J.wk>0)&&J.t>1.5){ J.wk=1.6; const k=(1-d/34)*Math.min(1.5,sp/70); HV0.multiplyScalar(1/(d||1)); f.vel.addScaledVector(HV0,26*k); f.vel.addScaledVector(V.vel,.22*k); J.svX=(J.svX||0)+rand(-3,3)*k; J.svZ=(J.svZ||0)+rand(-4,4)*k; J.spin=rand(-1,1)*5*k; if(J.kind==='chute'){ J.open=Math.min(J.open,.15); f.vel.y-=10*k; } if(i===0&&!LIVE.auto){ shake+=.5; alertMsg('VÁCUO DO AVIÃO!'); } } }
     // paraquedas rasgado: bot puxa o reserva sozinho; o seu é no ESPAÇO
     if(J.torn){ J.tornT+=dt; const bot=isBotP(i); if(!J.res&&J.tornT>.5&&(bot?J.tornT>1.7:keys.Space)){ J.res=true; J.torn=false; J.tear=0; J.open=.1; if(i===0) alertMsg('RESERVA ABERTO'); } }

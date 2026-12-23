@@ -14,7 +14,7 @@ const shipHullW=z=>z<-190?26.5*(1-Math.pow(clamp((-190-z)/154,0,1),2.2)*.8):27.5
 function shipBox(p){ if(!DECKS.length) return null; for(const D of DECKS){ const B=D.B; if(Math.abs(p.x-B.pos.x)>360||Math.abs(p.z-B.pos.z)>360) continue; deckLocalXZ(B,p.x,p.z,_dk); const x=_dk.x, z=_dk.z, y=p.y-(B.deckY-12.2);
     for(const b of SHIPB) if(y>b[4]&&y<b[5]&&Math.abs(x-b[0])<b[2]&&Math.abs(z-b[1])<b[3]) return {ship:B,top:B.deckY-12.2+b[5]};
     if(y>-9&&y<11.2&&z>-344&&z<108&&Math.abs(x)<shipHullW(z)) return {ship:B,hull:true,top:B.deckY}; } return null; }
-function boxAt(p,r){ const L=colNear(p.x,p.z); if(L) for(let i=0;i<L.length;i++){ const o=L[i]; if(o.house&&!o.house.alive) continue; if(p.y<o.y1&&p.y>o.y0-1&&Math.abs(p.x-o.x)<o.hx+(r||0)&&Math.abs(p.z-o.z)<o.hz+(r||0)) return o; } return null; }
+function boxAt(p,r){ const L=colNear(p.x,p.z); if(L) for(let i=0;i<L.length;i++){ const o=L[i]; if(o.house&&!o.house.alive) continue; if(p.y<o.y1&&p.y>o.y0-1&&Math.abs(p.x-o.x)<o.hx+(r||0)&&Math.abs(p.z-o.z)<o.hz+(r||0)){ if(wOpen(o.house)&&!cellAt(o.house.W,p,(r||0)+.25)) continue; return o; } } return null; }
 const PGx={terr:true};           // o último piso consultado é terreno (tem inclinação) ou laje/convés (plano)?
 function pGround(x,z,y){ PGx.terr=true; let h=terrainH(x,z); const dx=x-CITY.x, dz=z-CITY.z;
   if(dx*dx+dz*dz<330*330){ if(h>CITY.y-3&&h<CITY.y+GROUND_OFF) h=CITY.y+GROUND_OFF; const L=colNear(x,z);
@@ -263,7 +263,7 @@ function planeContact(p,dt){
   for(let i=0;i<CPT.length;i++){ const c=CPT[i], wing=i>2, part=wing?p.parts[c[0]]:null; if(wing&&!part.alive) continue; if(i===2&&!p.parts.tail.alive) continue;
     p.root.localToWorld(w.set(c[1],c[2],c[3])); let o=boxAt(w,.2)||(ship?shipBox(w):null); if(o&&o.dyn) o=null;
     if(o&&o.hull&&p.liftT!==undefined&&time-p.liftT<2.5) o=null;
-    if(o){ if(o.house){ const q=o.house; if(q.tower&&(q.hp-=wing?5:15)>0){ wreckHit(q,w,wing?3.2:6.5,wing?9:16,10); } else { q.hp=0; q.wp=w.clone(); collapseHouse(q); } }
+    if(o){ if(o.tree) treeFell(o.tree,p.vel.x,p.vel.z,2); if(o.house){ const q=o.house; if(q.tower&&(q.hp-=wing?5:15)>0){ wreckHit(q,w,wing?3.2:6.5,wing?9:16,10); } else { q.hp=0; q.wp=w.clone(); collapseHouse(q); } }
       if(wing){ p.breakPart(part,false); p.vel.multiplyScalar(.8); planeKick(p,(i===3?-1:1)*3.4,0); _q1.setFromAxisAngle(AY,(i===3?1:-1)*.28); p.q.multiply(_q1); if(p.isPlayer) shake+=.7; if(!p.alive) return; continue; }
       if(!p.alive) return; if(i===2&&p.parts.tail.alive){ p.breakPart(p.parts.tail,false); p.vel.multiplyScalar(.8); continue; } p.kill(null,'crash'); return; }
     let gy=pGround(w.x,w.z,w.y+3); const terr=PGx.terr, wat=gy<0; if(wat) gy=0; const d=gy-w.y; if(d<=0) continue;
@@ -287,8 +287,8 @@ function planeContact(p,dt){
   if(V<11||p.parts.body.hp<=0){ p.stopT=(p.stopT||0)+dt; if(p.stopT>(kind===2?.9:1.1)||p.parts.body.hp<=0) p.crash(kind===2?'water':'land',g0); } else p.stopT=0;
   p.root.updateMatrixWorld(true); }
 function planeTrees(p,dt){ const L=treesNear(p.pos.x,p.pos.z); if(!L) return; const rt=PV[7].set(1,0,0).applyQuaternion(p.q);
-  for(let i=0;i<L.length;i++){ const t=L[i]; if(p.pos.y>t[2]+t[3]*1.15||p.trT===t) continue; const dx=t[0]-p.pos.x, dz=t[1]-p.pos.z, d2=dx*dx+dz*dz; if(d2>110) continue; const s=dx*rt.x+dz*rt.z, along=Math.sqrt(Math.max(0,d2-s*s)); if(along>3+t[4]) continue;
-    p.trT=t; const yy=clamp(p.pos.y,t[2]+t[3]*.4,t[2]+t[3]); for(let k=0;k<14;k++) flake(t[0]+rand(-2,2),yy+rand(-2,2),t[1]+rand(-2,2),p.vel.x*rand(.1,.5)+rand(-9,9),rand(-2,10),p.vel.z*rand(.1,.5)+rand(-9,9),rand(.4,.9),.05,rand(.3,.7),k%4?0x4d7a26:0x5b3a20,rand(4,7),.05,false,.1);
+  for(let i=0;i<L.length;i++){ const t=L[i]; if(t.dead||p.pos.y>t[2]+t[3]*1.15||p.trT===t) continue; const dx=t[0]-p.pos.x, dz=t[1]-p.pos.z, d2=dx*dx+dz*dz; if(d2>110) continue; const s=dx*rt.x+dz*rt.z, along=Math.sqrt(Math.max(0,d2-s*s)); if(along>3+t[4]) continue;
+    p.trT=t; treeFell(t,p.vel.x,p.vel.z,2); const yy=clamp(p.pos.y,t[2]+t[3]*.4,t[2]+t[3]); for(let k=0;k<14;k++) flake(t[0]+rand(-2,2),yy+rand(-2,2),t[1]+rand(-2,2),p.vel.x*rand(.1,.5)+rand(-9,9),rand(-2,10),p.vel.z*rand(.1,.5)+rand(-9,9),rand(.4,.9),.05,rand(.3,.7),k%4?0x4d7a26:0x5b3a20,rand(4,7),.05,false,.1);
     p.vel.multiplyScalar(.9); const wing=Math.abs(s)>2.2, w=p.parts[s<0?'wingL':'wingR']; planeKick(p,wing?(s<0?-1:1)*2.4:0,.3); if(p.isPlayer){ shake+=.35; } sfx.crunch(p.pos);
     if(wing&&w.alive) p.hit(w,24,p.lastAtt||null,null); else p.hit(p.parts.engine.alive?p.parts.engine:p.parts.body,26,p.lastAtt||null,null); if(!p.alive) return; } }
 /* dois aviões se tocando: de frente explode os dois; de raspão arranca a asa que bateu e joga cada um para um lado */
@@ -309,7 +309,7 @@ function planeBump(a,b){ const d=a.pos.distanceTo(b.pos), Rm=7*Math.max(a.root.s
     return r; }; }
 /* bala do avião/helicóptero contra casa, muro e navio; no chão raso ricocheteia */
 function bulletWorld(b,p0){ const p=b.pos; if(p.y<70&&DECKS.length&&shipBox(p)){ for(let n=0;n<5;n++) pSpark(p.x,p.y,p.z,30); return true; }
-  const dx=p.x-CITY.x, dz=p.z-CITY.z; if(p.y<CITY.y+72&&dx*dx+dz*dz<320*320){ const q=PV[9]; for(let i=1;i<=3;i++){ q.lerpVectors(p0,p,i/3); const o=boxAt(q,0); if(!o) continue; p.copy(q); for(let n=0;n<4;n++) pSpark(q.x,q.y,q.z,24); smokeS.add(q.x,q.y,q.z,rand(-3,3),rand(1,5),rand(-3,3),rand(.5,.9),.8,3,DUST0,DUST1,.5,-2,.7);
+  const dx=p.x-CITY.x, dz=p.z-CITY.z; if(p.y<CITY.y+72&&dx*dx+dz*dz<320*320){ const q=PV[9]; for(let i=1;i<=8;i++){ q.lerpVectors(p0,p,i/8); const o=boxAt(q,0); if(!o) continue; p.copy(q); for(let n=0;n<4;n++) pSpark(q.x,q.y,q.z,24); smokeS.add(q.x,q.y,q.z,rand(-3,3),rand(1,5),rand(-3,3),rand(.5,.9),.8,3,DUST0,DUST1,.5,-2,.7);
         if(Math.random()<.5) flake(q.x,q.y,q.z,rand(-8,8),rand(3,12),rand(-8,8),rand(.2,.5),rand(.15,.3),rand(.2,.5),0xc9bda6,rand(4,7),0,false,.25); if(!b.rk) damageHousesAt(q,6,1.6); return true; }
     for(const d of DYN){ if(d.gone||d.p.distanceToSquared(p)>9) continue; dynShot(d,p,PV[10].copy(b.vel).normalize(),1.6); return true; } }
   return false; }
@@ -325,7 +325,7 @@ function heliContact(h,dt){ if(dt<=0||h.landed) return false; const city=Math.hy
       const dx=o.ship?h.pos.x-w.x:h.pos.x-o.x, dz=o.ship?h.pos.z-w.z:h.pos.z-o.z, l=Math.hypot(dx,dz)||1, nx=dx/l, nz=dz/l, vn=-(h.vel.x*nx+h.vel.z*nz); 
       if(vn>26||h.vel.y<-16){ if(o.house){ o.house.hp=0; collapseHouse(o.house); } h.kill(null,'crash'); return true; }
       h.pos.x+=nx*.6; h.pos.z+=nz*.6; if(vn>0){ h.vel.x+=nx*(vn*1.5+3); h.vel.z+=nz*(vn*1.5+3); } h.vel.y=Math.max(h.vel.y,2); if(!(h.bmT>time)){ h.bmT=time+.5; h.kr=(h.kr||0)+rand(-1.4,1.4); h.kp=(h.kp||0)+rand(-.8,.8); for(let k=0;k<14;k++) pSpark(w.x,w.y,w.z,32); sfx.crunch(w); chunks(w,null,3,16,false,h.vel); if(h.parts.rotor.alive) h.hit(h.parts.rotor,Math.min(40,6+vn),h.lastAtt||null,null); if(h.isPlayer){ shake+=.4; alertMsg('CUIDADO: ROTOR NA PAREDE!'); } } break; }
-  if(!city){ const L=treesNear(h.pos.x,h.pos.z); if(L) for(const t of L){ if(h.pos.y-1>t[2]+t[3]) continue; const dx=h.pos.x-t[0], dz=h.pos.z-t[1], d=dx*dx+dz*dz; if(d>42) continue; if(h.trT!==t){ h.trT=t; for(let k=0;k<12;k++) flake(t[0]+rand(-2,2),h.pos.y+rand(0,4),t[1]+rand(-2,2),rand(-16,16),rand(2,12),rand(-16,16),rand(.4,.9),.05,rand(.3,.7),0x4d7a26,rand(4,7),.05,false,.1); if(h.parts.rotor.alive) h.hit(h.parts.rotor,12,h.lastAtt||null,null); h.kr=(h.kr||0)+rand(-1,1); if(h.isPlayer) shake+=.3; } const l=Math.sqrt(d)||1; h.vel.x+=dx/l*30*dt; h.vel.z+=dz/l*30*dt; h.vel.y+=14*dt; } }
+  if(!city){ const L=treesNear(h.pos.x,h.pos.z); if(L) for(const t of L){ if(t.dead||h.pos.y-1>t[2]+t[3]) continue; const dx=h.pos.x-t[0], dz=h.pos.z-t[1], d=dx*dx+dz*dz; if(d>42) continue; if(h.trT!==t){ h.trT=t; if(d<20||h.speed>25) treeFell(t,-dx,-dz,1); for(let k=0;k<12;k++) flake(t[0]+rand(-2,2),h.pos.y+rand(0,4),t[1]+rand(-2,2),rand(-16,16),rand(2,12),rand(-16,16),rand(.4,.9),.05,rand(.3,.7),0x4d7a26,rand(4,7),.05,false,.1); if(h.parts.rotor.alive) h.hit(h.parts.rotor,12,h.lastAtt||null,null); h.kr=(h.kr||0)+rand(-1,1); if(h.isPlayer) shake+=.3; } const l=Math.sqrt(d)||1; h.vel.x+=dx/l*30*dt; h.vel.z+=dz/l*30*dt; h.vel.y+=14*dt; } }
   return !h.alive; }
 /* vento do rotor: anel de poeira no chão, névoa na água, e empurra o que estiver solto embaixo */
 function rotorWash(h,dt,agl,water){ if(dt<=0||agl>26||h.rotW<12||camera.position.distanceToSquared(h.pos)>420*420) return; const k=(1-agl/26)*h.rotW/28, gy=h.pos.y-2.15*(h.sc||1)-agl; if(gy<-1) return; h.wsA=(h.wsA||0)+dt*(water?110:46)*k; const dk=!!deckAt(h.pos.x,h.pos.z); // convés limpo: sem poeira

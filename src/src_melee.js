@@ -144,14 +144,14 @@ function buildCol(){
   COL.push({x:CITY.x+PASTURE.x+28,z:CITY.z+PASTURE.z-30,hx:8.3,hz:6.3,y0:CITY.y,y1:CITY.y+15});
   { const c=(r,h)=>{ const o={x:CITY.x,z:CITY.z,hx:r,hz:r,r,y0:CITY.y,y1:CITY.y+h}; COL.push(o); PLAT.push({x:o.x,z:o.z,hx:r,hz:r,r,y1:o.y1}); }; c(7.7,2.3); c(1.3,6.2); }
   buildArenaProps(); mergeStatic(arenaProps); COL.slice().forEach(o=>{ if(!o.house&&!o.dyn&&!PLAT.some(p=>p.x===o.x&&p.z===o.z&&Math.abs(p.y1-o.y1)<.01)) PLAT.push({x:o.x,z:o.z,hx:o.hx,hz:o.hz,y1:o.y1,ob:o.ob,r:o.r}); });
-  (city.trunks||[]).forEach(t=>COL.push({x:CITY.x+t[0],z:CITY.z+t[1],hx:t[2],hz:t[2],r:t[2],y0:CITY.y,y1:CITY.y+t[3]}));
+  (city.trunks||[]).forEach(t=>COL.push(t.col={x:CITY.x+t[0],z:CITY.z+t[1],hx:t[2],hz:t[2],r:t[2],y0:CITY.y,y1:CITY.y+t[3],tree:t}));
   makeDyn(); OBST.forEach(o=>COL.push({x:o.x,z:o.z,hx:o.hx,hz:o.hz,y0:CITY.y,y1:CITY.y+(o.h||4)})); cityGrass();
 }
 function colPush(f,rad){ mvPush(f,rad); return; for(const o of COL){ if(o.house&&!o.house.alive) continue; if(o.y1<=f.pos.y+STEPUP) continue; const dx=f.pos.x-o.x, dz=f.pos.z-o.z, px=o.hx+rad-Math.abs(dx), pz=o.hz+rad-Math.abs(dz); if(px>0&&pz>0&&f.pos.y<o.y1){ if(px<pz){ f.pos.x+=Math.sign(dx||1)*px; f.vel.x*=.2; } else { f.pos.z+=Math.sign(dz||1)*pz; f.vel.z*=.2; } } } }
 function rayBox(o,d,b,maxT){ let t0=0,t1=maxT; let ax; if(b.ob){ const q=b.ob, x=o.x-b.x, z=o.z-b.z; ax=[[x*q.c-z*q.s,d.x*q.c-d.z*q.s,-q.hx,q.hx],[o.y,d.y,b.y0,b.y1],[x*q.s+z*q.c,d.x*q.s+d.z*q.c,-q.hz,q.hz]]; } else ax=[[o.x,d.x,b.x-b.hx,b.x+b.hx],[o.y,d.y,b.y0,b.y1],[o.z,d.z,b.z-b.hz,b.z+b.hz]];
   for(const a of ax){ if(Math.abs(a[1])<1e-8){ if(a[0]<a[2]||a[0]>a[3]) return -1; continue; } let ta=(a[2]-a[0])/a[1], tb=(a[3]-a[0])/a[1]; if(ta>tb){ const q=ta; ta=tb; tb=q; } if(ta>t0) t0=ta; if(tb<t1) t1=tb; if(t0>t1) return -1; } return t0; }
 let CAMR=false;
-function rayWorld(o,d,maxT){ let best=maxT, nb=null; for(const b of COL){ if(b.house&&!b.house.alive||CAMR&&b.r) continue; if(Math.abs(b.x-o.x)>maxT+b.hx&&Math.abs(b.z-o.z)>maxT+b.hz) continue; const t=rayBox(o,d,b,best); if(t>=0&&t<best){ best=t; nb=b; } }
+function rayWorld(o,d,maxT){ let best=maxT, nb=null; for(const b of COL){ if(b.house&&!b.house.alive||CAMR&&b.r) continue; if(Math.abs(b.x-o.x)>maxT+b.hx&&Math.abs(b.z-o.z)>maxT+b.hz) continue; let t=rayBox(o,d,b,best); if(t>=0&&wOpen(b.house)) t=rayCells(o,d,b.house.W,best); if(t>=0&&t<best){ best=t; nb=b; } }
   const gy=CITY.y+.4; if(d.y<-1e-4){ const t=(gy-o.y)/d.y; if(t>0&&t<best){ best=t; nb='ground'; } } return {t:best,hit:nb}; }
 function segBlocked(a,b,pad,floor){ for(const o of COL){ if(o.house&&!o.house.alive) continue; if(o.y1<=floor+STEPUP||o.y1-o.y0<=STEPUP||o.y0>floor+BODY_H) continue; let hx=o.hx+pad, hz=o.hz+pad, ox=o.x, oz=o.z; let t0=0,t1=1; let dx=b.x-a.x, dz=b.z-a.z, A0=a.x, A1=a.z; if(o.ob){ const q=o.ob; hx=q.hx+pad; hz=q.hz+pad; const x=a.x-ox, z=a.z-oz; A0=x*q.c-z*q.s; A1=x*q.s+z*q.c; const d0=dx*q.c-dz*q.s, d1=dx*q.s+dz*q.c; dx=d0; dz=d1; ox=oz=0; }
   const clip=(p,q)=>{ if(Math.abs(p)<1e-6) return q>=0; const r=q/p; if(p<0){ if(r>t1) return false; if(r>t0) t0=r; } else { if(r<t0) return false; if(r<t1) t1=r; } return true; };

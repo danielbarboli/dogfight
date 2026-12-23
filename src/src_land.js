@@ -100,7 +100,7 @@ function vegTick(){ const c=camera.position, low=c.y<CITY.y+75&&(c.x-CITY.x)*(c.
   const sgeo=[1,2,3,4].map(s=>stack(s,40,24)); sgeo.forEach((g,v)=>{ const L=STACKS.filter(s=>s.v===v), im=new THREE.InstancedMesh(g,rockM,L.length); L.forEach((s,i)=>{ Qt.setFromAxisAngle(AY,s.ry); im.setMatrixAt(i,M.compose(P.set(s.x,-14,s.z),Qt,S.set(s.R*1.08,s.H+14,s.R*1.08))); }); im.castShadow=im.receiveShadow=true; im.frustumCulled=false; scene.add(im); });
   // blocos de pedra soltos na praia e no pé das falésias
   const bg=new THREE.IcosahedronGeometry(1,2), bp=bg.attributes.position; for(let i=0;i<bp.count;i++){ const x=bp.getX(i),y=bp.getY(i),z=bp.getZ(i), k=.72+.55*fbm(x*1.6+5,z*1.6+y*1.9+9,3); bp.setXYZ(i,x*k,y*k*.8,z*k); } bg.computeVertexNormals();
-  const put=(cells,key,m,c)=>{ let q=cells.get(key); if(!q) cells.set(key,q=[]); q.push([m.clone(),c.clone()]); if(cells===trees||cells===palms){ const e=m.elements, sy=Math.hypot(e[4],e[5],e[6]); TREEP.push([e[12],e[14],e[13],sy*(cells===trees?1.25:1.1),Math.hypot(e[0],e[1],e[2])*.4]); } }; // posição/altura para a colisão
+  const put=(cells,key,m,c)=>{ let q=cells.get(key); if(!q) cells.set(key,q=[]); q.push([m.clone(),c.clone()]); if(cells===trees||cells===palms){ const e=m.elements, sy=Math.hypot(e[4],e[5],e[6]); TREEP.push([e[12],e[14],e[13],sy*(cells===trees?1.25:1.1),Math.hypot(e[0],e[1],e[2])*.4]); q[q.length-1].push(TREEP[TREEP.length-1]); } }; // posição/altura para a colisão
   const CL=600, ck=(x,z)=>Math.floor((x+4200)/CL)*100+Math.floor((z+4200)/CL);
   const slopeAt=(x,z)=>Math.hypot(gridH(x+14,z)-gridH(x-14,z),gridH(x,z+14)-gridH(x,z-14))/28;
   const rocks=new Map(), palms=new Map(), trees=new Map(), bushes=new Map();
@@ -132,7 +132,7 @@ function vegTick(){ const c=camera.position, low=c.y<CITY.y+75&&(c.x-CITY.x)*(c.
   const cells=(map,hi,lo,near,far,cast,mat)=>map.forEach((L,key)=>{ const cx=(Math.floor(key/100)+.5)*CL-4200, cz=(key%100+.5)*CL-4200; const mk=g=>{ const im=new THREE.InstancedMesh(g,mat||vm,L.length); L.forEach((q,i)=>{ im.setMatrixAt(i,q[0]); im.setColorAt(i,q[1]); }); im.receiveShadow=!!cast; im.castShadow=!!cast; im.frustumCulled=true; g.computeBoundingSphere();
       // caixa da célula inteira para o corte por câmera funcionar com instâncias
       const gg=new THREE.BufferGeometry(); for(const a in g.attributes) gg.setAttribute(a,g.attributes[a]); if(g.index) gg.setIndex(g.index); gg.boundingSphere=new THREE.Sphere(new V3(cx,90,cz),CL*.86); im.geometry=gg; scene.add(im); return im; };
-    const h=mk(hi), l=lo?mk(lo):null; if(l) l.castShadow=l.receiveShadow=false; VEG.push({x:cx,z:cz,hi:h,lo:l,near,far}); });
+    const h=mk(hi), l=lo?mk(lo):null; if(l) l.castShadow=l.receiveShadow=false; VEG.push({x:cx,z:cz,hi:h,lo:l,near,far}); L.forEach((q,i)=>{ if(q[2]) q[2].ref=[h,l,i,map===palms]; }); });
   cells(trees,treeHi,treeLo,760,1e9,true); cells(palms,palmHi,palmLo,700,4200,true); cells(bushes,bushHi,null,1000,0,false); cells(rocks,bg,null,2100,0,true,rockM);
   VEG.palmHi=palmHi; VEG.treeHi=treeHi; VEG.bushHi=bushHi; VEG.mat=vm; VEG.rock=bg; VEG.rockM=rockM;
 })();

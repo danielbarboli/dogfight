@@ -294,7 +294,7 @@ function liveSetupRound(){
   // usando posições do avião/convés da rodada anterior (já desmontados) e acaba teleportando o personagem
   // e forçando ele pra dentro do avião sem o jogador ter pedido
   LIVE.board=null; LIVE.brd={}; LIVE.boardCamPos=null; fighters.forEach(f=>{ f.brdClip=null; f.pose=null; });
-  initDecks(); nightReset(); nightBuild(); buildCol(); buildNav(); meleePrep=0; LIVE.t=0; LIVE.spec=-1; LIVE.jHold=0; LIVE.eHold=0; LIVE.nextLaunch={A:0,D:0}; LIVE.rwy={A:null,D:null}; LIVE.eStart=false; LIVE.panel=false; LIVE.panelSeen=false; LIVE.jour={}; LIVE.appr=null; LIVE.prep=[]; LIVE.prepT=[]; LIVE.hLast={A:-99,D:-99}; LIVE.boom=[]; RND.hot=0; supClear(); LIVE.site=null; LIVE.heliBot={A:-1,D:-1}; LIVE.heliPlan={A:Math.random()<.75,D:Math.random()<.45}; LIVE.jc=null; LIVE.log.length=0;
+  initDecks(); nightReset(); nightBuild(); buildCol(); houseTight(); buildNav(); meleePrep=0; LIVE.t=0; LIVE.spec=-1; LIVE.jHold=0; LIVE.eHold=0; LIVE.nextLaunch={A:0,D:0}; LIVE.rwy={A:null,D:null}; LIVE.eStart=false; LIVE.panel=false; LIVE.panelSeen=false; LIVE.jour={}; LIVE.appr=null; LIVE.prep=[]; LIVE.prepT=[]; LIVE.hLast={A:-99,D:-99}; LIVE.boom=[]; RND.hot=0; supClear(); LIVE.site=null; LIVE.heliBot={A:-1,D:-1}; LIVE.heliPlan={A:Math.random()<.75,D:Math.random()<.45}; LIVE.jc=null; LIVE.log.length=0;
   BOMB.state='none'; BOMB.holder=-1; BOMB.prog=0; C4.on=false; C4.state=''; C4.keep=false; if(C4.mesh) C4.mesh.visible=false; if(LIVE.beam) LIVE.beam.visible=false;
   // o controle de voo volta pro padrão (mouse/cursor estilo War Thunder) a cada round. A tecla T alterna pra
   // "só teclado", mas isso é um interruptor global que ficava grudado: se fosse apertado uma vez, TODO voo
@@ -304,7 +304,7 @@ function liveSetupRound(){
   fighters.forEach(f=>{ endJumpFx(f); f.alive=false; f.spawned=false; f.jumping=null; f.deck=null; f.g.visible=false; if(f.cshadow) f.cshadow.visible=false; });
   helis.forEach(h=>{ h.alive=false; h.root.visible=false; h.unmanned=false; });
   setupPads(); siteDecor(); buildTerminals(); prepProps();
-  if(!LIVE.merged){ LIVE.merged=true; city.houses.forEach(h=>{ h.g.updateMatrixWorld(true); mergeJointMeshes(h.g); }); batchCity(); flatCity(); }
+  if(!LIVE.merged){ LIVE.merged=true; city.houses.forEach(h=>{ h.g.updateMatrixWorld(true); mergeJointMeshes(h.g); }); batchCity(); flatCity(); city.houses.forEach(h=>{ if(!h.W) wreckBuild(h); }); /* todo o corte das casas fica no carregamento */ }
   city.people.forEach(q=>{ q.g.visible=false; }); // a multidão antiga (simplificada) sai: quem anda na cidade agora são os moradores de verdade
   spawnGuards();
   fighters[0].botCtl=LIVE.auto;
@@ -413,18 +413,14 @@ function liveUpdate(dt){
     if(p.alive&&!p.landState&&p.team!==player.team&&p.camoT<=0){ p.tr=(p.tr||0)+dt*14; while(p.tr>=1){ p.tr-=1; p.root.localToWorld(LV3.set(0,0,4.2)); pSmoke(LV3.x,LV3.y,LV3.z,false,.55); } } }
   for(let i=0;i<planes.length;i++) if(LIVE.mode[i]==='passageiro') gunnerUpdate(i,dt);
   for(let i=0;i<planes.length;i++) planes[i].tickFx(dt);
-  for(let i=0;i<planes.length;i++) for(let j=i+1;j<planes.length;j++){ const a=planes[i],b=planes[j]; if(!a.alive||!b.alive||a.team===b.team||a.landState||b.landState) continue;
-    planeBump(a,b); }
   // helicópteros
   for(let i=0;i<helis.length;i++){ const h=helis[i]; if(!h.alive||LIVE.mode[i]!=='heli') continue; if(isBotP(i)) heliAI(h,dt); else readHeliInput(h,dt); }
   for(let i=0;i<helis.length;i++){ const h=helis[i]; if(h.alive&&LIVE.mode[i]==='heli') h.update(dt); }
-  for(const a of helis){ if(!a.alive) continue; for(const b of planes){ if(b.alive&&a.team!==b.team&&!b.landState&&a.pos.distanceTo(b.pos)<11*(a.sc||1)){ a.kill(b,'colisão'); b.kill(a,'colisão'); } } }
-  for(let i=0;i<helis.length;i++) for(let k=i+1;k<helis.length;k++){ const a=helis[i], b=helis[k]; if(a.alive&&b.alive&&a.pos.distanceTo(b.pos)<10*(a.sc||1)){ a.kill(b,'colisão'); b.kill(a,'colisão'); } }
   baseDefense(dt);
   liveBrains(dt);
   for(let i=0;i<fighters.length;i++) if(fighters[i].jumping) jumpUpdate(i,dt);
   meleeUpdate(dt);
-  liveGround(dt); huntTick(dt);
+  solidTick(dt); liveGround(dt); huntTick(dt);
   roundTick(dt);
   boardTick(dt);
   liveSync(dt);

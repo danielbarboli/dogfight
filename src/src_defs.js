@@ -18,7 +18,7 @@ const SHOP=[
   {k:'rockets',name:'Foguetes +4',price:400,txt:'Mais 4 foguetes (tecla 3 se a classe não tiver)'},
   {k:'fuel',name:'Tanque extra',price:300,txt:'+60% de combustível'}
 ];
-const DEV_FREE=true;
+const DEV_FREE=false;
 const UTILS=[
   {k:'missile',name:'Míssil teleguiado',icon:ICO.missile,price:2500,uses:2,txt:'Trava no inimigo à sua frente e persegue. Dano enorme'},
   {k:'tailgun',name:'Metralhador de cauda',icon:ICO.tail,price:900,uses:2,txt:'Por 10 s um atirador na cauda atira sozinho em quem estiver atrás'},

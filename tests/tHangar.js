@@ -2,7 +2,7 @@ const {T,key,click,step}=require('./run_real.js');
 const errs=[]; const ce=console.error; console.error=(...a)=>errs.push(String(a[0])+' '+(a[1]&&a[1].stack||''));
 let ok=0,bad=0; const chk=(n,c,e)=>{ console.log((c?'  ✓ ':'  ✗ ')+n+(e?' — '+e:'')); c?ok++:bad++; };
 const {LIVE,HNG,R,planes,helis,fighters}=T, F=fighters[0], P=planes[0];
-console.log('== AQUECIMENTO'); LIVE.noHangar=false; click('goD'); step(5);
+console.log('== AQUECIMENTO'); LIVE.noHangar=false; click('goD'); step(5); T.player.money=16000;
 chk('começa no hangar, fase de compra',HNG.on&&R.phase==='buy'&&HNG.step===0,'passo '+HNG.step+' t '+HNG.t.toFixed(1));
 key('Digit3'); step(3); chk('3 escolhe helicóptero',LIVE.role[0]==='heli'&&LIVE.veh[0]==='heli'&&!!helis[0].deckPos);
 chk('jogador foi para perto do helicóptero',Math.hypot(F.pos.x-helis[0].deckPos.x,F.pos.z-helis[0].deckPos.z)<25);
