@@ -32,7 +32,7 @@ if(T.BOMB.holder!==0){ T.BOMB.holder=0; }
 F.pos.set(C.x+s2.x,C.y+s2.y+1,C.z+s2.z); F.vel.set(0,0,0); step(10); hold('KeyE',190); chk('plantou no 2º ponto',T.C4.state==='armed');
 T.C4.t=.3; F.pos.x+=210; step(150);
 chk('cidade destruída e round vencido',T.R.phase==='end'&&/CIDADE DESTRU/.test(T.R.reason),T.R.reason);
-chk('resumo da jornada no fim',/Plantou a bomba/.test((document.getElementById('bnJ')||{}).innerHTML||''));
+chk('placar de abates no fim',/Mais abates no round/.test(T.podiumHtml()));
 console.log('== MISSÃO POLÍCIA (desarmar)');
 T.LIVE.wantRole='assalto'; T.newMatch('D','chao'); key('Enter'); step(10);
 const S=T.SITES[0]; T.C4.site=S; T.C4.pos.set(C.x+S.x,C.y+S.y+.45,C.z+S.z); T.C4.on=true; T.C4.state='armed'; T.C4.t=40; T.C4.tMax=50; T.C4.keep=true; T.C4.handled=false; T.C4.prog=0; T.BOMB.state='none'; T.BOMB.holder=-1; if(T.C4.mesh) T.C4.mesh.visible=true;
