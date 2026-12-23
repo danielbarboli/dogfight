@@ -132,7 +132,7 @@ function liveGroundTick(p,dt){
     if(Math.random()<dt*p.speed*.25){ p.root.localToWorld(_cc.set(rand(-2,2),-1.4,2)); smokeS.add(_cc.x,B.deckY+.3,_cc.z,0,rand(.3,1),0,rand(.3,.7),.8,3,SL0,SL1,.35,1,.8); }
     if(Math.abs(lx)>28){ liftOff(p,B,'SAIU DO CONVÉS!'); p.speed*=.6; p.pos.y-=2; if(!bot) shake+=.4; return true; }
     if(p.rotP>.09&&p.speed>=VR){ liftOff(p,B); _q1.setFromAxisAngle(AY,clamp(-p.latV*.04,-.15,.15)); _gq.setFromAxisAngle(AX,.16); p.q.copy(B.qDeck).multiply(_q1).multiply(_gq); return true; }
-    if(lz<BOW_Z){ if(p.speed>=VR-10){ liftOff(p,B,p.isPlayer?'NO LIMITE DO CONVÉS! PUXE!':null); _gq.setFromAxisAngle(AX,.05); p.q.copy(B.qDeck).multiply(_gq); p.pos.y-=1.5; }
+    if(lz<BOW_Z){ if(bot||p.speed>=VR-10){ if(bot) p.speed=Math.max(p.speed,VR+4); liftOff(p,B,p.isPlayer?'NO LIMITE DO CONVÉS! PUXE!':null); _gq.setFromAxisAngle(AX,bot?.15:.07); p.q.copy(B.qDeck).multiply(_gq); if(!bot) p.pos.y-=.6; }
       else { liftOff(p,B,'VELOCIDADE INSUFICIENTE — VOCÊ CAIU DO NAVIO!'); p.speed=Math.max(20,p.speed); p.throttle=1; _gq.setFromAxisAngle(AX,-.25); p.q.copy(B.qDeck).multiply(_gq); }
       return true; }
   }

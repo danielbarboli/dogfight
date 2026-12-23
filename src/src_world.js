@@ -115,7 +115,7 @@ function buildBase(team,pos){
   for(let i=0;i<44;i++){ edge.setMatrixAt(i*2,M4.compose(pI.set(-28.6,12.22,106-i*10),qI,sI)); edge.setMatrixAt(i*2+1,M4.compose(pI.set(28.6,12.22,106-i*10),qI,sI)); } g.add(edge);
   const tdz=new THREE.InstancedMesh(lg,new THREE.MeshBasicMaterial({color:0x3dff7a,fog:false}),14);
   for(let i=0;i<7;i++){ tdz.setMatrixAt(i*2,M4.compose(pI.set(-21+i*7,12.22,107.5),qI,sI)); tdz.setMatrixAt(i*2+1,M4.compose(pI.set(-21+i*7,12.22,40),qI,sI)); } g.add(tdz);
-  const buoy=new THREE.InstancedMesh(new THREE.SphereGeometry(1.6,8,6),new THREE.MeshBasicMaterial({color:0xffd06a,fog:false}),24);
+  const buoy=new THREE.InstancedMesh(vmerge([vpaint(new THREE.CylinderGeometry(1.5,1.7,.8,16).translate(0,-1.2,0),0xe0662a),vpaint(new THREE.CylinderGeometry(.35,1.05,2.4,14).translate(0,.4,0),0xf2f0ea),vpaint(new THREE.CylinderGeometry(.62,.80,.7,14).translate(0,.3,0),0xe0662a),vpaint(new THREE.SphereGeometry(.42,12,8).translate(0,1.9,0),0xffd23a)]),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.55}),24);
   for(let i=0;i<8;i++){ const z=150+i*110; buoy.setMatrixAt(i*3,M4.compose(pI.set(0,1.5,z),qI,sI)); buoy.setMatrixAt(i*3+1,M4.compose(pI.set(-26,1.5,z),qI,sI)); buoy.setMatrixAt(i*3+2,M4.compose(pI.set(26,1.5,z),qI,sI)); } g.add(buoy);
   // espelho de pouso (meatball): antes era só uma caixa + bola laranja boiando em x=-31,y=15, sem apoio nenhum
   // (o "botão amarelo flutuando"). Agora fica numa plataforma presa na borda do convés, apoiada de verdade.

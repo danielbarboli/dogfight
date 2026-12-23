@@ -1035,7 +1035,7 @@ function frame(now){
   }
   try{ renderScene(); }catch(e){ if(_frErr<12){ _frErr++; console.error('render error',e); } }
 }
-function resize(){ const w=innerWidth,h=innerHeight; renderer.setSize(w,h); camera.aspect=w/h; camera.updateProjectionMatrix(); FX.resize(); }
+function resize(){ const w=innerWidth,h=innerHeight; try{ document.documentElement.style.setProperty('--ui',clamp(Math.min(h/800,w/1300),.8,2).toFixed(2)); }catch(e){} renderer.setSize(w,h); camera.aspect=w/h; camera.updateProjectionMatrix(); FX.resize(); }
 addEventListener('resize',resize); resize();
 menuReset(); camera.position.set(MENU_POS.x,MENU_POS.y+5,MENU_POS.z+22); camera.lookAt(player.pos);
 BOOT.end=performance.now();

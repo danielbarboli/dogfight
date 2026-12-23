@@ -4,7 +4,7 @@ function mkEl(tag){ const e={tag,style:{setProperty(){}},dataset:{},children:[],
   classList:{_s:new Set(),add(...c){c.forEach(x=>this._s.add(x));},remove(...c){c.forEach(x=>this._s.delete(x));},toggle(c,f){ if(f===undefined) f=!this._s.has(c); f?this._s.add(c):this._s.delete(c); return f;},contains(c){return this._s.has(c);}},
   appendChild(c){this.children.push(c);return c;}, insertAdjacentHTML(){}, addEventListener(t,f){(this._l[t]=this._l[t]||[]).push(f);}, querySelector(){return mkEl('q');}, querySelectorAll(){return [];},
   closest(){return null;}, remove(){}, setAttribute(){}, getContext(){ const P=new Proxy(function(){},{get:(t,k)=>k==='canvas'?e:(k==='width'?10:(typeof k==='string'?(()=>P):undefined)),set:()=>true}); return P; } }; return e; }
-global.document={getElementById:id=>els[id]||(els[id]=mkEl(id)),createElement:mkEl,head:mkEl('head'),body:mkEl('body'),addEventListener(t,f){(listeners['doc:'+t]=listeners['doc:'+t]||[]).push(f);}};
+global.document={documentElement:mkEl("html"),getElementById:id=>els[id]||(els[id]=mkEl(id)),createElement:mkEl,head:mkEl('head'),body:mkEl('body'),addEventListener(t,f){(listeners['doc:'+t]=listeners['doc:'+t]||[]).push(f);}};
 global.window=global; global.innerWidth=1280; global.innerHeight=720; global.devicePixelRatio=1;
 global.addEventListener=(t,f)=>{(listeners[t]=listeners[t]||[]).push(f);};
 let rafQ=[]; global.requestAnimationFrame=cb=>{rafQ.push(cb);};

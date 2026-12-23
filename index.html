@@ -356,6 +356,8 @@ html,body{font-family:"Inter","Segoe UI",system-ui,-apple-system,Roboto,sans-ser
 #card button:focus-visible,#card summary:focus-visible{outline:2px solid #ffc53d;outline-offset:3px}
 #alert .bigcall{font-size:40px!important;letter-spacing:.01em!important}
 #lockhint{top:auto!important;bottom:168px!important;background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;font-size:13px!important;font-weight:700;letter-spacing:0!important;text-shadow:0 1px 4px #000}
+/* em tela grande (ou navegador com zoom reduzido) a interface cresce junto */
+#hg>.tt,#hg>.top,#hg>.cl,#hg>.list,#hg>.stt,#hg>.mn,#hg>.ft,#hg>.msg,#sb,#topL,#topR,#obj,#alert,#feed,#dmg,#inst,#stp,#radar,#mmap,#land,#toff,#lvsteps,#kp,#hint,#spec,#banner,#card,#lockhint{zoom:var(--ui,1)}
 </style>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -969,7 +971,7 @@ function buildBase(team,pos){
   for(let i=0;i<44;i++){ edge.setMatrixAt(i*2,M4.compose(pI.set(-28.6,12.22,106-i*10),qI,sI)); edge.setMatrixAt(i*2+1,M4.compose(pI.set(28.6,12.22,106-i*10),qI,sI)); } g.add(edge);
   const tdz=new THREE.InstancedMesh(lg,new THREE.MeshBasicMaterial({color:0x3dff7a,fog:false}),14);
   for(let i=0;i<7;i++){ tdz.setMatrixAt(i*2,M4.compose(pI.set(-21+i*7,12.22,107.5),qI,sI)); tdz.setMatrixAt(i*2+1,M4.compose(pI.set(-21+i*7,12.22,40),qI,sI)); } g.add(tdz);
-  const buoy=new THREE.InstancedMesh(new THREE.SphereGeometry(1.6,8,6),new THREE.MeshBasicMaterial({color:0xffd06a,fog:false}),24);
+  const buoy=new THREE.InstancedMesh(vmerge([vpaint(new THREE.CylinderGeometry(1.5,1.7,.8,16).translate(0,-1.2,0),0xe0662a),vpaint(new THREE.CylinderGeometry(.35,1.05,2.4,14).translate(0,.4,0),0xf2f0ea),vpaint(new THREE.CylinderGeometry(.62,.80,.7,14).translate(0,.3,0),0xe0662a),vpaint(new THREE.SphereGeometry(.42,12,8).translate(0,1.9,0),0xffd23a)]),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.55}),24);
   for(let i=0;i<8;i++){ const z=150+i*110; buoy.setMatrixAt(i*3,M4.compose(pI.set(0,1.5,z),qI,sI)); buoy.setMatrixAt(i*3+1,M4.compose(pI.set(-26,1.5,z),qI,sI)); buoy.setMatrixAt(i*3+2,M4.compose(pI.set(26,1.5,z),qI,sI)); } g.add(buoy);
   // espelho de pouso (meatball): antes era só uma caixa + bola laranja boiando em x=-31,y=15, sem apoio nenhum
   // (o "botão amarelo flutuando"). Agora fica numa plataforma presa na borda do convés, apoiada de verdade.
@@ -3290,7 +3292,7 @@ function liveGroundTick(p,dt){
     if(Math.random()<dt*p.speed*.25){ p.root.localToWorld(_cc.set(rand(-2,2),-1.4,2)); smokeS.add(_cc.x,B.deckY+.3,_cc.z,0,rand(.3,1),0,rand(.3,.7),.8,3,SL0,SL1,.35,1,.8); }
     if(Math.abs(lx)>28){ liftOff(p,B,'SAIU DO CONVÉS!'); p.speed*=.6; p.pos.y-=2; if(!bot) shake+=.4; return true; }
     if(p.rotP>.09&&p.speed>=VR){ liftOff(p,B); _q1.setFromAxisAngle(AY,clamp(-p.latV*.04,-.15,.15)); _gq.setFromAxisAngle(AX,.16); p.q.copy(B.qDeck).multiply(_q1).multiply(_gq); return true; }
-    if(lz<BOW_Z){ if(p.speed>=VR-10){ liftOff(p,B,p.isPlayer?'NO LIMITE DO CONVÉS! PUXE!':null); _gq.setFromAxisAngle(AX,.05); p.q.copy(B.qDeck).multiply(_gq); p.pos.y-=1.5; }
+    if(lz<BOW_Z){ if(bot||p.speed>=VR-10){ if(bot) p.speed=Math.max(p.speed,VR+4); liftOff(p,B,p.isPlayer?'NO LIMITE DO CONVÉS! PUXE!':null); _gq.setFromAxisAngle(AX,bot?.15:.07); p.q.copy(B.qDeck).multiply(_gq); if(!bot) p.pos.y-=.6; }
       else { liftOff(p,B,'VELOCIDADE INSUFICIENTE — VOCÊ CAIU DO NAVIO!'); p.speed=Math.max(20,p.speed); p.throttle=1; _gq.setFromAxisAngle(AX,-.25); p.q.copy(B.qDeck).multiply(_gq); }
       return true; }
   }
@@ -4317,7 +4319,7 @@ function hgDom(){ let e=document.getElementById('hg'); if(e&&e._ok) return e; if
 #hg .stt div{margin-bottom:11px;font-size:12px;font-weight:700}#hg .stt u{display:block;text-decoration:none;height:7px;margin-top:5px;background:rgba(255,255,255,.16);position:relative;overflow:hidden}#hg .stt u i{position:absolute;left:0;top:0;bottom:0;background:#fff;transition:width .3s}#hg .stt u em{position:absolute;top:0;bottom:0;background:#37c978}
 #hg .mn{position:absolute;right:28px;bottom:104px;text-align:right;font-size:13px;pointer-events:none}#hg .mn b{display:block;font-size:26px;font-weight:900;color:#ffd77a}
 #hg .ft{position:absolute;left:28px;right:28px;bottom:26px;display:flex;justify-content:space-between;align-items:center;gap:20px;pointer-events:none}#hg .ft>*{pointer-events:auto}#hg .ft p{margin:0;font-size:13px;opacity:.82;text-align:center;pointer-events:none;text-shadow:0 1px 4px rgba(0,0,0,.8)}
-#hg .go,#hg .bk{all:unset;cursor:pointer;font-weight:900;font-size:18px;padding:15px 30px;background:#ffc53d;color:#14202f}#hg .go:hover{background:#ffd566}#hg .bk{background:rgba(10,22,40,.78);color:#fff;font-size:15px}#hg .bk:hover{background:rgba(22,46,80,.95)}#hg .bk[hidden]{visibility:hidden;display:block}
+#hg .go{margin-right:46px}#hg .go,#hg .bk{all:unset;cursor:pointer;font-weight:900;font-size:18px;padding:15px 30px;background:#ffc53d;color:#14202f}#hg .go:hover{background:#ffd566}#hg .bk{background:rgba(10,22,40,.78);color:#fff;font-size:15px}#hg .bk:hover{background:rgba(22,46,80,.95)}#hg .bk[hidden]{visibility:hidden;display:block}
 #hg kbd{font:inherit;font-size:.8em;opacity:.7;margin-left:8px}
 #hg .msg{position:absolute;left:50%;bottom:104px;transform:translateX(-50%);font-weight:800;font-size:16px;padding:9px 18px;background:rgba(8,18,34,.82);opacity:0;transition:opacity .2s;pointer-events:none}
 @media (max-width:980px){#hg .tt span,#hg .stt{display:none}#hg .list{width:260px}#hg .steps button{padding:7px 10px;font-size:12px}}
@@ -4378,7 +4380,7 @@ function hangarCamera(dt){ const k=1-Math.exp(-4.2*dt), auto=HNG.idle>1.2&&!HNG.
   if(HNG.step===2){ const F=fighters[0]; base=F.pos; _hq1.setFromAxisAngle(AY,(HNG.fy===undefined?F.yaw:HNG.fy)+Math.PI); q=_hq1; sc=1; } else { const V=hgBody(); base=V.root.position; q=V.root.quaternion; sc=V.root.scale.x; }
   _hc1.copy(HNG.cl).multiplyScalar(sc).applyQuaternion(q).add(base); _hc2.set(s,u,c).multiplyScalar(sc).applyQuaternion(q).add(_hc1); if(_hc2.y<deck+.8) _hc2.y=deck+.8;
   if(!HNG.pos){ HNG.pos=_hc2.clone(); HNG.tgt=_hc1.clone(); } const kk=1-Math.exp(-7*dt); HNG.pos.lerp(_hc2,kk); HNG.tgt.lerp(_hc1,kk); if(HNG.pos.y<deck+.8) HNG.pos.y=deck+.8;
-  camera.position.copy(HNG.pos); camera.lookAt(HNG.tgt); const f=HNG.step===2?38:46; camera.fov+=(f-camera.fov)*Math.min(1,6*dt); setNear(.25); return base; }
+  camera.position.copy(HNG.pos); camera.lookAt(HNG.tgt); flash.position.copy(HNG.pos); flash.position.y+=3; flash.distance=60; flashT=.2; flash.intensity=HNG.step===2?.75:.5; const f=HNG.step===2?38:46; camera.fov+=(f-camera.fov)*Math.min(1,6*dt); setNear(.25); return base; }
 /* ================= bomba ================= */
 const bombs=[], BOMBG=26, ARM_R=650, ARM_T=7;
 const bombGeo=new THREE.SphereGeometry(1,10,8), bombMat=new THREE.MeshStandardMaterial({color:0x2a2d31,metalness:.6,roughness:.5});
@@ -5416,7 +5418,7 @@ function frame(now){
   }
   try{ renderScene(); }catch(e){ if(_frErr<12){ _frErr++; console.error('render error',e); } }
 }
-function resize(){ const w=innerWidth,h=innerHeight; renderer.setSize(w,h); camera.aspect=w/h; camera.updateProjectionMatrix(); FX.resize(); }
+function resize(){ const w=innerWidth,h=innerHeight; try{ document.documentElement.style.setProperty('--ui',clamp(Math.min(h/800,w/1300),.8,2).toFixed(2)); }catch(e){} renderer.setSize(w,h); camera.aspect=w/h; camera.updateProjectionMatrix(); FX.resize(); }
 addEventListener('resize',resize); resize();
 menuReset(); camera.position.set(MENU_POS.x,MENU_POS.y+5,MENU_POS.z+22); camera.lookAt(player.pos);
 BOOT.end=performance.now();
