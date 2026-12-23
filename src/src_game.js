@@ -635,7 +635,7 @@ function stageHud(dt){
     if(melee&&(me.deck||f.deck)){ m.el.style.display='none'; continue; }
     const fd=f.pos.distanceTo(me.alive?me.pos:camera.position), wp=melee?_v1.copy(f.pos).setY(f.pos.y+(ally?7.6:4)):f.pos; placeTag(m.el,wp,{ally,name:f.name,dist:fd,near:melee?(ally?45:260):1400,size:melee?7:28,imp:!!f.hasBomb&&ally,pre:ICO.bomb+' '});
     const hp=m.el.querySelector('.hpb i'); if(hp) hp.style.width=(hpOf(f)*100)+'%'; }
-  const sp=$('spec'); const dead=R.stage==='live'?pMode()==='dead':!me.alive; if(dead&&R.phase==='play'){ const sn=R.stage==='live'&&LIVE.spec>=0?planes[LIVE.spec].name:(R.spec&&R.spec.alive?R.spec.name:''); sp.style.display='block'; sp.innerHTML='VOCÊ CAIU · '+(sn?'ASSISTINDO <b>'+sn+'</b> · ESPAÇO troca':'aguarde o fim do round'); } else sp.style.display='none';
+  const sp=$('spec'); const dead=R.stage==='live'?pMode()==='dead':!me.alive; if(dead&&R.phase==='play'){ const sn=R.stage==='live'&&LIVE.spec>=0?planes[LIVE.spec].name:(R.spec&&R.spec.alive?R.spec.name:''); sp.style.display='block'; sp.innerHTML='VOCÊ CAIU · '+(sn?'ASSISTINDO <b>'+sn+'</b> · ESPAÇO troca':(RND.rv[player.team]>0?'reforço a caminho':'aguarde o fim do round')); } else sp.style.display='none';
 }
 function cycleSpec(){ if(R.stage==='live'){ liveCycleSpec(); return; } const al=planes.filter(p=>p.alive&&p.team===player.team); const pool=al.length?al:planes.filter(p=>p.alive); if(!pool.length) return; const i=pool.indexOf(R.spec); R.spec=pool[(i+1)%pool.length]; R.deathT=0; }
 
@@ -795,7 +795,7 @@ function renderLiveBuy(){
   if(tab==='veiculo'){ const cur=LIVE.role[0]||LIVE.wantRole||'assalto', T2=me.team, idx=[]; planes.forEach((p,k)=>{ if(p.team===T2) idx.push(k); });
     const ic={assalto:CLASSES.assalto.icon,biplace:CLASSES.defesa.icon,bi_art:ICO.target,heli:ICO.heli,heli_art:ICO.target};
     $('bclasses').innerHTML=ROLES.map(r=>{ const own=cur===r, who=idx.find(k=>k!==0&&LIVE.role[k]===r); return '<div class="card shop'+(own?' sel own':'')+'" data-role="'+r+'"><div class="ic">'+ic[r]+'</div><b>'+ROLE_INFO[r].nm+'</b><p>'+ROLE_INFO[r].txt+'</p><div class="pr">'+(own?ICO.check+' SUA FUNÇÃO':who!==undefined?'trocar com '+planes[who].name:'livre')+'</div></div>'; }).join('')
-      +'<div class="card" style="grid-column:span 2"><b>10 CONTRA 10 · UMA VIDA POR ROUND</b><p>Cada time tem 7 caças (assalto e biplace) e 3 helicópteros, todos saindo do porta-aviões. Se o veículo for destruído, quem está dentro salta e continua a pé. Morreu, só no próximo round.</p></div>';
+      +'<div class="card" style="grid-column:span 2"><b>10 CONTRA 10 · COMO SE VENCE</b><p>Morreu, volta de paraquedas em 6 s enquanto o time tiver reforços (15 terroristas, 11 policiais). Os terroristas têm 3 bombas e precisam destruir os pontos A e B. A polícia vence se salvar um deles. Caixas de suprimento caem no centro: vida, armas ou dinheiro.</p></div>';
     $('secB').textContent=''; $('bshop').innerHTML=''; $('secC').style.display='none'; $('butils').innerHTML='';
   } else if(tab==='soldado'){
     $('bclasses').innerHTML=['smg','fuzil','sniper'].map(k=>{ const w=MWEAP[k], st=(l,v)=>'<div class="st">'+l+' <span class="sb"><i style="width:'+Math.round(Math.min(1,v)*100)+'%"></i></span></div>', own=F.weapon===k, can=own||DEV_FREE||me.money>=WPRICE[k];

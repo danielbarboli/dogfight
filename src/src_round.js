@@ -9,7 +9,7 @@ function respawnIn(i){ return LIVE.mode[i]==='morto'&&RND.rv[planes[i].team]>0&&
 /* volta num salto a partir da borda da cidade, do lado do próprio time */
 function reinforce(i){ const t=planes[i].team, F=fighters[i], a=(t==='A'?Math.PI*.15:Math.PI*1.15)+rand(-.55,.55), r=rand(330,410), pos=new V3(CITY.x+Math.cos(a)*r,CITY.y+rand(230,280),CITY.z+Math.sin(a)*r), v=new V3(CITY.x-pos.x,0,CITY.z-pos.z).normalize().multiplyScalar(55);
   RND.rv[t]--; RND.rt[i]=0; F.items=F.items||{}; if(i>0||LIVE.auto){ if(F.weapon==='pistola'||!F.buyW){ F.weapon=pick(['smg','fuzil','fuzil']); F.buyW=F.weapon; } } else if(!F.buyW){ F.buyW='smg'; }
-  setMode(i,'saltando',{pos,vel:v,hp:100,why:'reforço'}); if(i===0){ R.deathT=0; if(!LIVE.auto) alertMsg('<span class="bigcall">DE VOLTA!</span><br>REFORÇO DE PARAQUEDAS · restam '+RND.rv[t]); } }
+  setMode(i,'saltando',{pos,vel:v,hp:100,why:'reforço'}); if(fighters[i].jumping) fighters[i].jumping.rv=true; if(i===0){ R.deathT=0; if(!LIVE.auto) alertMsg('<span class="bigcall">DE VOLTA!</span><br>REFORÇO DE PARAQUEDAS · restam '+RND.rv[t]); } }
 function roundTick(dt){ if(R.phase!=='play'||R.stage!=='live') return;
   if(!RND.hot){ RND.hot=1; roundInit(); }
   for(let i=0;i<planes.length;i++){ if(LIVE.mode[i]!=='morto'){ RND.rt[i]=0; continue; } const t=planes[i].team; if(!RND.rt[i]) RND.rt[i]=LIVE.t+(i===0?6:rand(7,11)); else if(RND.rv[t]>0&&LIVE.t>=RND.rt[i]&&(R.timer>8||C4.state==='armed')) reinforce(i); }

@@ -216,7 +216,8 @@ function jumpUpdate(i,dt){
   const bot=isBotP(i); let steer=0, dive=0;
   if(!bot){ steer=(keys.KeyA?1:0)-(keys.KeyD?1:0); dive=(keys.KeyW?1:0)-(keys.KeyS?1:0);
     if(!mouse.locked&&mouse.px!==undefined){ const nx=mouse.px/innerWidth*2-1; if(Math.abs(nx)>.12) steer-=Math.sign(nx)*(Math.abs(nx)-.12)*1.3; }
-    if(keys.Space&&J.kind==='wing'&&J.t>.7) openChute(F); }
+    if(keys.Space&&J.kind==='wing'&&J.t>.7) openChute(F);
+    if(J.kind==='wing'&&J.t>1&&(F.pos.y-gy<75||(J.rv&&cityDist(F.pos)<150))) openChute(F); }
   else { const G=J.goal||CITY; const dg=Math.hypot(G.x-F.pos.x,G.z-F.pos.z), alt=F.pos.y-gy;
     F.yaw=angTo(F.yaw); const want=Math.atan2(G.x-F.pos.x,G.z-F.pos.z), dA=angTo(want-F.yaw); if(Math.abs(dA)>2.4){ if(!J.turn) J.turn=dA>0?1:-1; steer=J.turn; } else { J.turn=0; steer=clamp(dA*2,-1,1); }
     if(J.kind==='wing'){ dive=alt>dg*.22+60?1:alt<dg*.1?-1:0; if((dg<170&&alt<105)||alt<55) openChute(F); }
@@ -430,7 +431,7 @@ function liveGround(dt){
   // bomba solta: o primeiro TR que passa pega
   if(BOMB.state==='dropped'){ for(let i=0;i<fighters.length;i++){ const F=fighters[i]; if(LIVE.mode[i]!=='chao'||!F.alive||F.team!=='A') continue; if(F.pos.distanceTo(BOMB.pos)<7){ bombPick(i); break; } }
     if(!LIVE.beam){ LIVE.beam=new THREE.Mesh(new THREE.CylinderGeometry(.8,.8,80,10,1,true),new THREE.MeshBasicMaterial({color:0xffb400,transparent:true,opacity:.28,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide})); scene.add(LIVE.beam); }
-    LIVE.beam.visible=true; LIVE.beam.position.set(BOMB.pos.x,BOMB.pos.y+40,BOMB.pos.z); LIVE.beam.material.opacity=.2+.1*Math.sin(time*5); }
+    LIVE.beam.visible=Math.hypot(camera.position.x-BOMB.pos.x,camera.position.z-BOMB.pos.z)>16; LIVE.beam.position.set(BOMB.pos.x,BOMB.pos.y+40,BOMB.pos.z); LIVE.beam.material.opacity=.2+.1*Math.sin(time*5); }
   else if(LIVE.beam) LIVE.beam.visible=false;
   // portador da bomba (bot) travado: libera o helicóptero e, se não sair do lugar em 8 s, dá um passo pelo caminho até o ponto
   if(BOMB.state==='carried'&&BOMB.holder>=0&&isBotP(BOMB.holder)&&LIVE.mode[BOMB.holder]==='chao'){ const i=BOMB.holder, F=fighters[i]; if(LIVE.heliBot.A===i) LIVE.heliBot.A=-1;
@@ -564,8 +565,8 @@ function liveSteps(){ let el=document.getElementById('lvsteps'); if(!el){ el=doc
   if(R.stage!=='live'||R.phase!=='play'||LIVE.auto){ el.style.display='none'; return; } el.style.display='block';
   const T=player.team==='A', m=LIVE.mode[0], mine=BOMB.holder===0&&BOMB.state==='carried', armed=C4.on&&C4.state==='armed';
   const gnd=m==='aviao'&&GSTATES[player.landState], pre=LIVE.start!=='navio'?[]:LIVE.veh[0]==='gun'?[['Escolha a função no PAINEL (tela ao lado da torre)',LIVE.panelSeen||m!=='navio'],['Sente no banco do artilheiro (segure E)',m!=='navio'],['Atire com o mouse enquanto o piloto voa',m!=='navio'&&m!=='passageiro']]:LIVE.veh[0]==='heli'?[['Escolha a função e compre no PAINEL',LIVE.panelSeen||m!=='navio'],['Entre no helicóptero (segure E)',m!=='navio'],['Espere o rotor e suba (ESPAÇO)',m!=='navio'&&!(m==='heli'&&helis[0].landed&&helis[0].fromDeck&&cityDist(helis[0].pos)>CITY_R)]]:[['Escolha a função e compre no PAINEL',LIVE.panelSeen||m!=='navio'],['Entre no avião (segure E)',m!=='navio'],['Ligue o motor (segure E) e espere aquecer',m!=='navio'&&!(gnd&&(player.landState==='cold'||player.landState==='warm'))],['Acelere (R), solte o freio (ESPAÇO) e puxe (W)',m!=='navio'&&!gnd]];
-  const st=T?[...pre,['Voe até a cidade',m!=='navio'&&m!=='aviao'],['Salte (segure J)',m==='chao'||m==='heli'||armed],[mine||armed?'Plante no ponto A ou B (segure E)':'Proteja quem leva a bomba',armed],['Defenda a bomba até explodir',false]]
-    :[...pre,['Derrube quem leva a bomba',BOMB.state!=='carried'||LIVE.mode[BOMB.holder]!=='aviao'],['Salte (segure J)',m==='chao'||m==='heli'],[armed?'Desarme a bomba (segure E)':'Impeça o plantio nos pontos A e B',false]];
+  const st=T?[...pre,['Voe até a cidade',m!=='navio'&&m!=='aviao'],[m==='saltando'?'Desça na cidade (ESPAÇO abre o paraquedas)':'Salte (segure J)',m==='chao'||m==='heli'||(armed&&m!=='saltando')],[mine||armed?'Plante no ponto A ou B (segure E)':'Proteja quem leva a bomba',armed],['Defenda a bomba até explodir',false]]
+    :[...pre,['Derrube quem leva a bomba',BOMB.state!=='carried'||LIVE.mode[BOMB.holder]!=='aviao'],[m==='saltando'?'Desça na cidade (ESPAÇO abre o paraquedas)':'Salte (segure J)',m==='chao'||m==='heli'],[armed?'Desarme a bomba (segure E)':'Impeça o plantio nos pontos A e B',false]];
   let cur=st.findIndex(x=>!x[1]); if(m==='morto') cur=-1;
   if(LIVE.board||R.round>2||cur<0){ el.style.display='none'; return; }
   const html='<div style="color:#ffc83a;font-size:11px;margin-bottom:2px">Passo '+(cur+1)+' de '+st.length+'</div>'+st.map((x,k)=>k<cur||k>cur+1?'':'<div style="opacity:'+(x[1]?'.45':k===cur?'1':'.7')+';'+(k===cur?'color:#fff;font-weight:800':'')+'">'+(x[1]?'✓ ':k===cur?'▸ ':'· ')+x[0]+'</div>').join('');

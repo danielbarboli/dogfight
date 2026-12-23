@@ -142,3 +142,6 @@ exports.cr0=CARV(0,.8,17,6,45); exports.cr1=CARV(0,3.9,13,3,45);
 exports.cr2=`{ const b=DYN.filter(o=>o.car)[0]; physBlast(new V3(b.p.x+2.6,CITY.y+.5,b.p.z+1),14,1.2); }`+RUN(22)+CARV(0,.8,26,9,50);
 exports.cr3=RUN(40)+CARV(0,.8,26,9,50); exports.cr4=RUN(260)+CARV(0,.8,22,8,50);
 exports.sp0=`RND.sup.length=0; supDrop(); console.log('#sup',RND.sup.length);`+RUN(60)+`{ const s=RND.sup[0], p=(s.b&&s.b.p)||s.p||s.g.position; cam(p.x+16,p.y+4,p.z+16,p.x,p.y+3,p.z,55); }`;
+
+exports.rv0=`{ const F=fighters[0]; F.die&&F.die(null,'teste'); }`+RUN(150);
+exports.rv1=RUN(560); exports.rv2=RUN(300);
