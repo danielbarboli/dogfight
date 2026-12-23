@@ -60,9 +60,9 @@ function rbSub(b,h){
     rn.crossVectors(r,nn); const kn=b.im+rn.lengthSq()*b.ii*b.im, j=-(1+(vn<-3?b.e:0))*vn/kn; v.addScaledVector(nn,j*b.im); w.addScaledVector(rn,j*b.ii*b.im);
     t.copy(vc).addScaledVector(nn,-vn); const tl=t.length(); if(tl>.01){ t.multiplyScalar(1/tl); rt.crossVectors(r,t); const kt=b.im+rt.lengthSq()*b.ii*b.im, jt=Math.min(b.mu*j,tl/kt); v.addScaledVector(t,-jt*b.im); w.addScaledVector(rt,-jt*b.ii*b.im); } }
   if(pen>0) p.addScaledVector(nn,Math.min(pen,2)*.9);
-  if(touch){ b.air=0; b.gr=true; const k=Math.max(0,1-1.6*h); w.multiplyScalar(k); if(v.lengthSq()<.5&&w.lengthSq()<.3&&nn.y>.75){ b.st+=h; if(b.st>.3){ b.sleep=true; v.set(0,0,0); w.set(0,0,0); } } else b.st=0; } else b.st=0;
+  if(touch){ b.air=0; b.gr=true; const k=Math.max(0,1-1.6*h); w.multiplyScalar(k); if(v.lengthSq()<.5&&w.lengthSq()<.3&&nn.y>.75){ b.st+=h; if(touch<3&&b.st>.15&&(b.nu=(b.nu||0)+1)<9){ w.x+=rand(-1,1)*1.6; w.z+=rand(-1,1)*1.6; b.st=0; } /* equilibrado numa quina: desequilibra */ if(b.st>.3){ b.sleep=true; v.set(0,0,0); w.set(0,0,0); } } else b.st=0; } else b.st=0;
 }
-function rbKick(b,dx,dy,dz,spin){ b.sleep=false; b.st=0; b.v.x+=dx; b.v.y+=dy; b.v.z+=dz; const s=spin||0; b.w.x+=dz*s+rand(-1,1)*s*2; b.w.z+=-dx*s+rand(-1,1)*s*2; b.w.y+=rand(-1,1)*s*3; }
+function rbKick(b,dx,dy,dz,spin){ b.nu=0; b.sleep=false; b.st=0; b.v.x+=dx; b.v.y+=dy; b.v.z+=dz; const s=spin||0; b.w.x+=dz*s+rand(-1,1)*s*2; b.w.z+=-dx*s+rand(-1,1)*s*2; b.w.y+=rand(-1,1)*s*3; }
 
 /* ---------- 3. pedacinhos: lascas, entulho e cápsulas numa malha instanciada só (uma chamada de desenho para todos) ---------- */
 const FLN=460, FL={m:null,a:[],i:0,top:0,n:0}; const FCOL=new THREE.Color();
@@ -148,12 +148,22 @@ function physBlast(p,sc){ const Rr=20+20*sc, R2=Rr*Rr, k0=34*Math.min(1.7,sc+.25
 { const e0=explode; explode=function(p,sc){ e0(p,sc); physBlast(p,sc); }; }
 
 /* ---------- casas: desabam (afundam tortas, levantam poeira) e deixam entulho ---------- */
-const FALLS=[];
-function houseFall(h,quiet){ const g=h.g; if(!g.userData.p0){ g.userData.p0=g.position.clone(); g.userData.r0=g.rotation.clone(); } g.visible=true; FALLS.push({h,g,t:0,T:quiet?1.1:1.5,tx:rand(-.22,.22),tz:rand(-.22,.22),H:(h.h||9)+3}); const n=quiet?7:20; rubble(PV[13].set(CITY.x+h.x,CITY.y+(h.h||8)*.45,CITY.z+h.z),h.col,n,(h.hx||6)*.9,(h.hz||6)*.9,(h.h||8)*.6); }
-function fallsTick(dt){ for(let i=FALLS.length-1;i>=0;i--){ const f=FALLS[i], g=f.g, p0=g.userData.p0, r0=g.userData.r0; f.t+=dt; const u=Math.min(1,f.t/f.T), e=u*u; g.position.set(p0.x+rand(-.12,.12)*(1-u),p0.y-e*f.H,p0.z+rand(-.12,.12)*(1-u)); g.rotation.set(r0.x+f.tx*e,r0.y,r0.z+f.tz*e);
+const FALLS=[], RUIN={m:null,n:0};
+// monte de entulho que fica no lugar da casa (uma malha instanciada para a cidade toda)
+function ruinAdd(h){ if(!h.hx) return -1; if(!RUIN.m){ const r=mulberry(77), L=[], C=[0xb9b2a6,0x8f897f,0x6f6a62,0x8c5038,0x55524e]; const bx=(w,H,d,x,y,z,c,rx,ry,rz)=>L.push(vpaint(new THREE.BoxGeometry(w,H,d).rotateX(rx).rotateZ(rz).rotateY(ry).translate(x,y,z),c));
+      for(let i=0;i<64;i++){ const a=r()*6.283, d=Math.pow(r(),.62), H=(1-d*.86)*2.3; bx(.8+r()*2.2,.35+r()*.9,.6+r()*1.5,Math.cos(a)*d*8.4,H*(.3+r()*.7),Math.sin(a)*d*8.4,C[i%5],r()*1.2-.6,r()*3.1,r()*1.2-.6); }
+      for(let i=0;i<9;i++){ const a=r()*6.283, d=r()*5; bx(.34,.34,5+r()*3,Math.cos(a)*d,1.2+r()*1.3,Math.sin(a)*d,0x4a2f1b,r()*.8-.4,r()*3.1,0); }
+      for(let i=0;i<26;i++){ const a=r()*6.283, d=.25+r()*.75; bx(1.3,.12,.9,Math.cos(a)*d*8.6,.35+(1-d)*2,Math.sin(a)*d*8.6,0xc4502c,r()*.9-.45,r()*3.1,r()*.9-.45); }
+      [[-1,0],[1,0],[0,-1],[0,1]].forEach((q,i)=>{ for(let k=0;k<3;k++){ const t=(k-1)*4.6+r()*1.4, H=.9+r()*2.6; if(q[0]) bx(.6,H,2.6+r()*2,q[0]*8.1,H/2,t,k?0xc9c2b4:0x8a847a,0,0,q[0]*-.06); else bx(2.6+r()*2,H,.6,t,H/2,q[1]*8.1,k?0xc9c2b4:0x8a847a,q[1]*.06,0,0); } });
+      RUIN.m=new THREE.InstancedMesh(vmerge(L),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,metalness:0}),city.houses.length+4); RUIN.m.frustumCulled=false; RUIN.m.castShadow=RUIN.m.receiveShadow=true; RUIN.m.count=0; scene.add(RUIN.m); }
+  const k=RUIN.n++; RUIN.m.count=RUIN.n; ruinPut(k,h,0); RUIN.m.setColorAt(k,FCOL.set(h.col).lerp(PCW,.25)); RUIN.m.instanceColor.needsUpdate=true; return k; }
+const PCW=new THREE.Color(0xb8b0a2);
+function ruinPut(k,h,u){ PMX.compose(PV[8].set(CITY.x+h.x,CITY.y+.15-(1-u)*3.2,CITY.z+h.z),PQ.identity(),PV[9].set(h.hx/8.6,Math.min(1.25,(h.h||9)/11),h.hz/8.6)); RUIN.m.setMatrixAt(k,PMX); RUIN.m.instanceMatrix.needsUpdate=true; }
+function houseFall(h,quiet){ const g=h.g; if(!g.userData.p0){ g.userData.p0=g.position.clone(); g.userData.r0=g.rotation.clone(); } g.visible=true; FALLS.push({h,g,t:0,T:quiet?1.1:1.5,tx:rand(-.22,.22),tz:rand(-.22,.22),H:(h.h||9)+3,k:ruinAdd(h)}); const n=quiet?7:20; rubble(PV[13].set(CITY.x+h.x,CITY.y+(h.h||8)*.45,CITY.z+h.z),h.col,n,(h.hx||6)*.9,(h.hz||6)*.9,(h.h||8)*.6); }
+function fallsTick(dt){ for(let i=FALLS.length-1;i>=0;i--){ const f=FALLS[i], g=f.g, p0=g.userData.p0, r0=g.userData.r0; f.t+=dt; const u=Math.min(1,f.t/f.T), e=u*u; g.position.set(p0.x+rand(-.12,.12)*(1-u),p0.y-e*f.H,p0.z+rand(-.12,.12)*(1-u)); g.rotation.set(r0.x+f.tx*e,r0.y,r0.z+f.tz*e); if(f.k>=0&&f.k<RUIN.n) ruinPut(f.k,f.h,clamp(u*1.6-.6,0,1));
     if(Math.random()<dt*34){ const a=rand(0,6.28), hx=(f.h.hx||6), hz=(f.h.hz||6); smokeS.add(CITY.x+f.h.x+Math.cos(a)*hx,CITY.y+rand(.5,3),CITY.z+f.h.z+Math.sin(a)*hz,Math.cos(a)*rand(5,13),rand(1,6),Math.sin(a)*rand(5,13),rand(1.6,3),4,15,DUST0,DUST1,.55,-1,.9); }
     if(u>=1){ g.visible=false; g.position.copy(p0); g.rotation.copy(r0); FALLS.splice(i,1); } } }
-function physReset(){ FALLS.forEach(f=>{ f.g.position.copy(f.g.userData.p0); f.g.rotation.copy(f.g.userData.r0); }); FALLS.length=0; dynReset(); flakesClear(); }
+function physReset(){ FALLS.forEach(f=>{ f.g.position.copy(f.g.userData.p0); f.g.rotation.copy(f.g.userData.r0); }); FALLS.length=0; RUIN.n=0; if(RUIN.m) RUIN.m.count=0; dynReset(); flakesClear(); }
 function physTick(dt){ if(dt<=0) return; flakesTick(dt); dynTick(dt); fallsTick(dt); }
 
 /* ---------- 5. voo ----------
@@ -243,6 +253,8 @@ function planeKick(p,r,q){ p.kr=clamp((p.kr||0)+r,-5,5); p.kp=clamp((p.kp||0)+q,
 function planeContact(p,dt){
   const x=p.pos.x, z=p.pos.z, g0=Math.max(0,terrainH(x,z)), agl=p.pos.y-g0, city=(x-CITY.x)*(x-CITY.x)+(z-CITY.z)*(z-CITY.z)<330*330;
   let ship=false; for(const D of DECKS) if(Math.abs(x-D.B.pos.x)<380&&Math.abs(z-D.B.pos.z)<380&&p.pos.y<D.B.deckY+60) ship=true;
+  // rasante: o vácuo do avião levanta uma esteira de água ou de poeira
+  if(agl<13&&p.speed>45&&camera.position.distanceToSquared(p.pos)<700*700){ const wt=terrainH(x,z)<0, k=1-agl/13; p.lwA=(p.lwA||0)+dt*(wt?130:46)*k; while(p.lwA>=1){ p.lwA-=1; const sd=Math.random()<.5?-1:1, w=PV[8]; p.root.localToWorld(w.set(sd*rand(1.5,4.5),0,rand(3,7))); const rt=PV[7].set(1,0,0).applyQuaternion(p.q); if(wt) smokeS.add(w.x,.4,w.z,rt.x*sd*rand(3,9)+p.vel.x*.12,rand(3,11)*k+1,rt.z*sd*rand(3,9)+p.vel.z*.12,rand(.6,1.5),2.2,rand(6,10),[.96,.98,1],[.80,.90,.97],.20*k+.05,-10,.8); else smokeS.add(w.x,g0+.5,w.z,rt.x*sd*rand(3,8)+p.vel.x*.1,rand(2,6)*k+1,rt.z*sd*rand(3,8)+p.vel.z*.1,rand(1,2),1.8,9,DUST0,DUST1,.34*k+.06,-1,.9); } }
   if(agl<34&&agl>0&&!city) planeTrees(p,dt); if(!p.alive) return;
   if(agl>(city?60:26)&&!ship){ p.gnd=0; return; }
   const n=PV[7], w=PV[8]; let deep=0, nx=0, ny=1, nz=0, kind=0, bodyHit=false;
@@ -314,8 +326,8 @@ function heliContact(h,dt){ if(dt<=0||h.landed) return false; const city=Math.hy
   if(!city){ const L=treesNear(h.pos.x,h.pos.z); if(L) for(const t of L){ if(h.pos.y-1>t[2]+t[3]) continue; const dx=h.pos.x-t[0], dz=h.pos.z-t[1], d=dx*dx+dz*dz; if(d>42) continue; if(h.trT!==t){ h.trT=t; for(let k=0;k<12;k++) flake(t[0]+rand(-2,2),h.pos.y+rand(0,4),t[1]+rand(-2,2),rand(-16,16),rand(2,12),rand(-16,16),rand(.4,.9),.05,rand(.3,.7),0x4d7a26,rand(4,7),.05,false,.1); if(h.parts.rotor.alive) h.hit(h.parts.rotor,12,h.lastAtt||null,null); h.kr=(h.kr||0)+rand(-1,1); if(h.isPlayer) shake+=.3; } const l=Math.sqrt(d)||1; h.vel.x+=dx/l*30*dt; h.vel.z+=dz/l*30*dt; h.vel.y+=14*dt; } }
   return !h.alive; }
 /* vento do rotor: anel de poeira no chão, névoa na água, e empurra o que estiver solto embaixo */
-function rotorWash(h,dt,agl,water){ if(dt<=0||agl>26||h.rotW<12||camera.position.distanceToSquared(h.pos)>420*420) return; const k=(1-agl/26)*h.rotW/28, gy=h.pos.y-2.15*(h.sc||1)-agl; if(gy<-1) return; h.wsA=(h.wsA||0)+dt*34*k; const dk=!!deckAt(h.pos.x,h.pos.z); // convés limpo: sem poeira
-  while(h.wsA>=1){ h.wsA-=1; const a=rand(0,6.283), r=rand(4,8), c=Math.cos(a), s=Math.sin(a), v=rand(14,26)*k+4; if(dk) break; if(water) smokeS.add(h.pos.x+c*r,.5,h.pos.z+s*r,c*v,rand(2,6)*k,s*v,rand(.7,1.3),1.2,6,[1,1,1],[.86,.94,1],.5*k+.1,-6,.9); else smokeS.add(h.pos.x+c*r,gy+.5,h.pos.z+s*r,c*v,rand(1,3.5),s*v,rand(.9,1.8),1.6,8,DUST0,DUST1,.34*k+.06,-1,1.1); }
+function rotorWash(h,dt,agl,water){ if(dt<=0||agl>26||h.rotW<12||camera.position.distanceToSquared(h.pos)>420*420) return; const k=(1-agl/26)*h.rotW/28, gy=h.pos.y-2.15*(h.sc||1)-agl; if(gy<-1) return; h.wsA=(h.wsA||0)+dt*(water?110:46)*k; const dk=!!deckAt(h.pos.x,h.pos.z); // convés limpo: sem poeira
+  while(h.wsA>=1){ h.wsA-=1; const a=rand(0,6.283), r=rand(4,8), c=Math.cos(a), s=Math.sin(a), v=rand(14,26)*k+4; if(dk) break; if(water) smokeS.add(h.pos.x+c*r,.5,h.pos.z+s*r,c*v,rand(.5,3)*k,s*v,rand(.8,1.6),2.4,rand(8,13),[.96,.98,1],[.80,.90,.97],.17*k+.04,-2,1.1); else smokeS.add(h.pos.x+c*r,gy+.5,h.pos.z+s*r,c*v,rand(1,3.5),s*v,rand(.9,1.8),1.6,8,DUST0,DUST1,.34*k+.06,-1,1.1); }
   if(FL.m) for(let i=0;i<FL.top;i++){ const f=FL.a[i]; if(!f.on||!f.rest||f.s.x>1) continue; const dx=f.p.x-h.pos.x, dz=f.p.z-h.pos.z, d=dx*dx+dz*dz; if(d<150&&Math.random()<dt*4*k){ const l=Math.sqrt(d)||1; f.rest=0; f.v.set(dx/l*12*k,rand(2,6)*k,dz/l*12*k); } } }
 
 /* ---------- salto: pêndulo do paraquedas, vento e telhados ---------- */
