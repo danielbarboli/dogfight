@@ -1020,7 +1020,7 @@ function frame(now){
     if(rawDt>=.2){ DQ.wait=Math.max(DQ.wait,3); DQ.L.length=0; DQ.t=0; } // aba em segundo plano: o que foi medido não vale
     if(rawDt>0&&rawDt<.2&&!paused&&!document.hidden){ if(DQ.wait>0) DQ.wait-=rawDt; else { DQ.t+=rawDt; DQ.L.push(rawDt); if(DQ.t>3&&DQ.L.length>40){ const q=DQ.L.sort((a,b)=>a-b), md=DQ.ema=q[q.length>>1], lv=DQ.lv||0, max=DQ.cpu>.6*md?2:6; DQ.t=0; DQ.L=[];
         // navegador segurando o quadro (economia de energia, janela coberta): baixar a imagem não ajuda, então devolve a nitidez
-        if(md>1/51&&DQ.t0&&lv>=max&&md>DQ.t0*.93){ dqLevel(DQ.l0); DQ.hold=time+90; DQ.t0=0; DQ.wait=1; }
+        if(md>1/51&&DQ.t0&&lv>=max&&md>DQ.t0*.93&&md>.030){ dqLevel(DQ.l0); DQ.hold=time+45; DQ.t0=0; DQ.wait=1; }
         else if(md>1/51&&time<(DQ.hold||0)){}
         else if(md>1/51&&lv<max&&DQ.t0&&lv-DQ.l0>=2&&md>DQ.t0*.93){ dqLevel(max); DQ.wait=1; }
         else if(md>1/51&&lv<max){ if(!DQ.t0){ DQ.t0=md; DQ.l0=lv; } DQ.good=0; if(DQ.upAt&&time-DQ.upAt<15) DQ.up=Math.min(24,(DQ.up||2)*3); dqLevel(lv+1); DQ.wait=1; }

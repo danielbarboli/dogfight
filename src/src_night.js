@@ -1,11 +1,11 @@
 /* ================= NOITE: depois da primeira bomba o sol se põe, vem a lua, janelas e postes acendem ================= */
-const NC=[0xffe4c0,0xff8038,0x9fb9ff].map(c=>new THREE.Color(c)), NTN=new V3(1,1,1), LAMPS=[]; let NLP=[0,1,2,3].map(()=>{ const l=new THREE.PointLight(0xffc98a,0,46,1.5); scene.add(l); return l; }), NGL=null, nlT=0; const ss=(a,b,x)=>{ const t=clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
+const NC=[0xffe4c0,0xff8038,0x9fb9ff].map(c=>new THREE.Color(c)), NTN=new V3(1,1,1), LAMPS=[]; let NLP=[0,1].map(()=>{ const l=new THREE.PointLight(0xffc98a,0,46,1.5); scene.add(l); return l; }), NGL=null, nlT=0; const ss=(a,b,x)=>{ const t=clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
 function nightReset(){ NIGHT.v=NIGHT.to=0; nightApply(); }
 function nightApply(){ const v=NIGHT.v, k=ss(0,.40,v), n=ss(.5,.74,v), D=skyU.sunDir.value; scene.fog.near=v;
   if(v<.47) D.set(SD.x,SD.y+(.13-SD.y)*k,SD.z).normalize(); else D.copy(MD);
   sun.color.copy(NC[0]).lerp(NC[1],k); if(v>=.47) sun.color.copy(NC[2]); sun.intensity=v<.47?(3.25+(2.4-3.25)*k)*(1-ss(.36,.47,v)):1.35*n; hemi.intensity=.10+.05*n; hemi.color.setHex(v>.5?0x7f9be0:0xb8dcff);
   const a=ss(.04,.40,v), b=ss(.44,.80,v); NTN.set(1,1-a*.56+a*.0,1-a*.735).multiplyScalar(1-a*.2); NTN.x+=(.17-NTN.x)*b; NTN.y+=(.215-NTN.y)*b; NTN.z+=(.32-NTN.z)*b; smokeS.mat.uniforms.tn.value.copy(NTN);
-  if(FX.fin) { FX.fin.uniforms.ex.value=.80+.10*a+.42*b; FX.fin.uniforms.ni.value=n; } skyMat.uniforms.nt.value=v; if(typeof CLOUDM!=='undefined'&&CLOUDM) CLOUDM.uniforms.nt.value=v; nightU.value=ss(.26,.52,v); }
+  if(FX.fin) { FX.fin.uniforms.ex.value=.80+.10*a+.42*b; FX.fin.uniforms.ni.value=n; } { const d2=v<.5?new V3(SD.x,SD.y+(.035-SD.y)*k,SD.z).normalize():MD; scene.fog.color.setRGB(d2.x,d2.y,d2.z); skyMat.uniforms.sd.value.copy(d2); if(CLOUDM) CLOUDM.uniforms.sd.value.copy(d2); } skyMat.uniforms.nt.value=v; if(typeof CLOUDM!=='undefined'&&CLOUDM) CLOUDM.uniforms.nt.value=v; nightU.value=ss(.26,.52,v); }
 /* janelas acesas: o próprio material da fachada sabe onde tem vidro */
 const nightU={value:0};
 function litGlass(m,kind,seed){ const o=m.onBeforeCompile; m.onBeforeCompile=(s,r)=>{ if(o) o(s,r); s.uniforms.nl=nightU; const H='uniform float nl; float hN(vec3 p){ return fract(sin(dot(p,vec3(12.98,78.23,37.71)))*43758.54); }\n';
@@ -30,3 +30,4 @@ function nightTick(dt){ const live=R.stage==='live'&&R.phase!=='menu'; if(live&&
   nlT-=dt; if(nlT<=0&&u>.01){ nlT=.35; const c=camera.position, L=LAMPS.concat((city.burn||[]).map(b=>({x:b.x,y:b.y+5,z:b.z,b:true}))); L.forEach(l=>{ l.d=(l.x-c.x)**2+(l.z-c.z)**2+(l.b?200:0); }); L.sort((a,b)=>a.d-b.d); NLP.forEach((p,i)=>{ const l=L[i]; if(!l) { p.on=0; return; } p.on=1; p.burn=l.b; p.position.set(l.x,l.y-.8,l.z); p.color.setHex(l.b?0xff7a2a:l.f?0xfff0d8:0xffc48a); }); }
   NLP.forEach((p,i)=>{ const w=u*(p.on?1:0)*(p.burn?2.6+Math.sin(time*13+i*2)*.5+Math.sin(time*31+i)*.3:2.5); p.intensity+=(w-p.intensity)*Math.min(1,dt*5); }); }
 BLDM&&BLDM.forEach((m,k)=>litGlass(m,'torre',k)); { const S=new Set(); city.houses.forEach(h=>h.g.traverse(o=>{ if(o.isMesh&&!Array.isArray(o.material)&&o.material.userData.win) S.add(o.material); })); let k=0; S.forEach(m=>litGlass(m,'casa',++k)); }
+nightApply();

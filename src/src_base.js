@@ -38,13 +38,13 @@ const SKY_GLSL=`
 #ifndef NT
 #ifdef USE_FOG
 #define NT fogNear
+#define SUN fogColor
 #else
 #define NT 0.
+#define SUN SUN0
 #endif
 #endif
 const vec3 SUN0=vec3(${f3(SD)}); const vec3 MOON=vec3(${f3(MD)});
-vec3 sunDir(){ return NT<.5?normalize(mix(SUN0,vec3(SUN0.x,.035,SUN0.z),smoothstep(0.,.40,NT))):MOON; }
-#define SUN sunDir()
 float hs2(vec2 p){ return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453); }
 // tinta geral da luz para o que não usa as lâmpadas da cena: dia -> pôr do sol -> luar
 vec3 dayTint(){ vec3 c=mix(vec3(1.),vec3(1.,.56,.34)*.78,smoothstep(.04,.40,NT)); return mix(c,vec3(.085,.125,.215),smoothstep(.44,.80,NT)); }
@@ -72,9 +72,9 @@ float fogAmt(vec3 w,float cy){ float d=length(w); float m=cy+w.y*.5; return 1.-e
 #endif`;
 THREE.ShaderChunk.fog_fragment='#ifdef USE_FOG\ngl_FragColor.rgb=mix(gl_FragColor.rgb,hazeCol(normalize(vFW)),fogAmt(vFW,cameraPosition.y));\n#endif';
 
-const skyMat=new THREE.ShaderMaterial({uniforms:{disk:{value:1},nt:{value:0}},side:THREE.BackSide,depthWrite:false,fog:false,
+const skyMat=new THREE.ShaderMaterial({uniforms:{disk:{value:1},nt:{value:0},sd:{value:SD.clone()}},side:THREE.BackSide,depthWrite:false,fog:false,
   vertexShader:'varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-  fragmentShader:'uniform float nt;\n#define NT nt\n'+SKY_GLSL+`varying vec3 vD; uniform float disk; void main(){ vec3 d=normalize(vD); vec3 c=skyCol(d); float s=max(dot(d,SUN),1e-4);
+  fragmentShader:'uniform float nt; uniform vec3 sd;\n#define NT nt\n#define SUN sd\n'+SKY_GLSL+`varying vec3 vD; uniform float disk; void main(){ vec3 d=normalize(vD); vec3 c=skyCol(d); float s=max(dot(d,SUN),1e-4);
    if(disk>.5){ float mo=step(.5,NT)*smoothstep(.5,.62,NT); if(NT<.5){ float dk=smoothstep(.1,.4,NT); c+=mix(vec3(1.,.90,.70),vec3(1.,.42,.12),dk)*(smoothstep(mix(.99965,.9992,dk),mix(.99985,.9996,dk),s)*mix(30.,16.,dk)+pow(s,900.)*2.5)*(1.-smoothstep(.40,.5,NT)); }
      if(mo>0.){ vec2 mp=vec2(dot(d,normalize(cross(MOON,vec3(0.,1.,0.)))),dot(d,normalize(cross(cross(MOON,vec3(0.,1.,0.)),MOON)))); float cr=hs2(floor(mp*260.))*.12+smoothstep(.006,.0,length(mp-vec2(.006,.004)))*.25+smoothstep(.005,.0,length(mp+vec2(.007,-.002)))*.2; c+=vec3(.86,.93,1.)*smoothstep(.99962,.99972,s)*(3.4-cr*5.)*mo; }
      float st=smoothstep(.46,.8,NT); if(st>0.&&d.y>0.){ vec3 a=abs(d); vec2 q=(a.y>a.x&&a.y>a.z?d.xz/a.y:a.x>a.z?d.yz/a.x:d.xy/a.z)*95.; vec2 g=floor(q), f=fract(q)-.5; float r=hs2(g); vec2 o=(vec2(hs2(g+7.1),hs2(g+3.7))-.5)*.6; float b=step(.80,r)*smoothstep(.13,.0,length(f-o))*(.25+2.2*pow(fract(r*57.),4.)); c+=mix(vec3(.75,.85,1.),vec3(1.,.86,.68),fract(r*91.))*b*st*smoothstep(0.,.16,d.y)*(1.-smoothstep(.9994,.9997,s)); } }
