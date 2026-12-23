@@ -16,6 +16,6 @@ key('Enter'); step(5); chk('entrou em combate com tudo',R.phase==='play'&&!HNG.o
 chk('já nasce perto do avião',Math.hypot(F.pos.x-P.parkPos.x,F.pos.z-P.parkPos.z)<25);
 F.pos.x=P.parkPos.x+4; F.pos.z=P.parkPos.z+4; step(2); key('KeyE',true); step(36); key('KeyE',false); chk('embarque animado começou',!!LIVE.board); step(230); chk('está na cabine',LIVE.mode[0]==='aviao'&&P.landState==='cold');
 chk('compras valem no avião que decola',P.spdMul>1.1&&P.dmgMul>1.5&&P.utils[0].n===2,'vel '+P.spdMul.toFixed(2)+' dano '+P.dmgMul.toFixed(2));
-console.log('== TEMPO ACABA SOZINHO'); T.newMatch('A','navio'); step(3); chk('hangar abriu',HNG.on); step(60*46); chk('sem apertar nada o round começa',R.phase==='play'&&!HNG.on);
+console.log('== TEMPO ACABA SOZINHO'); T.newMatch('A','navio'); step(3); chk('hangar abriu',HNG.on); step(60*91); chk('sem apertar nada o round começa',R.phase==='play'&&!HNG.on);
 chk('sem erros de console',errs.length===0,errs.slice(0,2).join(' | ').slice(0,500));
 console.log('OK '+ok+' · falhas '+bad); process.exit(bad?1:0);

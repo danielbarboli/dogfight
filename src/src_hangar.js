@@ -1,7 +1,7 @@
 /* ================= AQUECIMENTO: hangar no próprio convés. 1) veículo  2) melhorias montadas no veículo  3) soldado montado no robô ================= */
 const HNG={on:false,warm:false,step:0,t:15,el:0,yaw:.75,pit:.16,dist:11,look:new V3(0,0,-.4),cy:.75,cp:.16,cd:11,cl:new V3(),drag:null,hover:null,ghost:null,pos:null,tgt:null,idle:0,el3:0,said:0};
 const HG_TX={engine:'+10% de velocidade',guns:'+25% de dano nas asas',armor:'+30% de vida em tudo',rockets:'Mais 4 foguetes',fuel:'+60% de combustível',missile:'Trava e persegue · 2 tiros',tailgun:'Atira em quem vem atrás',flare:'Despista mísseis por 3 s',nitro:'6 s de turbo infinito',smoke:'Some da mira de quem segue',medkit:'Conserta 35% na hora',flares:'3 flares em vez de 1'}, HG_TH={engine:'+12% de velocidade',guns:'+30% de dano',rockets:'22 foguetes em vez de 14'}, HG_TS={smg:'Rápida, boa correndo',fuzil:'Automático, forte e preciso',sniper:'Um tiro mata. Mira com botão direito',armor:'Tronco recebe 40% menos dano',helmet:'Protege contra tiro na cabeça',kit:'Desarma em 3 s em vez de 5'};
-const HG_T=15, HG_STEPS=['VEÍCULO','MONTAR','SOLDADO'];
+const HG_T=30, HG_STEPS=['VEÍCULO','MONTAR','SOLDADO'];
 const HG_IC={engine:ICO.bolt,guns:ICO.target,rockets:ICO.missile,armor:ICO.shield,fuel:ICO.drop,flares:ICO.flare,helmet:ICO.shield,kit:ICO.medic};
 const HG_EQ={engine:'engine',guns:'guns',rockets:'rk2',armor:'armor',fuel:'fuel'}, HG_HEQ={engine:'hengine',guns:'hguns',rockets:'hrk',armor:'harmor',flares:'hflare'};
 function hgHeli(){ return LIVE.veh[0]==='heli'||(LIVE.veh[0]==='gun'&&LIVE.veh[LIVE.host[0]]==='heli'); }
@@ -52,6 +52,7 @@ function hgDom(){ let e=document.getElementById('hg'); if(e&&e._ok) return e; if
 #hg .mn{position:absolute;right:28px;bottom:104px;text-align:right;font-size:13px;pointer-events:none}#hg .mn b{display:block;font-size:26px;font-weight:900;color:#ffd77a}
 #hg .ft{position:absolute;left:28px;right:28px;bottom:26px;display:flex;justify-content:space-between;align-items:center;gap:20px;pointer-events:none}#hg .ft>*{pointer-events:auto}#hg .ft p{margin:0;font-size:13px;opacity:.82;text-align:center;pointer-events:none;text-shadow:0 1px 4px rgba(0,0,0,.8)}
 #hg .go{margin-right:46px}#hg .go,#hg .bk{all:unset;cursor:pointer;font-weight:900;font-size:18px;padding:15px 30px;background:#ffc53d;color:#14202f}#hg .go:hover{background:#ffd566}#hg .bk{background:rgba(10,22,40,.78);color:#fff;font-size:15px}#hg .bk:hover{background:rgba(22,46,80,.95)}#hg .bk[hidden]{visibility:hidden;display:block}
+#hgMt{position:absolute;transform:translate(-50%,-100%);text-align:center;font-size:12px;padding:5px 11px;background:rgba(8,18,34,.78);pointer-events:none;white-space:nowrap}#hgMt b{display:block;font-size:14px;color:#ffd77a}
 #hg kbd{font:inherit;font-size:.8em;opacity:.7;margin-left:8px}
 #hg .msg{position:absolute;left:50%;bottom:104px;transform:translateX(-50%);font-weight:800;font-size:16px;padding:9px 18px;background:rgba(8,18,34,.82);opacity:0;transition:opacity .2s;pointer-events:none}
 @media (max-width:980px){#hg .tt span,#hg .stt{display:none}#hg .list{width:260px}#hg .steps button{padding:7px 10px;font-size:12px}}
@@ -102,8 +103,14 @@ function hangarTick(dt){ if(!HNG.on) return; if(R.stage!=='live'||(HNG.warm&&R.p
     // ninguém joga ainda, mas o convés está vivo: os robôs respiram, olham e seguram as armas
     for(let i=0;i<planes.length;i++){ const f=fighters[i]; if(LIVE.mode[i]!=='navio'||!f.alive||planes[i].team!==player.team) continue; f.animate(dt); robotTick(f,dt); } }
   else { K.textContent=''; document.getElementById('hgKs').textContent=''; }
-  hgHide();
+  hgHide(); hgMateTick();
   if(F.alive&&HNG.step===2){ F.showOff=!F.pose; const B=BASES[player.team]; const v=vehPos(0); let y=v?Math.atan2(F.pos.x-v.x,F.pos.z-v.z):F.yaw; y+=.5; void B; F.yaw+=clamp(angTo(y-F.yaw),-6*dt,6*dt); F.g.rotation.y=F.yaw; HNG.fy=y; } }
+/* o artilheiro do biplace espera ao lado da asa, com o nome dele, até a hora de embarcar */
+function hgMate(){ if(!HNG.warm||LIVE.role[0]!=='biplace') return -1; const g=crewOf(0)[0]; return g===undefined||LIVE.mode[g]!=='navio'?-1:g; }
+function hgMateTick(){ const g=hgMate(); let e=document.getElementById('hgMt'); if(!e){ e=document.createElement('div'); e.id='hgMt'; hgDom().appendChild(e); } if(g<0||HNG.step===2){ e.style.display='none'; if(g>=0){ fighters[g].g.visible=false; if(fighters[g].cshadow) fighters[g].cshadow.visible=false; } return; }
+  const V=planes[0], F=fighters[g], sc=V.root.scale.x; _hc3.set(HGM[0],0,HGM[1]).multiplyScalar(sc).applyQuaternion(V.root.quaternion).add(V.root.position); F.pos.x=_hc3.x; F.pos.z=_hc3.z; F.pos.y=BASES[player.team].deckY; F.g.position.copy(F.pos); const y=HNG.pos?Math.atan2(HNG.pos.x-F.pos.x,HNG.pos.z-F.pos.z):0; F.yaw=y; F.g.rotation.y=y; F.g.visible=true; if(F.cshadow) F.cshadow.visible=true;
+  _hc3.set(F.pos.x,F.pos.y+5.2,F.pos.z).project(camera); e.style.display='block'; e.style.left=((_hc3.x*.5+.5)*100).toFixed(2)+'%'; e.style.top=((-_hc3.y*.5+.5)*100).toFixed(2)+'%'; setH('hgMt','<b>'+planes[g].name+'</b>seu artilheiro (bot)'); }
+const HGM=[5.1,-2.1];
 function hgHide(){ const T=hgBody(), step=HNG.step; for(let i=0;i<planes.length;i++){ const f=fighters[i]; if(!f.deck||LIVE.mode[i]!=='navio') continue; let v=true; if(i===0) v=step===2; else if(HNG.pos){ const d=f.pos.distanceTo(HNG.pos); v=d>(step===2?6:9); if(v&&step<2&&T){ const ax=T.root.position.x-HNG.pos.x, az=T.root.position.z-HNG.pos.z, bx=f.pos.x-HNG.pos.x, bz=f.pos.z-HNG.pos.z, L=Math.hypot(ax,az), t=(bx*ax+bz*az)/L; if(t<L&&Math.abs(bx*az-bz*ax)/L<11) v=false; } } f.g.visible=v; if(f.cshadow) f.cshadow.visible=v; } const rb=BASES[player.team].robots; if(rb&&HNG.pos) rb.forEach(c=>{ const dx=c.w.x-HNG.pos.x, dz=c.w.z-HNG.pos.z; c.g.scale.setScalar(dx*dx+dz*dz<100?.0001:FS*DECK_SZ*.94); }); }
 /* câmera que gira em volta do que está sendo montado */
 const _hc1=new V3(), _hc2=new V3(), _hc3=new V3();

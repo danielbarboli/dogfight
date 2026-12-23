@@ -123,3 +123,13 @@ exports.wt0=PLN(-3000,7,2300,0,80,'p.throttle=1; window.__pi=0; window.__ro=0;')
 exports.pr4=exports.pr0+HOLD(100,`{ const h=__he; cam(h.pos.x+24,8,h.pos.z+22,h.pos.x,7,h.pos.z,60); }`);
 exports.pr5=`{ const h=__he; const f=${FL_}; h.pos.set(f[0],f[2]+9,f[1]); h.vel.set(0,0,0); }`+HOLD(100,`{ const h=__he; cam(h.pos.x+24,h.pos.y+1,h.pos.z-22,h.pos.x,h.pos.y-3,h.pos.z,60); }`);
 exports.cs=`{ const i=fighters.findIndex((f,k)=>k>0&&f.alive&&LIVE.mode[k]==='chao'); }`;
+exports.mt=`console.log('#mt',LIVE.role.slice(0,20).join(','),'hosts',LIVE.host.join(','),hgMate(),LIVE.mode[hgMate()],fighters[Math.max(0,hgMate())].pos.toArray().map(v=>v.toFixed(0)),planes[0].root.position.toArray().map(v=>v.toFixed(0)));`;
+exports.r0=`HNG.yaw=2.0;HNG.pit=.42;HNG.idle=-9;HNG.dist=7.5;HNG.look.set(0,.8,1.9);`+RUN(110);
+exports.bg0=`document.getElementById('goD').click();`+RUN(60)+`hgPick(1);`+RUN(130)+exports.mt; 
+exports.bg1=`startRound();`+RUN(20)+`{ window.__bc=()=>{ const p=planes[0]; p.root.updateMatrixWorld(true); const q=p.root.localToWorld(new V3(7,3.2,6.5)), w=p.root.localToWorld(new V3(0,.6,1.4)); cam(q.x,q.y,q.z,w.x,w.y,w.z,40); }; __bc(); console.log('#g',LIVE.mode[2],!!LIVE.brd[2]); }`; for(let i=2;i<9;i++) exports['bg'+i]=RUN(i<4?34:26)+`__bc(); console.log('#g',LIVE.mode[2],!!LIVE.brd[2],fighters[2].brdClip,planes[0].alive);`;
+exports.cy0=`cam(CITY.x-330,CITY.y+120,CITY.z+300,CITY.x,CITY.y+15,CITY.z,50);`; exports.cy1=`cam(CITY.x+8,CITY.y+9,CITY.z+190,CITY.x,CITY.y+22,CITY.z,62);`; exports.cy2=`cam(CITY.x+110,CITY.y+38,CITY.z+150,CITY.x+20,CITY.y+22,CITY.z+20,55);`; exports.cy3=`cam(CITY.x-20,CITY.y+8,CITY.z+40,CITY.x-40,CITY.y+24,CITY.z+90,66);`; exports.cy4=`cam(CITY.x+60,CITY.y+8,CITY.z+8,CITY.x+78,CITY.y+20,CITY.z+60,66);`; exports.cy5=`cam(CITY.x+20,CITY.y+70,CITY.z-20,CITY.x+80,CITY.y+20,CITY.z+110,60);`;
+exports.bg9=exports.bg8;
+exports.bg10=exports.bg8;
+exports.bg11=exports.bg8;
+exports.sn=`hgStep(2); hgPick(2); hgPick(3); hgPick(4);`+RUN(140);
+exports.sn1=`{ const F=fighters[1]; F.weapon='sniper'; F.setWeapon&&F.setWeapon('sniper'); }`+RUN(30)+`{ const F=fighters[1], y=F.yaw+2.4; cam(F.pos.x+Math.sin(y)*11,F.pos.y+5,F.pos.z+Math.cos(y)*11,F.pos.x,F.pos.y+3,F.pos.z,45); }`;

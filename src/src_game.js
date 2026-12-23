@@ -267,6 +267,8 @@ function steer(b,to,agg){
   b.in.pitch=u.y<.05?0:clamp((we-el)*2.4*Math.max(.25,u.y)+turn*(.55+.45*agg),-.6,1);
   return ang;
 }
+// altura a evitar: em cima do centro conta o topo dos prédios
+function roofH(x,z){ const h=terrainH(x,z), dx=x-CITY.x, dz=z-CITY.z; return dx*dx+dz*dz<205*205?Math.max(h,CITY.y+58):h; }
 function ai(b,dt){
   const I=b.in; I.yaw=0; I.fire=false; if(b.grace>0) b.grace-=dt;
   const fwd=_v2.set(0,0,-1).applyQuaternion(b.q), right=_v1.set(1,0,0).applyQuaternion(b.q), up=_t.set(0,1,0).applyQuaternion(b.q);
@@ -276,9 +278,9 @@ function ai(b,dt){
   if(b.liftT!==undefined&&time-b.liftT<7&&(time-b.liftT<3.6||b.pos.y<175)){ _qi.copy(b.q).invert(); const lu=_s.set(0,1,0).applyQuaternion(_qi); I.roll=clamp(Math.atan2(lu.x,lu.y)*1.5,-1,1); I.pitch=clamp(.42-fwd.y*2.4,-1,1); I.yaw=0; b.throttle=1; b.turboOn=false; return; } // sobe nivelado (nariz ~10°) até ganhar altitude segura (y>175) ou 3,6s, antes de ir atrás de alvo — sem isso o steer puxava demais e dava loop/invertia
   const B=BASES[b.team], low=(hpFrac(b)<.42||b.fuel<18||(b.cls==='sniper'&&b.ammo.sn<=0))&&b.repairCd<=0;
   let landing=false; if(low){ deckLocal(B,b.pos,_dl); landing=_dl.along>-1500&&_dl.along<40&&Math.abs(_dl.lat)<240; }
-  const gh=terrainH(b.pos.x,b.pos.z);
+  const gh=roofH(b.pos.x,b.pos.z);
   // desvio de terreno: olha à frente proporcional à velocidade (puxa ANTES de bater na montanha) e usa margem maior em alta velocidade
-  const look=clamp(b.speed*2.8,340,780); let ahead=gh; for(let k=1;k<=6;k++){ const f=look*k/6; ahead=Math.max(ahead,terrainH(b.pos.x+fwd.x*f,b.pos.z+fwd.z*f)); }
+  const look=clamp(b.speed*2.8,340,780); let ahead=gh; for(let k=1;k<=6;k++){ const f=look*k/6; ahead=Math.max(ahead,roofH(b.pos.x+fwd.x*f,b.pos.z+fwd.z*f)); }
   const agl=b.pos.y-Math.max(0,gh), sink=Math.max(0,-b.vel.y), marg=clamp(b.speed*.6,90,190)+sink*1.6; // margem maior quando está afundando rápido: puxa antes de cravar
   if(landing?ahead>b.pos.y-40:(agl<marg||ahead>b.pos.y-marg)){ b.turboOn=false; I.pitch=up.y<.1?0:1; I.roll=up.y<0?(right.y>0?1:-1):clamp(right.y*2.4,-1,1); b.throttle=1; return; }
   const out=Math.abs(b.pos.x)>3650||Math.abs(b.pos.z)>2700;
@@ -545,7 +547,7 @@ function hud(dt){
   $('warn').style.opacity=me.oob&&me.alive?(Math.sin(time*8)>0?1:.3):0;
   if(me.alive&&me.fuel<me.fuelCap*.25&&time-(me.fuelWarn||-99)>8){ me.fuelWarn=time; alertMsg(me.fuel<=0?'SEM COMBUSTÍVEL!':'COMBUSTÍVEL BAIXO — POUSE NO PORTA-AVIÕES'); }
   if(mouse.aimMode&&me.alive&&!me.landState){ if(mouse.locked) aimDir(AIM); _v1.copy(camera.position).addScaledVector(AIM,600); toScreen(_v1,_sc); $('mouse').style.display=_sc.behind?'none':'block'; $('mouse').style.transform='translate('+_sc.x+'px,'+_sc.y+'px)'; } else $('mouse').style.display='none';
-  $('lockhint').style.display=mouse.aimMode&&me.alive&&!mouse.locked&&!mouse.lockFail&&!(R.stage==='live'&&LIVE.auto)?'block':'none';
+  $('lockhint').style.display=mouse.aimMode&&me.alive&&!me.landState&&!mouse.locked&&!mouse.lockFail&&!(R.stage==='live'&&LIVE.auto)?'block':'none';
   $('scope').style.opacity=me.zoom&&me.alive?1:0;
   if(me.alive){ _v1.set(0,0,-1).applyQuaternion(me.q).multiplyScalar(me.zoom?900:380).add(me.pos); toScreen(_v1,_sc); $('cross').style.transform='translate('+_sc.x+'px,'+_sc.y+'px)'; $('hm').style.transform='translate('+_sc.x+'px,'+_sc.y+'px)'; $('cross').style.display='block'; }
   else $('cross').style.display='none';
@@ -586,6 +588,7 @@ function hud(dt){
 }
 function landPanel(me){
   const el=$('land'); const a=me.appr, L=me.landState;
+  if(GSTATES[L]&&R.stage==='live'&&!LIVE.auto) { if(el.style.display!=='none') el.style.display='none'; return; } // na decolagem o painel de pré-voo já diz tudo: dois painéis se cobriam
   if(!me.alive||(!L&&(!a||a.hd<.3||a.along>-15))){ if(el.style.display!=='none') el.style.display='none'; return; }
   el.style.display='block'; let html='';
   if(L){
@@ -1000,18 +1003,21 @@ function playUpdate(dt){
   addEventListener('error',e=>show((e.message||'')+' @'+(e.lineno||'?')+':'+(e.colno||'?')));
   window.__showErr=show; }
 let last=performance.now();
-const DQ={ema:1/60,t:0,good:0,cap:Math.min(window.devicePixelRatio||1,1.75),pr:Math.min(window.devicePixelRatio||1,1.75)};
-function dqLevel(n){ DQ.lv=n; FX.quality=n>=5?0:n>=1?1:2; const sm=n>=2?1024:2048; if(sun.shadow.mapSize.x!==sm){ sun.shadow.mapSize.set(sm,sm); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } } const pr=DQ.cap*(n>=6?.62:n>=5?.7:n>=4?.8:n>=3?.9:1); if(Math.abs(pr-DQ.pr)>.01){ DQ.pr=pr; renderer.setPixelRatio(pr); FX.resize(); } }
+const DQ={ema:1/60,t:0,good:0,L:[],cpu:0,wait:6,cap:Math.min(window.devicePixelRatio||1,1.75),pr:Math.min(window.devicePixelRatio||1,1.75)};
+/* qualidade automática: mede a MEDIANA dos quadros (engasgo de carregamento não conta), nunca tira o antisserrilhado e só mexe na nitidez
+   se a placa de vídeo for mesmo o gargalo. Antes, o engasgo da abertura derrubava a imagem para o pior nível e ela ficava serrilhada */
+function dqLevel(n){ DQ.lv=n; FX.quality=n>=1?1:2; const sm=n>=2?1024:2048; if(sun.shadow.mapSize.x!==sm){ sun.shadow.mapSize.set(sm,sm); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } } const pr=DQ.cap*(n>=6?.7:n>=5?.8:n>=4?.88:n>=3?.94:1); if(Math.abs(pr-DQ.pr)>.01){ DQ.pr=pr; renderer.setPixelRatio(pr); FX.resize(); } }
 let _frErr=0;
 function frame(now){
+  const now0=performance.now();
   requestAnimationFrame(frame);
   const rawDt=(now-last)/1000;
   let dt=Math.min(rawDt,.05); last=now; if(!(dt>0)) dt=.016;
   try{
-    if(rawDt>0&&rawDt<.2&&!paused){ DQ.ema+=(rawDt-DQ.ema)*.05; DQ.t+=rawDt; if(DQ.t>1.5){ DQ.t=0;
-        // desce um degrau por vez: antisserrilhado, resolução das sombras e só então a nitidez. Sobe de volta quando sobra folga
-        const lv=DQ.lv||0; if(DQ.ema>1/47&&lv<6){ DQ.good=0; dqLevel(lv+1); }
-        else if(DQ.ema<1/58){ if(++DQ.good>=(DQ.up||6)&&lv>0){ DQ.good=0; DQ.up=Math.min(60,(DQ.up||6)*2); dqLevel(lv-1); } } else DQ.good=0; } }
+    if(R.phase!==DQ.ph){ DQ.ph=R.phase; DQ.wait=Math.max(DQ.wait,4); DQ.L.length=0; DQ.t=0; } // tela nova compila materiais: espera assentar
+    if(rawDt>0&&rawDt<.2&&!paused&&!document.hidden){ if(DQ.wait>0) DQ.wait-=rawDt; else { DQ.t+=rawDt; DQ.L.push(rawDt); if(DQ.t>3&&DQ.L.length>40){ const q=DQ.L.sort((a,b)=>a-b), md=DQ.ema=q[q.length>>1], lv=DQ.lv||0, max=DQ.cpu>.6*md?2:6; DQ.t=0; DQ.L=[];
+        if(md>1/43&&lv<max){ DQ.good=0; if(DQ.upAt&&time-DQ.upAt<15) DQ.up=Math.min(24,(DQ.up||2)*3); dqLevel(lv+1); DQ.wait=1; }
+        else if(md<1/52){ if(++DQ.good>=(DQ.up||2)&&lv>0){ DQ.good=0; DQ.upAt=time; dqLevel(lv-1); DQ.wait=1; } } else DQ.good=0; } } }
     if(slowT>0&&!paused){ slowT-=dt; dt*=.3; }
     if(!paused){
       time+=dt;
@@ -1038,7 +1044,7 @@ function frame(now){
     if(_frErr<12){ _frErr++; console.error('frame error',e); if(window.__showErr) window.__showErr((e&&e.message)+' | '+String(e&&e.stack||'').split('\n').slice(1,3).join(' | ')); }
     try{ if(R.phase!=='menu'&&R.phase!=='over'&&(!player)||(player&&!isFinite(player.pos.x))){ /* estado corrompido demais: nada a fazer além de seguir renderizando */ } }catch(e2){ /* ignore */ }
   }
-  try{ renderScene(); }catch(e){ if(_frErr<12){ _frErr++; console.error('render error',e); } }
+  try{ renderScene(); DQ.cpu+=((performance.now()-now0)/1000-DQ.cpu)*.05; }catch(e){ if(_frErr<12){ _frErr++; console.error('render error',e); } }
 }
 function resize(){ const w=innerWidth,h=innerHeight; try{ document.documentElement.style.setProperty('--ui',clamp(Math.min(h/800,w/1300),.8,2).toFixed(2)); }catch(e){} renderer.setSize(w,h); camera.aspect=w/h; camera.updateProjectionMatrix(); FX.resize(); }
 addEventListener('resize',resize); resize();

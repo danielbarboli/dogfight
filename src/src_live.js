@@ -110,7 +110,7 @@ function liveGroundTick(p,dt){
     if(!bot&&LIVE.eStart){ LIVE.eStart=false; p.landState='warm'; p.gT=0; alertMsg('LIGANDO O MOTOR...'); if(AC&&!muted) noise(.25,.5,180,.6,'lowpass'); } }
   else if(st==='warm'){ p.rpm=Math.min(1,p.rpm+dt/(bot?2.2:3)); p.speed=0;
     if(Math.random()<dt*(14-p.rpm*8)){ p.root.localToWorld(_cc.set(0,.3,-3.4)); smokeS.add(_cc.x,_cc.y,_cc.z,rand(-1,1),rand(1,3),rand(-1,1),rand(.8,1.6),1.2,4,SL0,SL1,.55,1,.8); }
-    if(p.rpm>=.7&&rwyFree(p.team,i)){ LIVE.rwy[p.team]=i; p.landState='taxi'; p.gT=0; deckLocalXZ(B,p.pos.x,p.pos.z,_dk); p.tx0={x:_dk.x,z:_dk.z}; p.txU=0; if(p.isPlayer&&!LIVE.auto) alertMsg('TAXIANDO PARA A PISTA'); } }
+    if(p.rpm>=.7&&(p.gT>14||crewOf(i).every(g=>LIVE.mode[g]!=='navio'))&&rwyFree(p.team,i)){ LIVE.rwy[p.team]=i; p.landState='taxi'; p.gT=0; deckLocalXZ(B,p.pos.x,p.pos.z,_dk); p.tx0={x:_dk.x,z:_dk.z}; p.txU=0; if(p.isPlayer&&!LIVE.auto) alertMsg('TAXIANDO PARA A PISTA'); } }
   else if(st==='taxi'){ p.rpm=Math.min(1,p.rpm+dt/6); const a=p.tx0, L=Math.hypot(a.x,a.z-LINEUP_Z)+8; p.txU=Math.min(1,p.txU+dt*(bot?22:18)/L); const u=p.txU, s=u*u*(3-2*u);
     const lx=a.x*(1-s), lz=a.z+(LINEUP_Z-a.z)*u, dx=-a.x*6*u*(1-u), dz=(LINEUP_Z-a.z); const yaw=Math.atan2(-dx,-dz); // derivada da curva → para onde o nariz aponta
     setDeckPose(p,B,lx,lz,clamp(yaw,-1.2,1.2)); p.speed=(bot?22:18)*(u<1?1:0);
@@ -145,7 +145,7 @@ function takeoffHud(){ let el=document.getElementById('toff'); const p=player, o
   if(!on){ el.style.display='none'; return; } el.style.display='block';
   const B=BASES[p.team], g=gAlong(B,p), left=Math.max(0,Math.round(g.z-BOW_Z)), kmh=Math.round(p.speed*3.6), vr=Math.round(VR*3.6);
   const bar=(l,f,c,ex)=>'<div style="display:flex;align-items:center;gap:8px;margin:3px 0"><span style="width:92px;opacity:.75">'+l+'</span><span style="flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.12);position:relative;overflow:hidden"><i style="position:absolute;left:0;top:0;bottom:0;width:'+Math.round(clamp(f,0,1)*100)+'%;background:'+c+'"></i>'+(ex||'')+'</span><b style="width:70px;text-align:right">'+(l==='VELOCIDADE'?kmh+' km/h':Math.round(f*100)+'%')+'</b></div>';
-  const st=p.landState, msg=st==='cold'?'Segure <b>E</b> para ligar o motor':st==='warm'?(p.rpm<.7?'Motor aquecendo...':LIVE.rwy[p.team]!=null&&LIVE.rwy[p.team]!==0?'Pista ocupada — aguarde a sua vez':'Liberado para taxiar'):st==='taxi'?'Taxiando até a pista':st==='hold'?(p.rpm<.95?'Motor estabilizando...':p.throttle<.9?'Segure <b>R</b> ou <b>SHIFT</b> até 100% · depois <b>ESPAÇO</b> solta o freio':'Potência máxima — <b>ESPAÇO</b> solta o freio'):p.speed<VR-12?'Acelerando — <b>A/D</b> mantêm o avião na linha central':p.speed<VR?'Quase lá...':'RODAR AGORA: <b>W</b> ou mouse para trás';
+  const st=p.landState, msg=st==='cold'?'Segure <b>E</b> para ligar o motor':st==='warm'?(p.rpm<.7?'Motor aquecendo...':crewOf(0).some(g=>LIVE.mode[g]==='navio')?'Esperando o artilheiro sentar':LIVE.rwy[p.team]!=null&&LIVE.rwy[p.team]!==0?'Pista ocupada — aguarde a sua vez':'Liberado para taxiar'):st==='taxi'?'Taxiando até a pista':st==='hold'?(p.rpm<.95?'Motor estabilizando...':p.throttle<.9?'Segure <b>R</b> ou <b>SHIFT</b> até 100% · depois <b>ESPAÇO</b> solta o freio':'Potência máxima — <b>ESPAÇO</b> solta o freio'):p.speed<VR-12?'Acelerando — <b>A/D</b> mantêm o avião na linha central':p.speed<VR?'Quase lá...':'RODAR AGORA: <b>W</b> ou mouse para trás';
   const html='<div style="display:flex;justify-content:space-between;letter-spacing:.12em;font-size:10.5px;color:#ffc83a;margin-bottom:4px"><span>PRÉ-VOO · '+(st==='cold'?'MOTOR DESLIGADO':st==='warm'?'AQUECENDO':st==='taxi'?'TAXIANDO':st==='hold'?'FREIO ACIONADO':'CORRIDA DE DECOLAGEM')+'</span><span>PISTA '+left+' m</span></div>'
     +bar('MOTOR (RPM)',p.rpm||0,p.rpm<.7?'#ff9a3c':'#46ff8c')+bar('ACELERADOR',p.throttle,'#ffc83a')+bar('VELOCIDADE',p.speed/(VR*1.5),p.speed>=VR?'#46ff8c':'#46a8ff','<i style="position:absolute;left:66.6%;top:-2px;bottom:-2px;width:2px;background:#fff"></i>')
     +'<div style="margin-top:6px;font-size:13px;text-align:center">'+msg+'</div>';
@@ -159,7 +159,7 @@ function deckAI(f,dt){ const i=fighters.indexOf(f); if((LIVE.brd&&LIVE.brd[i])||
     let hitI=false; for(let k=1;k<10;k++){ const u=k/10, x=fx+(tx-fx)*u, z=fz+(tz-fz)*u; if(x>13.5&&z>5&&z<55) hitI=true; }
     if(hitI){ const w=deckPoint(B,8,Math.abs(fx-8)>2.5?clamp(fz,4,56):(tz<fz?2:58)); gx=w.x; gz=w.z; } }
   const dx=gx-f.pos.x, dz=gz-f.pos.z, d0=Math.hypot(tp.x-f.pos.x,tp.z-f.pos.z), d=d0;
-  if(d<(hv?13:11)||(gun&&d<13)){ LIVE.prepT[i]=(LIVE.prepT[i]||0)+dt; f.in.crouch=Math.sin(LIVE.prepT[i]*2)>0; const need=gun?3:4.5+(i%3)*1.5; if(LIVE.prepT[i]<need) return; if(!gun){ if(LIVE.brd&&LIVE.brd[i]) return; if(startBoard(i)) return; } setMode(i,gun?'passageiro':hv?'heli':'aviao',{why:'embarcou',deck:true}); return; }
+  if(d<(hv?13:11)||(gun&&d<13)){ LIVE.prepT[i]=(LIVE.prepT[i]||0)+dt; f.in.crouch=Math.sin(LIVE.prepT[i]*2)>0; const need=gun?(LIVE.host[i]===0?.5:2):4.5+(i%3)*1.5; if(LIVE.prepT[i]<need) return; if(LIVE.brd&&LIVE.brd[i]) return; if(startBoard(i)) return; setMode(i,gun?'passageiro':hv?'heli':'aviao',{why:'embarcou',deck:true}); return; }
   const dyw=angTo(Math.atan2(dx,dz)-f.yaw); f.yaw+=clamp(dyw,-5*dt,5*dt); f.pitch*=.9; f.in.z=Math.abs(dyw)<1.2?1:.2; }
 /* ---------- chão ---------- */
 function spawnGround(i,pos,yaw,hp){ const F=fighters[i]; F.team=planes[i].team; F.spawn(pos.x,pos.z,yaw); F.spawned=true; F.deck=null; setSz(F,1); dressRobot(F); if(hp) F.hp=Math.min(100,hp); LIVE.landT[i]=time; }
@@ -352,7 +352,7 @@ function livePlayerHolds(dt){
   if(act&&keys.KeyE){ LIVE.eHold+=dt; const need=act==='swap'?.6:act==='panel'?.12:act==='task'?PREP_T[LIVE.task][1]:act==='board'?.5:act==='engine'?.8:1; LIVE.eNeed=need; if(LIVE.eHold>=need){ LIVE.eHold=0;
       if(act==='swap'){ switchRole(LIVE.swapRole); alertMsg('AGORA VOCÊ É '+ROLE_INFO[LIVE.swapRole].nm); }
       else if(act==='task'){ (LIVE.prep[0]||(LIVE.prep[0]={}))[LIVE.task]=true; sfx.buy&&sfx.buy(); alertMsg(PREP_T[LIVE.task][0]+' ✓'+(prepDone(0)?' — TUDO PRONTO, PODE EMBARCAR':'')); }
-      else if(act==='panel') openPanel(); else if(act==='engine') LIVE.eStart=true; else if(act==='board'){ if(LIVE.veh[0]==='gun'){ closePanel(); setMode(0,'passageiro',{why:'embarcou',deck:true}); } else if(LIVE.veh[0]==='heli'){ startBoard(0); } else startBoard(0); } else if(act==='heli') setMode(0,'heli',{pad:padNear(F,16),why:'pegou helicóptero'}); else setMode(0,'chao',{why:'saiu do helicóptero'}); } }
+      else if(act==='panel') openPanel(); else if(act==='engine') LIVE.eStart=true; else if(act==='board'){ if(LIVE.veh[0]==='gun'){ closePanel(); if(!hostOnDeck(0)||!startBoard(0)) setMode(0,'passageiro',{why:'embarcou',deck:true}); } else if(LIVE.veh[0]==='heli'){ startBoard(0); } else startBoard(0); } else if(act==='heli') setMode(0,'heli',{pad:padNear(F,16),why:'pegou helicóptero'}); else setMode(0,'chao',{why:'saiu do helicóptero'}); } }
   else LIVE.eHold=0;
   if(m==='aviao'&&player.alive&&!player.landState&&player.fuel<=0) setMode(0,'saltando',{why:'sem combustível'});
 }
@@ -638,7 +638,7 @@ function guardsUpdate(dt){ if(R.stage!=='live') { GUARDS.forEach(g=>{ if(g.g.vis
   for(const g of GUARDS){ if(!g.spawned||!g.j) continue; if(g.alive) guardAI(g,dt); g.update(dt); } }
 function liveFoes(f){ return f.team==='A'?GUARDS:[]; }
 /* ---------- tripulação 5×5: caça de assalto (1 lugar), biplace (piloto + artilheiro), helicóptero (piloto + artilheiro) ---------- */
-const ROLES=['assalto','assalto','heli','biplace','assalto','heli','assalto','biplace','assalto','heli']; // 7 aviões (5 assalto + 2 biplace) + 3 helis por time
+const ROLES=['assalto','biplace','bi_art','heli','assalto','heli','biplace','bi_art','assalto','heli']; // por time: 3 caças de assalto, 2 biplaces com piloto E artilheiro, 3 helicópteros
 const ROLE_INFO={
   assalto:{nm:'PILOTO DO CAÇA DE ASSALTO',veh:'aviao',txt:'Vai sozinho no avião mais rápido e que mais bate. Bom para levar a bomba e caçar.'},
   biplace:{nm:'PILOTO DO BIPLACE',veh:'aviao',txt:'Avião mais lento e mais resistente. Atrás vai um artilheiro cobrindo a sua cauda.'},
@@ -648,9 +648,11 @@ const ROLE_INFO={
 const GUNW={range:650,dmg:16,spread:0,see:300};
 function liveRoles(){ LIVE.role=[]; LIVE.veh=[]; LIVE.host=[]; LIVE.gun=[];
   ['A','D'].forEach(t=>{ const idx=[]; planes.forEach((p,i)=>{ if(p.team===t) idx.push(i); }); idx.sort((x,y)=>x===0?-1:y===0?1:0);
-    const free=ROLES.slice(); if(idx[0]===0&&!LIVE.auto){ const w=LIVE.wantRole||'assalto'; LIVE.role[0]=w; free.splice(free.indexOf(w),1); }
+    const free=ROLES.slice(); if(idx[0]===0&&!LIVE.auto){ const w=LIVE.wantRole||'assalto'; LIVE.role[0]=w; const k=free.indexOf(w); free.splice(k>=0?k:free.lastIndexOf('assalto'),1); }
     idx.forEach(i=>{ if(!LIVE.role[i]) LIVE.role[i]=free.shift()||'assalto'; });
-    idx.forEach(i=>{ const inf=ROLE_INFO[LIVE.role[i]]; LIVE.veh[i]=inf.veh; LIVE.host[i]=inf.host?idx.find(j=>LIVE.role[j]===inf.host):undefined; if(LIVE.host[i]===undefined&&inf.host){ LIVE.veh[i]='aviao'; LIVE.role[i]='assalto'; } }); }); }
+    pairCrews(idx); }); }
+/* cada artilheiro ganha um veículo só dele: ninguém divide o banco de trás. Sem veículo livre, vira piloto de assalto */
+function pairCrews(idx){ const used=new Set(), ord=idx.slice().sort((a,b)=>a===0?-1:b===0?1:0); ord.forEach(i=>{ const inf=ROLE_INFO[LIVE.role[i]]; LIVE.veh[i]=inf.veh; LIVE.host[i]=undefined; if(!inf.host) return; const j=idx.find(q=>LIVE.role[q]===inf.host&&!used.has(q)); if(j===undefined){ LIVE.role[i]='assalto'; LIVE.veh[i]='aviao'; } else { used.add(j); LIVE.host[i]=j; } }); }
 function crewOf(j){ const c=[]; for(let i=0;i<planes.length;i++) if(LIVE.host[i]===j&&LIVE.veh[i]==='gun') c.push(i); return c; }
 function hostBody(i){ const j=LIVE.host[i]; if(j===undefined) return null; return LIVE.veh[j]==='heli'?helis[j]:planes[j]; }
 function tunePlane(i){ const p=planes[i], r=LIVE.role[i]; if(r==='assalto'){ p.spdMul*=1.12; p.dmgMul=1.3; } else if(r==='biplace'){ p.spdMul*=.88; p.dmgMul=1; for(const k in p.parts){ const q=p.parts[k]; q.max*=1.3; q.hp=q.max; } } else p.dmgMul=1; if(p.items&&p.items.guns) p.dmgMul*=1.25; }
@@ -659,7 +661,7 @@ function roleCls(i){ const r=LIVE.role[i]; if(r==='assalto') planes[i].cls='assa
 function switchRole(r){ const T=player.team, idx=[]; planes.forEach((p,i)=>{ if(p.team===T) idx.push(i); });
   if(idx.some(i=>LIVE.mode[i]!=='navio')){ alertMsg('ALGUÉM DO SEU TIME JÁ SAIU — A TROCA VALE NO PRÓXIMO ROUND'); return; }
   LIVE.wantRole=r; const other=idx.find(i=>LIVE.role[i]===r), mine=LIVE.role[0]; if(other!==undefined&&other!==0) LIVE.role[other]=mine; LIVE.role[0]=r;
-  idx.forEach(i=>{ const inf=ROLE_INFO[LIVE.role[i]]; LIVE.veh[i]=inf.veh; LIVE.host[i]=inf.host?idx.find(j=>LIVE.role[j]===inf.host):undefined; });
+  pairCrews(idx);
   idx.forEach(i=>{ planes[i].alive=false; planes[i].root.visible=false; planes[i].parkPos=null; helis[i].alive=false; helis[i].root.visible=false; helis[i].deckPos=null; });
   idx.forEach(i=>parkByRole(i)); }
 function parkByRole(i){ const r=LIVE.role[i], t=planes[i].team;
@@ -718,7 +720,7 @@ function gunnerMesh(team){ const tc=TEAMCOL[team]||TEAMCOL.A, g=new THREE.Group(
   const box=new THREE.Mesh(new THREE.BoxGeometry(.18,.2,.4),bar.material); gun.add(box); g.add(gun); g.userData.gun=gun; return g; }
 function gunnerVisuals(){ for(let i=0;i<planes.length;i++){ const F=fighters[i]; const on=LIVE.mode[i]==='passageiro'; const V=on?hostBody(i):null;
     if(F.gunVis&&(!on||F.gunVis.parent!==(V&&V.root))){ if(F.gunVis.parent) F.gunVis.parent.remove(F.gunVis); F.gunVis=null; }
-    if(on&&V&&V.root&&!F.gunVis){ const m=gunnerRobot(planes[i].team)||gunnerMesh(planes[i].team); if(V instanceof Heli){ m.position.set(1.32,-.55,.15); m.rotation.y=-Math.PI/2; } else { m.position.set(0,.55,1.45); m.rotation.y=Math.PI; } V.root.add(m); F.gunVis=m; }
+    if(on&&V&&V.root&&!F.gunVis){ const m=gunnerRobot(planes[i].team)||gunnerMesh(planes[i].team); if(V instanceof Heli){ m.position.set(1.32,-.55,.15); m.rotation.y=-Math.PI/2; } else { if(m.userData.bot) m.userData.bot.scale.multiplyScalar(RSEAT.s/1.62); m.position.set(0,RSEAT.y+.55,RSEAT.z); m.rotation.y=Math.PI; } V.root.add(m); F.gunVis=m; }
     if(F.gunVis&&LIVE.gun[i]){ const G=LIVE.gun[i], gn=F.gunVis.userData.gun; LV4.set(Math.sin(G.yaw)*Math.cos(G.pitch),Math.sin(G.pitch),Math.cos(G.yaw)*Math.cos(G.pitch));
       if(i!==0||LIVE.auto){ const t=G.tgt; if(t&&t.alive){ LV4.subVectors(t.pos,V.pos).normalize(); } }
       gn.getWorldPosition(LV2); LV2.add(LV4); gn.lookAt(LV2); gn.rotateY(Math.PI); if(F.gunVis.userData.arms){ const d=_gw3.set(0,0,-1).applyQuaternion(gn.quaternion), yw=Math.atan2(-d.x,-d.z); F.gunVis.userData.bot.rotation.y=Math.PI+yw; gn.position.set(-Math.sin(yw)*.30,.30,-Math.cos(yw)*.30); gunnerArms(F.gunVis); } } } }

@@ -159,7 +159,7 @@ function ruinAdd(h){ if(!h.hx) return -1; if(!RUIN.m){ const r=mulberry(77), L=[
   const k=RUIN.n++; RUIN.m.count=RUIN.n; ruinPut(k,h,0); RUIN.m.setColorAt(k,FCOL.set(h.col).lerp(PCW,.25)); RUIN.m.instanceColor.needsUpdate=true; return k; }
 const PCW=new THREE.Color(0xb8b0a2);
 function ruinPut(k,h,u){ PMX.compose(PV[8].set(CITY.x+h.x,CITY.y+.15-(1-u)*3.2,CITY.z+h.z),PQ.identity(),PV[9].set(h.hx/8.6,Math.min(1.25,(h.h||9)/11),h.hz/8.6)); RUIN.m.setMatrixAt(k,PMX); RUIN.m.instanceMatrix.needsUpdate=true; }
-function houseFall(h,quiet){ const g=h.g; if(!g.userData.p0){ g.userData.p0=g.position.clone(); g.userData.r0=g.rotation.clone(); } g.visible=true; FALLS.push({h,g,t:0,T:quiet?1.1:1.5,tx:rand(-.22,.22),tz:rand(-.22,.22),H:(h.h||9)+3,k:ruinAdd(h)}); const n=quiet?7:20; rubble(PV[13].set(CITY.x+h.x,CITY.y+(h.h||8)*.45,CITY.z+h.z),h.col,n,(h.hx||6)*.9,(h.hz||6)*.9,(h.h||8)*.6); }
+function houseFall(h,quiet){ const g=h.g; if(!g.userData.p0){ g.userData.p0=g.position.clone(); g.userData.r0=g.rotation.clone(); } g.visible=true; FALLS.push({h,g,t:0,T:h.tower?2.8:quiet?1.1:1.5,tx:rand(-.22,.22)*(h.tower?.5:1),tz:rand(-.22,.22)*(h.tower?.5:1),H:(h.h||9)+3,k:ruinAdd(h)}); const n=quiet?7:20; rubble(PV[13].set(CITY.x+h.x,CITY.y+(h.h||8)*.45,CITY.z+h.z),h.col,n,(h.hx||6)*.9,(h.hz||6)*.9,(h.h||8)*.6); }
 function fallsTick(dt){ for(let i=FALLS.length-1;i>=0;i--){ const f=FALLS[i], g=f.g, p0=g.userData.p0, r0=g.userData.r0; f.t+=dt; const u=Math.min(1,f.t/f.T), e=u*u; g.position.set(p0.x+rand(-.12,.12)*(1-u),p0.y-e*f.H,p0.z+rand(-.12,.12)*(1-u)); g.rotation.set(r0.x+f.tx*e,r0.y,r0.z+f.tz*e); if(f.k>=0&&f.k<RUIN.n) ruinPut(f.k,f.h,clamp(u*1.6-.6,0,1));
     if(Math.random()<dt*34){ const a=rand(0,6.28), hx=(f.h.hx||6), hz=(f.h.hz||6); smokeS.add(CITY.x+f.h.x+Math.cos(a)*hx,CITY.y+rand(.5,3),CITY.z+f.h.z+Math.sin(a)*hz,Math.cos(a)*rand(5,13),rand(1,6),Math.sin(a)*rand(5,13),rand(1.6,3),4,15,DUST0,DUST1,.55,-1,.9); }
     if(u>=1){ g.visible=false; g.position.copy(p0); g.rotation.copy(r0); FALLS.splice(i,1); } } }
@@ -256,7 +256,7 @@ function planeContact(p,dt){
   // rasante: o vácuo do avião levanta uma esteira de água ou de poeira
   if(agl<13&&p.speed>45&&camera.position.distanceToSquared(p.pos)<700*700){ const wt=terrainH(x,z)<0, k=1-agl/13; p.lwA=(p.lwA||0)+dt*(wt?130:46)*k; while(p.lwA>=1){ p.lwA-=1; const sd=Math.random()<.5?-1:1, w=PV[8]; p.root.localToWorld(w.set(sd*rand(1.5,4.5),0,rand(3,7))); const rt=PV[7].set(1,0,0).applyQuaternion(p.q); if(wt) smokeS.add(w.x,.4,w.z,rt.x*sd*rand(3,9)+p.vel.x*.12,rand(3,11)*k+1,rt.z*sd*rand(3,9)+p.vel.z*.12,rand(.6,1.5),2.2,rand(6,10),[.96,.98,1],[.80,.90,.97],.20*k+.05,-10,.8); else smokeS.add(w.x,g0+.5,w.z,rt.x*sd*rand(3,8)+p.vel.x*.1,rand(2,6)*k+1,rt.z*sd*rand(3,8)+p.vel.z*.1,rand(1,2),1.8,9,DUST0,DUST1,.34*k+.06,-1,.9); } }
   if(agl<34&&agl>0&&!city) planeTrees(p,dt); if(!p.alive) return;
-  if(agl>(city?60:26)&&!ship){ p.gnd=0; return; }
+  if(agl>(city?84:26)&&!ship){ p.gnd=0; return; }
   const n=PV[7], w=PV[8]; let deep=0, nx=0, ny=1, nz=0, kind=0, bodyHit=false;
   for(let i=0;i<CPT.length;i++){ const c=CPT[i], wing=i>2, part=wing?p.parts[c[0]]:null; if(wing&&!part.alive) continue; if(i===2&&!p.parts.tail.alive) continue;
     p.root.localToWorld(w.set(c[1],c[2],c[3])); let o=boxAt(w,.2)||(ship?shipBox(w):null); if(o&&o.dyn) o=null;
@@ -307,7 +307,7 @@ function planeBump(a,b){ const d=a.pos.distanceTo(b.pos), Rm=7*Math.max(a.root.s
     return r; }; }
 /* bala do avião/helicóptero contra casa, muro e navio; no chão raso ricocheteia */
 function bulletWorld(b,p0){ const p=b.pos; if(p.y<70&&DECKS.length&&shipBox(p)){ for(let n=0;n<5;n++) pSpark(p.x,p.y,p.z,30); return true; }
-  const dx=p.x-CITY.x, dz=p.z-CITY.z; if(p.y<CITY.y+34&&dx*dx+dz*dz<320*320){ const q=PV[9]; for(let i=1;i<=3;i++){ q.lerpVectors(p0,p,i/3); const o=boxAt(q,0); if(!o) continue; p.copy(q); for(let n=0;n<4;n++) pSpark(q.x,q.y,q.z,24); smokeS.add(q.x,q.y,q.z,rand(-3,3),rand(1,5),rand(-3,3),rand(.5,.9),.8,3,DUST0,DUST1,.5,-2,.7);
+  const dx=p.x-CITY.x, dz=p.z-CITY.z; if(p.y<CITY.y+72&&dx*dx+dz*dz<320*320){ const q=PV[9]; for(let i=1;i<=3;i++){ q.lerpVectors(p0,p,i/3); const o=boxAt(q,0); if(!o) continue; p.copy(q); for(let n=0;n<4;n++) pSpark(q.x,q.y,q.z,24); smokeS.add(q.x,q.y,q.z,rand(-3,3),rand(1,5),rand(-3,3),rand(.5,.9),.8,3,DUST0,DUST1,.5,-2,.7);
         if(Math.random()<.5) flake(q.x,q.y,q.z,rand(-8,8),rand(3,12),rand(-8,8),rand(.2,.5),rand(.15,.3),rand(.2,.5),0xc9bda6,rand(4,7),0,false,.25); if(!b.rk) damageHousesAt(q,6,1.6); return true; }
     for(const d of DYN){ if(d.gone||d.p.distanceToSquared(p)>9) continue; dynShot(d,p,PV[10].copy(b.vel).normalize(),1.6); return true; } }
   return false; }
@@ -318,7 +318,7 @@ function heliFlat(h){ const dx=h.pos.x-CITY.x, dz=h.pos.z-CITY.z; return dx*dx+d
 function heliFloor(h){ return Math.max(0,pGround(h.pos.x,h.pos.z,h.pos.y)); }
 const HPT=[[0,.2,-3.2],[0,.6,5.6],[-3.4,2.2,0],[3.4,2.2,0],[0,-1.2,0]];
 /* casas, muros, torre do navio e árvores: encostão devagar empurra e fere o rotor; rápido demais derruba */
-function heliContact(h,dt){ if(dt<=0||h.landed) return false; const city=Math.hypot(h.pos.x-CITY.x,h.pos.z-CITY.z)<340&&h.pos.y<CITY.y+45, w=PV[8]; let ship=false; for(const D of DECKS) if(Math.abs(h.pos.x-D.B.pos.x)<100&&Math.abs(h.pos.z-D.B.pos.z)<200&&h.pos.y<D.B.deckY+55) ship=true;
+function heliContact(h,dt){ if(dt<=0||h.landed) return false; const city=Math.hypot(h.pos.x-CITY.x,h.pos.z-CITY.z)<340&&h.pos.y<CITY.y+78, w=PV[8]; let ship=false; for(const D of DECKS) if(Math.abs(h.pos.x-D.B.pos.x)<100&&Math.abs(h.pos.z-D.B.pos.z)<200&&h.pos.y<D.B.deckY+55) ship=true;
   if(city||ship) for(const c of HPT){ h.root.localToWorld(w.set(c[0],c[1],c[2])); let o=city?boxAt(w,.1):null; if(o&&(o.dyn||w.y>o.y1-1.2&&c[1]<0)) o=null; if(!o&&ship){ o=shipBox(w); if(o&&o.hull) o=null; } if(!o) continue;
       const dx=o.ship?h.pos.x-w.x:h.pos.x-o.x, dz=o.ship?h.pos.z-w.z:h.pos.z-o.z, l=Math.hypot(dx,dz)||1, nx=dx/l, nz=dz/l, vn=-(h.vel.x*nx+h.vel.z*nz); 
       if(vn>26||h.vel.y<-16){ if(o.house){ o.house.hp=0; collapseHouse(o.house); } h.kill(null,'crash'); return true; }
@@ -333,7 +333,7 @@ function rotorWash(h,dt,agl,water){ if(dt<=0||agl>26||h.rotW<12||camera.position
 /* ---------- salto: pêndulo do paraquedas, vento e telhados ---------- */
 { const j0=jumpUpdate; jumpUpdate=function(i,dt){ const F=fighters[i], J=F.jumping; if(!J||!F.alive||dt<=0){ j0(i,dt); return; }
     const y0=F.pos.y, vx=F.vel.x, vz=F.vel.z, yw=F.yaw; j0(i,dt); if(!F.jumping) return; const wing=J.kind==='wing';
-    if(F.pos.y<CITY.y+40){ const L=colNear(F.pos.x,F.pos.z); if(L) for(const o of L){ if(!o.house||!o.house.alive) continue; const dx=F.pos.x-o.x, dz=F.pos.z-o.z, px=o.hx+1.2-Math.abs(dx), pz=o.hz+1.2-Math.abs(dz); if(px<=0||pz<=0||F.pos.y>=o.y1) continue;
+    if(F.pos.y<CITY.y+72){ const L=colNear(F.pos.x,F.pos.z); if(L) for(const o of L){ if(!o.house||!o.house.alive) continue; const dx=F.pos.x-o.x, dz=F.pos.z-o.z, px=o.hx+1.2-Math.abs(dx), pz=o.hz+1.2-Math.abs(dz); if(px<=0||pz<=0||F.pos.y>=o.y1) continue;
           const ax=px<pz, s=Math.sign((ax?dx:dz)||1); if(y0>=o.y1-2.5){ F.pos.y=o.y1; F.vel.y=Math.max(F.vel.y,-1); if(ax){ F.pos.x+=s*11*dt; F.vel.x=s*11; } else { F.pos.z+=s*11*dt; F.vel.z=s*11; } } // caiu no telhado: escorrega para a beirada
           else { const im=Math.abs(ax?vx:vz); if(ax){ F.pos.x+=s*px; F.vel.x=s*im*.3; } else { F.pos.z+=s*pz; F.vel.z=s*im*.3; } if(im>30&&!(J.hitT>time)){ J.hitT=time+1; F.hp-=Math.min(45,(im-30)*1.1); sfx.crunch(F.pos); if(i===0&&!LIVE.auto){ shake+=.6; alertMsg('BATEU NA PAREDE!'); } if(F.hp<=0){ F.die(null,'queda'); return; } if(wing) openChute(F); } } } }
     // balanço: o corpo atrasa em relação ao velame (chute) ou à curva (wingsuit) e volta como pêndulo
