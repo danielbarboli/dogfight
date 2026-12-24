@@ -179,7 +179,7 @@ function heliAI(h,dt){
     if(h.team==='A'){ for(const g of GUARDS){ if(!g.alive) continue; const d=g.pos.distanceTo(h.pos)-120; if(d<700&&d<bd){ bd=d; tgt=g; } }
       // sem ninguém por perto: derruba as casas em volta do próximo ponto para abrir caminho
       if(!tgt||bd>650){ const sp=sitePos(LIVE.site||SITES[0]); let hb=null,hd=1e9; for(const hs of city.houses){ if(!hs.alive||hs.hp==null) continue; const d=Math.hypot(CITY.x+hs.x-sp.x,CITY.z+hs.z-sp.z); if(d<140&&d<hd){ hd=d; hb=hs; } }
-        if(hb){ if(!h.hTgt||h.hTgt.h!==hb) h.hTgt={h:hb,alive:true,team:'X',pos:new V3(CITY.x+hb.x,ZY(CITY.x+hb.x)+(hb.h||8)*.5,CITY.z+hb.z)}; h.hTgt.alive=hb.alive; tgt=h.hTgt; bd=tgt.pos.distanceTo(h.pos); } } } } h.aiTgt=tgt;
+        if(hb){ if(!h.hTgt||h.hTgt.h!==hb) h.hTgt={h:hb,alive:true,team:'X',vel:new V3(),pos:new V3(CITY.x+hb.x,ZY(CITY.x+hb.x)+(hb.h||8)*.5,CITY.z+hb.z)}; h.hTgt.alive=hb.alive; tgt=h.hTgt; bd=tgt.pos.distanceTo(h.pos); } } } } h.aiTgt=tgt;
   const gh=Math.max(0,terrainH(h.pos.x,h.pos.z)); let ahead=gh; for(let k=1;k<=3;k++) ahead=Math.max(ahead,terrainH(h.pos.x+h.vel.x*k*1.2,h.pos.z+h.vel.z*k*1.2));
   let wantY=Math.max(ahead+60,gh+60); if(cityDist(h.pos)<215) wantY=Math.max(wantY,ZY(h.pos.x)+74); // acima dos prédios
   if(tgt){
