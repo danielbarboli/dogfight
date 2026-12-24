@@ -881,7 +881,7 @@ function startRound(){
   bots.forEach(b=>{ b.grace=5; b.fireClock=rand(.5,1.5); });
   if(R.stage==='air') giveBomb(null);
   { const T=player.team==='A', won=R.lastWin===player.team, bombed=!city.alive; let msg='';
-    if(R.stage==='live') msg=LIVE.start==='navio'?(T?'PLANTE A BOMBA NA CIDADE':'NÃO DEIXE PLANTAREM A BOMBA'):LIVE.start==='ar'?(T?'VOE ATÉ A CIDADE, SALTE (segure J) E PLANTE A BOMBA':'DERRUBE QUEM LEVA A BOMBA'):(T?'LEVE A BOMBA AO PONTO A OU B E PLANTE (segure E)':'IMPEÇA A BOMBA');
+    if(R.stage==='live') msg=LIVE.start==='navio'?(T?'PLANTE A BOMBA NA CIDADE':'NÃO DEIXE PLANTAREM A BOMBA'):LIVE.start==='ar'?(T?'VOE ATÉ A CIDADE, SALTE (segure J) E PLANTE A BOMBA':'DERRUBE QUEM LEVA A BOMBA'):(T?'LEVE A BOMBA AO PONTO A, B OU C E PLANTE (segure E)':'IMPEÇA A BOMBA');
     else if(R.stage==='air') msg=T?(R.lastWin==='A'?'A BOMBA EXPLODIU! AGORA É PELO AR':'PERDEMOS A BOMBA NO CHÃO — PLANO B: BOMBARDEAR')+'<br>DECOLE DO PORTA-AVIÕES E LEVE A BOMBA ATÉ A CIDADE':(R.lastWin==='D'?'BOMBA DESARMADA, MAS ELES FUGIRAM PARA OS AVIÕES':'A BOMBA EXPLODIU E ELES VÃO VOLTAR PELO AR')+'<br>VOCÊ JÁ ESTÁ VOANDO: DEFENDA A CIDADE';
     else if(R.stage==='heli') msg=T?(bombed?'CIDADE BOMBARDEADA! OS CTs MANDARAM HELICÓPTEROS ATRÁS DE VOCÊS':'O ATAQUE FALHOU E OS HELICÓPTEROS DOS CTs ESTÃO CAÇANDO VOCÊS')+'<br>DERRUBE TODOS':(bombed?'A CIDADE FOI BOMBARDEADA — VOCÊ CHEGOU DE HELICÓPTERO':'CIDADE SALVA — AGORA CACE OS AVIÕES DELES DE HELICÓPTERO')+'<br>DERRUBE OS AVIÕES';
     if(msg){ alertMsg(msg); alertT=5; sfx.horn(); } }
