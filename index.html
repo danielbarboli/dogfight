@@ -2066,9 +2066,10 @@ class Plane{
 function explode(p,sc){
   const HOT=[1,.97,.82], FC1=[1,.5,.12];
   for(let i=0;i<6;i++){ _v1.set(rand(-1,1),rand(-1,1),rand(-1,1)).normalize().multiplyScalar(rand(6,30)*sc); fireS.add(p.x,p.y,p.z,_v1.x,_v1.y,_v1.z,rand(.22,.5),15*sc,2*sc,HOT,FC1,1,2,1.7); } // núcleo branco-quente
-  for(let i=0;i<26;i++){ _v1.set(rand(-1,1),rand(-1,1),rand(-1,1)).normalize().multiplyScalar(rand(8,46)*sc); fireS.add(p.x,p.y,p.z,_v1.x,_v1.y,_v1.z,rand(.45,1.25),9*sc,22*sc,FIRE0,FIRE1,.8,6,1.8); }
-  for(let i=0;i<36;i++){ _v1.set(rand(-1,1),rand(-.2,1),rand(-1,1)).normalize().multiplyScalar(rand(4,22)*sc); smokeS.add(p.x,p.y,p.z,_v1.x,_v1.y+5,_v1.z,rand(2.8,5.6),10*sc,44*sc,SB0,SB1,.9,4,.7); }
-  for(let i=0;i<58;i++){ _v1.set(rand(-1,1),rand(-1,1),rand(-1,1)).normalize().multiplyScalar(rand(40,165)); fireS.add(p.x,p.y,p.z,_v1.x,_v1.y,_v1.z,rand(.6,1.5),1.3,.15,SP0,SP1,1,-26,.4); } // brasas/fagulhas
+  const lite=typeof VGEO==='number'&&VGEO<.8?.6:1; /* menos camadas de fumaça e fogo na frente da câmera: era o que derrubava os quadros na explosão */
+  for(let i=0;i<16*lite;i++){ _v1.set(rand(-1,1),rand(-1,1),rand(-1,1)).normalize().multiplyScalar(rand(8,46)*sc); fireS.add(p.x,p.y,p.z,_v1.x,_v1.y,_v1.z,rand(.45,1.25),9*sc,22*sc,FIRE0,FIRE1,.8,6,1.8); }
+  for(let i=0;i<17*lite;i++){ _v1.set(rand(-1,1),rand(-.2,1),rand(-1,1)).normalize().multiplyScalar(rand(4,22)*sc); smokeS.add(p.x,p.y,p.z,_v1.x,_v1.y+5,_v1.z,rand(2.6,4.8),11*sc,40*sc,SB0,SB1,.9,4,.7); }
+  for(let i=0;i<34*lite;i++){ _v1.set(rand(-1,1),rand(-1,1),rand(-1,1)).normalize().multiplyScalar(rand(40,165)); fireS.add(p.x,p.y,p.z,_v1.x,_v1.y,_v1.z,rand(.6,1.5),1.3,.15,SP0,SP1,1,-26,.4); } // brasas/fagulhas
   flash.position.copy(p); flash.intensity=10*sc; flashT=.4;
   const d=camera.position.distanceTo(p); shake+=Math.min(.7,sc*220/(d+70)); sfx.boom(p,sc);
   // toda explosão perto do chão da cidade (foguete, bomba, queda de avião) derruba as casas por perto
@@ -6805,6 +6806,25 @@ function morTick(dt){ if((MOR.t-=dt)>0||R.stage!=='live'||R.phase!=='play'||!MOR
 { const s0=spawnGuards; spawnGuards=function(){ s0(); try{ morSpawn(); }catch(e){ console.error(e); } };
   const a0=guardAI; guardAI=function(g,dt){ if(!g.mor) return a0(g,dt); if(g.dn||g.gu){ g.in.x=g.in.z=0; g.trig=false; return; } morAI(g,dt); };
   const u0=guardsUpdate; guardsUpdate=function(dt){ u0(dt); morTick(dt); }; }
+/* ================= MEDIDOR DE DESEMPENHO (F3), AQUECIMENTO DA PLACA E PAINEL DE MISSÃO DA OPERAÇÃO APAGÃO ================= */
+const PERF={on:false,el:null,L:[],t:0,last:0,c:0,tri:0,warm:-1};
+addEventListener('keydown',e=>{ if(e.code!=='F3') return; e.preventDefault(); PERF.on=!PERF.on; PERF.L.length=0; PERF.last=0; try{ renderer.info.autoReset=!PERF.on; }catch(x){} if(PERF.el) PERF.el.style.display=PERF.on?'block':'none'; });
+function perfHud(){ if(!PERF.on) return; const now=performance.now(); if(PERF.last) PERF.L.push(now-PERF.last); PERF.last=now; const ri=renderer.info.render; PERF.c=ri.calls; PERF.tri=ri.triangles; renderer.info.reset(); if(now<PERF.t) return; PERF.t=now+500;
+  if(!PERF.el){ const el=PERF.el=document.createElement('div'); el.style.cssText='position:fixed;left:14px;bottom:8px;z-index:50;font:700 12px ui-monospace,Menlo,Consolas,monospace;color:#d8ffe0;background:rgba(0,0,0,.6);border-radius:6px;padding:5px 9px;pointer-events:none;white-space:pre'; document.body.appendChild(el); }
+  const L=PERF.L.slice().sort((a,b)=>a-b); PERF.L.length=0; if(!L.length) return; let s=0; for(const v of L) s+=v; const avg=s/L.length, mx=L[L.length-1]; let g=0; try{ g=gpuMs()||0; }catch(x){}
+  PERF.el.textContent=Math.round(1000/avg)+' FPS · quadro '+avg.toFixed(1)+' ms (pior '+mx.toFixed(0)+') · placa '+g.toFixed(1)+' ms\nqualidade '+(DQ.lv||0)+'/6 · nitidez '+(DQ.pr||0).toFixed(2)+' · mata '+VGEO+' · '+PERF.c+' chamadas · '+(PERF.tri/1e6).toFixed(2)+' M triângulos · F3 fecha'; }
+{ const u0=updateCamera; updateCamera=function(dt){ u0.apply(this,arguments); perfHud(); }; }
+/* aquecimento: no começo da partida, uma explosão muda e escondida no mar faz a placa preparar de uma vez os efeitos que só nasciam na primeira explosão (era uma travada) */
+{ const s0=startRound; startRound=function(){ const r=s0.apply(this,arguments); if(R.stage==='live'&&PERF.warm!==R.partida+'_'+R.round&&R.round<=1){ PERF.warm=R.partida+'_'+R.round; const m=muted, sh=shake; muted=true; try{ explode(new V3(2700,-500,-400),1); }catch(e){} muted=m; shake=sh; try{ flash.intensity=0; if(renderer.compile) renderer.compile(scene,camera); }catch(e){} } return r; }; }
+/* painel de missão: o que fazer agora, com distância, e como se ganha */
+{ const l0=liveSteps; liveSteps=function(){ if(typeof apgLive!=='function'||!apgLive()) return l0(); let el=document.getElementById('lvsteps'); if(!el){ el=document.createElement('div'); el.id='lvsteps'; el.style.cssText='position:fixed;right:14px;top:200px;z-index:5;font:600 11.5px system-ui,sans-serif;color:#e9eef5;background:rgba(8,12,20,.55);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:8px 12px;line-height:1.7;pointer-events:none;max-width:250px'; document.body.appendChild(el); }
+    const m=LIVE.mode[0]; if(R.stage!=='live'||R.phase!=='play'||LIVE.auto||LIVE.board||LIVE.panel||m==='morto'){ el.style.display='none'; return; }
+    const T=player.team==='A', L=armedS(), me=BOMB.state==='carried'&&BOMB.holder===0, off=m!=='navio'&&!(m==='aviao'&&GSTATES[player.landState]), done=LIVE.boom.length, ref=personAlive(0)?bodyOf(0).pos:camera.position, D=(x,z)=>Math.round(HYP(x-ref.x,z-ref.z)/10)*10, nm=s=>s.key==='praia'?'PRAIA':'ALTO'; let st, cur, win;
+    if(T){ const got=BOMB.state!=='base'||L.length>0||done>0, pl=L.length>0||done>0, fr=APGS.filter(s=>!siteDone(s)&&!L.some(q=>q.site===s));
+      st=[['Decole do porta-aviões',off],['Vá até a BASE AÉREA'+(got?'':' · '+D(BASEA.x,BASEA.z)+' m'),got||D(BASEA.x,BASEA.z)<150],['Roube uma bomba: é só chegar perto dela',got],[me?'Leve a bomba à PRAIA (usina) ou ao ALTO (radar)'+(fr.length?' · '+fr.map(s=>{ const p=sitePos(s); return nm(s)+' '+D(p.x,p.z)+' m'; }).join(' · '):''):'Leve ou escolte a bomba até uma cidade',pl],['Plante no círculo amarelo: segure E',pl],[fr.length&&BOMB.state==='base'?'Defenda a bomba (3 min) ou busque outra para '+(fr[0]?'a outra cidade':''):'Defenda a bomba até explodir',false]]; cur=st.findIndex(x=>!x[1]); win='Vitória: explodir as duas cidades ou eliminar a polícia'; }
+    else { const a=L.length>0, out=BOMB.state==='carried'||BOMB.state==='dropped'; st=[['Decole do porta-aviões',off],['Defenda as bombas na BASE AÉREA · '+D(BASEA.x,BASEA.z)+' m',false],['Bomba fora da base: derrube quem leva',false],[a?'Desarme na '+nm(L[0].site)+': segure E na bomba · '+D(L[0].pos.x,L[0].pos.z)+' m':'Bomba armada: desarme (segure E)',false]]; cur=!off?0:a?3:out?2:1; win='Vitória: salvar uma cidade até o tempo acabar ou eliminar os invasores'; }
+    if(cur<0) cur=st.length-1; const html='<div style="color:#ffc83a;font-size:11px;margin-bottom:2px">MISSÃO · '+(T?'INVASORES':'POLÍCIA')+'</div>'+st.map((x,k)=>{ const ok=T?x[1]:(k===0&&off); return '<div style="opacity:'+(k===cur?'1':ok?'.45':'.62')+';'+(k===cur?'color:#fff;font-weight:800':'')+'">'+(k===cur?'▸ ':ok?'✓ ':'· ')+x[0]+'</div>'; }).join('')+'<div style="margin-top:4px;padding-top:4px;border-top:1px solid rgba(255,255,255,.14);font-size:10.5px;opacity:.75">'+win+'</div>';
+    if(el._h!==html){ el._h=html; el.innerHTML=html; } el.style.display='block'; }; }
 /* ================= CIDADE DO ALTO: caixas e barris soltos nas calçadas (mesma física da praia) ================= */
 function altoProps(){ if(!DYS.crates.length||!DYS.drums.length||altoProps.done) return; altoProps.done=true;
   const r=mulberry(9917), cm=DYS.crates[0].mat, dm=DYS.drums[0].mat, put=[];

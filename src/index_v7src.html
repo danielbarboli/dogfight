@@ -807,9 +807,10 @@ function placeEl(el,wp,txt){
 function explode(p,sc){
   const HOT=[1,.97,.82], FC1=[1,.5,.12];
   for(let i=0;i<6;i++){ _v1.set(rand(-1,1),rand(-1,1),rand(-1,1)).normalize().multiplyScalar(rand(6,30)*sc); fireS.add(p.x,p.y,p.z,_v1.x,_v1.y,_v1.z,rand(.22,.5),15*sc,2*sc,HOT,FC1,1,2,1.7); } // núcleo branco-quente
-  for(let i=0;i<26;i++){ _v1.set(rand(-1,1),rand(-1,1),rand(-1,1)).normalize().multiplyScalar(rand(8,46)*sc); fireS.add(p.x,p.y,p.z,_v1.x,_v1.y,_v1.z,rand(.45,1.25),9*sc,22*sc,FIRE0,FIRE1,.8,6,1.8); }
-  for(let i=0;i<36;i++){ _v1.set(rand(-1,1),rand(-.2,1),rand(-1,1)).normalize().multiplyScalar(rand(4,22)*sc); smokeS.add(p.x,p.y,p.z,_v1.x,_v1.y+5,_v1.z,rand(2.8,5.6),10*sc,44*sc,SB0,SB1,.9,4,.7); }
-  for(let i=0;i<58;i++){ _v1.set(rand(-1,1),rand(-1,1),rand(-1,1)).normalize().multiplyScalar(rand(40,165)); fireS.add(p.x,p.y,p.z,_v1.x,_v1.y,_v1.z,rand(.6,1.5),1.3,.15,SP0,SP1,1,-26,.4); } // brasas/fagulhas
+  const lite=typeof VGEO==='number'&&VGEO<.8?.6:1; /* menos camadas de fumaça e fogo na frente da câmera: era o que derrubava os quadros na explosão */
+  for(let i=0;i<16*lite;i++){ _v1.set(rand(-1,1),rand(-1,1),rand(-1,1)).normalize().multiplyScalar(rand(8,46)*sc); fireS.add(p.x,p.y,p.z,_v1.x,_v1.y,_v1.z,rand(.45,1.25),9*sc,22*sc,FIRE0,FIRE1,.8,6,1.8); }
+  for(let i=0;i<17*lite;i++){ _v1.set(rand(-1,1),rand(-.2,1),rand(-1,1)).normalize().multiplyScalar(rand(4,22)*sc); smokeS.add(p.x,p.y,p.z,_v1.x,_v1.y+5,_v1.z,rand(2.6,4.8),11*sc,40*sc,SB0,SB1,.9,4,.7); }
+  for(let i=0;i<34*lite;i++){ _v1.set(rand(-1,1),rand(-1,1),rand(-1,1)).normalize().multiplyScalar(rand(40,165)); fireS.add(p.x,p.y,p.z,_v1.x,_v1.y,_v1.z,rand(.6,1.5),1.3,.15,SP0,SP1,1,-26,.4); } // brasas/fagulhas
   flash.position.copy(p); flash.intensity=10*sc; flashT=.4;
   const d=camera.position.distanceTo(p); shake+=Math.min(.7,sc*220/(d+70)); sfx.boom(p,sc);
   // toda explosão perto do chão da cidade (foguete, bomba, queda de avião) derruba as casas por perto
