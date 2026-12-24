@@ -674,15 +674,23 @@ vec3 landCol(vec3 p,vec3 n,float dist){
   float near=exp(-dist*.0035), sl=1.-n.y;
   vec3 g=mix(vec3(.058,.116,.034),vec3(.112,.168,.050),smoothstep(.30,.72,a.r*.6+b.r*.4)); g=mix(g,vec3(.040,.088,.028),smoothstep(.55,.80,b.r)*.75); g=mix(g,vec3(.235,.205,.095),smoothstep(.62,.85,a.r)*.4);
   g*=.72+.5*c.g+(d.g-.5)*.7*near;
-  vec2 q=abs(n.x)>abs(n.z)?p.zy:p.xy; vec4 rq1=texture2D(noi,vec2(q.x*.030,q.y*.0065)), rq2=texture2D(noi,q*.0045+.3), rq3=texture2D(noi,vec2(q.x*.12,q.y*.05));
-  vec3 rk=mix(vec3(.17,.135,.105),vec3(.50,.43,.34),rq1.g*.55+rq2.r*.6-.08); rk*=.58+.62*rq1.r+(rq3.g-.5)*.55*near; rk=mix(rk,vec3(.09,.13,.035),smoothstep(.60,.80,rq2.r+n.y*.25)*.6);
+  vec2 q=abs(n.x)>abs(n.z)?p.zy:p.xy; float wq=smoothstep(.30,.70,abs(n.x)/(abs(n.x)+abs(n.z)+.0001)); /* as duas faces se misturam na quina: sem emenda nem textura esticada */
+  vec4 rq1=mix(texture2D(noi,vec2(p.x*.034,p.y*.013)),texture2D(noi,vec2(p.z*.034,p.y*.013)),wq), rq2=texture2D(noi,q*.0045+.3), rq3=texture2D(noi,vec2(q.x*.12,q.y*.05));
+  vec3 rk=mix(vec3(.135,.108,.088),vec3(.56,.48,.375),rq1.g*.55+rq2.r*.6-.08); rk*=.46+.88*rq1.r+(rq3.g-.5)*.6*(.4+.6*near);
+  { /* camadas da rocha: faixas horizontais de alturas e tons diferentes, onduladas, com sombra de degrau entre elas; pedra mais cinza e clara no alto */
+    float wv=(rq2.r-.5)*30.+(rq1.g-.5)*9., sy=(p.y+wv)*.062, bi=floor(sy), bf=fract(sy), h1=fract(sin(bi*12.9898)*43758.5453), h2=fract(sin(bi*78.233+2.1)*24634.6345);
+    float ed=smoothstep(0.,.10,bf)*(1.-.5*smoothstep(.86,1.,bf)); vec3 tint=mix(vec3(1.10,.96,.80),vec3(.90,.97,1.08),h2);
+    rk*=tint*(.70+.62*h1)*(.62+.38*ed); rk=mix(rk,vec3(dot(rk,vec3(.33)))*vec3(.96,.99,1.06)*1.15,smoothstep(120.,380.,p.y)*.45);
+    rk*=mix(.78,1.10,smoothstep(-.15,.55,n.y+(rq1.r-.5)*.3)); /* reentrância mais escura, saliência mais clara */ }
+  rk=mix(rk,vec3(.09,.13,.035),smoothstep(.60,.80,rq2.r+n.y*.25)*.6);
   vec3 sd=mix(vec3(.80,.66,.44),vec3(.66,.52,.33),b.r)*(.92+.16*d.g*near); sd=mix(vec3(.42,.34,.21),sd,smoothstep(.0,2.2,p.y));
-  { float rf=texture2D(noi,q*vec2(.42,.17)).g; rk*=1.+(rf-.5)*1.1*exp(-dist*.009); }
-  float ks=1.-smoothstep(3.2,6.4,p.y+(b.r-.5)*5.+(c.r-.5)*2.), kr=smoothstep(.20,.36,sl+(b.g-.5)*.16+(c.r-.5)*.10); kr=max(kr,smoothstep(300.,400.,p.y+(b.r-.5)*140.)*.8);
-  vec3 o=mix(g,sd,ks*(1.-kr)); o=mix(o,rk,kr); 
+  { float rf=texture2D(noi,q*vec2(.42,.30)).g; rk*=1.+(rf-.5)*1.1*exp(-dist*.006); }
+  float ks=1.-smoothstep(3.2,6.4,p.y+(b.r-.5)*5.+(c.r-.5)*2.), kr=smoothstep(.25,.47,sl+(b.g-.5)*.22+(c.r-.5)*.16+(d.r-.5)*.10*near); /* borda capim/pedra quebrada por ruído: sem os dentes retos da malha */ kr=max(kr,smoothstep(300.,400.,p.y+(b.r-.5)*140.)*.8);
+  vec3 o=mix(g,sd,ks*(1.-kr)); o=mix(o,rk,kr); o=mix(o,vec3(.150,.112,.064)*(.8+.4*c.g),kr*(1.-kr)*4.*.42*(1.-ks)); /* faixa de terra onde o capim encontra a pedra */
+
   // relevo fino por diferença de amostras (liso, sem serrilhado)
   float e=.6, fade=exp(-dist*.0045); float h0=c.r; float hx=texture2D(noi,(p.xz+vec2(e,0.))*.052).r-h0, hz=texture2D(noi,(p.xz+vec2(0.,e))*.052).r-h0;
-  float k0=rq1.r, ku=texture2D(noi,vec2((q.x+1.4)*.030,q.y*.0065)).r-k0, kv=texture2D(noi,vec2(q.x*.030,(q.y+3.)*.0065)).r-k0, m0=rq3.g, mu=texture2D(noi,vec2((q.x+.5)*.12,q.y*.05)).g-m0;
+  float k0=texture2D(noi,vec2(q.x*.034,q.y*.013)).r, ku=texture2D(noi,vec2((q.x+1.2)*.034,q.y*.013)).r-k0, kv=texture2D(noi,vec2(q.x*.034,(q.y+1.6)*.013)).r-k0, m0=rq3.g, mu=texture2D(noi,vec2((q.x+.5)*.12,q.y*.05)).g-m0;
   vec3 ax=abs(n.x)>abs(n.z)?vec3(0.,0.,1.):vec3(1.,0.,0.);
   lG=mix(vec3(hx,0.,hz)*4.2*fade*(1.-ks*.7),ax*(ku*2.6+mu*1.2*fade)+vec3(0.,kv*2.2,0.),kr);
   return o; }`;
