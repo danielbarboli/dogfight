@@ -250,7 +250,7 @@ function landJump(i){ const F=fighters[i]; endJumpFx(F); F.jumping=null;
   const far=cityDist(F.pos)>CITY_R; clampCity(F.pos); F.pos.y=mGroundY(F.pos.x,F.pos.z,F.pos.y+3); F.vel.set(0,0,0); F.vy=0; F.g.rotation.set(0,F.yaw,0); F.pitch=0;
   if(F.gunG) F.gunG.visible=true; if(F.an) F.an.land=1; F.ai.path=null; F.ai.repath=0;
   LIVE.mode[i]='chao'; LIVE.landT[i]=time; lvLog(i,'saltando','chao',far?'pousou (borda)':'pousou');
-  if(i===0&&!LIVE.auto) alertMsg(BOMB.holder===0&&BOMB.state==='carried'?'NO CHÃO! LEVE A BOMBA ATÉ O PONTO A OU B':'NO CHÃO!');
+  if(i===0&&!LIVE.auto) alertMsg(BOMB.holder===0&&BOMB.state==='carried'?'NO CHÃO! LEVE A BOMBA ATÉ O PONTO A, B OU C':'NO CHÃO!');
   if(AC&&!muted) noise(Math.min(.25,att(F.pos)*1),.12,300,.8,'lowpass',120); }
 function jumpCamera(dt,F){ setNear(.5); if(VM.g) VM.g.visible=false; const J=F.jumping, w=J&&J.kind==='wing';
   const c=Math.cos(F.yaw), s=Math.sin(F.yaw), back=w?28:26, up=w?8:10;
@@ -264,7 +264,7 @@ function bombDrop(p){ BOMB.state='dropped'; BOMB.holder=-1; BOMB.prog=0; clampCi
   const m=c4Mesh(); m.visible=true; m.position.copy(BOMB.pos); C4.state='dropped'; C4.on=false; if(C4.led) C4.led.material.color.setHex(0x331000);
   feed(ICO.bomb+' A bomba caiu no chão!',player.team==='A'?'e':'p'); }
 function bombPick(i){ BOMB.state='carried'; BOMB.holder=i; BOMB.prog=0; C4.state=''; if(C4.mesh) C4.mesh.visible=false;
-  if(i===0) alertMsg(ICO.bomb+' VOCÊ PEGOU A BOMBA — LEVE ATÉ O PONTO A OU B'); else feed(ICO.bomb+' '+planes[i].name+' pegou a bomba',planes[i].team===player.team?'p':'e'); }
+  if(i===0) alertMsg(ICO.bomb+' VOCÊ PEGOU A BOMBA — LEVE ATÉ O PONTO A, B OU C'); else feed(ICO.bomb+' '+planes[i].name+' pegou a bomba',planes[i].team===player.team?'p':'e'); }
 function plantLive(i){ const F=fighters[i]; if(i===0&&LIVE.jour) LIVE.jour.plantou=true; let best=SITES.find(q=>!siteDone(q))||SITES[0], bd=1e9; SITES.forEach(s=>{ if(siteDone(s)) return; const d=Math.hypot(CITY.x+s.x-F.pos.x,CITY.z+s.z-F.pos.z); if(d<bd){ bd=d; best=s; } });
   RND.saved=R.timer; C4.site=best; C4.keep=true; C4.handled=false; C4.pos.set(F.pos.x,F.pos.y+.45,F.pos.z); C4.on=true; C4.t=C4_LIVE; C4.tMax=C4_LIVE; C4.beepT=0; C4.prog=0; C4.by=null; C4.state='armed';
   const m=c4Mesh(); m.visible=true; m.position.copy(C4.pos); m.rotation.y=rand(0,6);
@@ -477,7 +477,7 @@ function siteBoom(st){ LIVE.boom.push(st); const sp=sitePos(st);
   civs.forEach(c=>{ if(c.alive&&c.pos.distanceTo(sp)<120){ c.hp=0; c.die(null,'bomba'); } });
   GUARDS.forEach(g=>{ if(g.alive&&g.pos.distanceTo(sp)<70){ g.hp=0; g.die(null,'bomba'); } });
   for(let i=0;i<planes.length;i++) if(planes[i].team==='A') giveMoney(planes[i]===player?fighters[0]:fighters[i],800);
-  if(LIVE.boom.length>=SITES.length) return endRound('A','CIDADE DESTRUÍDA! AS DUAS BOMBAS EXPLODIRAM');
+  if(LIVE.boom.length>=2) return endRound('A','CIDADE DESTRUÍDA! DOIS PONTOS EXPLODIRAM');
   const next=SITES.find(q=>!siteDone(q)); LIVE.site=next;
   C4.on=false; C4.state=''; C4.keep=false; C4.by=null; C4.prog=0;
   // a próxima bomba vai para um terrorista vivo, de preferência quem está no chão mais perto do outro ponto
@@ -512,14 +512,14 @@ function liveObjective0(){ const me=player, T=me.team==='A', m=LIVE.mode[0];
   if(m==='aviao'&&GSTATES[player.landState]) return 'DECOLAGEM: MOTOR → TAXI → ACELERAR → SOLTAR O FREIO → PUXAR';
   if(m==='passageiro'){ const V=hostBody(0); const cd=V?cityDist(V.pos):9999; return (cd<CITY_R+250?'SOBRE A CIDADE — ':'')+(T?'ATIRE EM QUEM AMEAÇA O SEU PILOTO':'ATIRE NOS TERRORISTAS')+' · '+(cd>CITY_R+250?'CIDADE A '+(cd/1000).toFixed(1)+' km':'J salta'); }
   if(m==='heli'&&!(T&&BOMB.holder===0)){ const st=LIVE.site||SITES[0]; return T?'HELICÓPTERO: LIMPE OS GUARDAS E DERRUBE AS CASAS EM VOLTA DO PONTO '+st.name.split(' ')[0]:'HELICÓPTERO: CACE O HELICÓPTERO INIMIGO E QUEM LEVA A BOMBA '+ICO.bomb; }
-  if(T){ if(BOMB.state==='carried'&&BOMB.holder===0) return m==='aviao'?ICO.bomb+' VOCÊ LEVA A BOMBA — VOE ATÉ A CIDADE E SALTE (segure J)':m==='saltando'?ICO.bomb+' DESÇA PERTO DO PONTO '+(LIVE.boom.length?LIVE.site.name.split(' ')[0]:'A OU B'):ICO.bomb+' LEVE A BOMBA AO PONTO '+(LIVE.boom.length?LIVE.site.name.split(' ')[0]:'A OU B')+' E SEGURE E PARA PLANTAR';
+  if(T){ if(BOMB.state==='carried'&&BOMB.holder===0) return m==='aviao'?ICO.bomb+' VOCÊ LEVA A BOMBA — VOE ATÉ A CIDADE E SALTE (segure J)':m==='saltando'?ICO.bomb+' DESÇA PERTO DO PONTO '+(LIVE.boom.length?SITES.filter(q=>!siteDone(q)).map(q=>q.name[0]).join(' OU '):'A, B OU C'):ICO.bomb+' LEVE A BOMBA AO PONTO '+(LIVE.boom.length?SITES.filter(q=>!siteDone(q)).map(q=>q.name[0]).join(' OU '):'A, B OU C')+' E SEGURE E PARA PLANTAR';
     if(BOMB.state==='dropped') return ICO.bomb+' A BOMBA CAIU — PEGUE ELA (marcador amarelo)';
     return 'ESCOLTE QUEM LEVA A BOMBA '+ICO.bomb+' ATÉ A CIDADE'; }
   if(BOMB.state==='dropped') return 'A BOMBA CAIU NO CHÃO — NÃO DEIXE PEGAREM';
-  return m==='aviao'?'DERRUBE QUEM LEVA A BOMBA '+ICO.bomb+' ANTES DA CIDADE':'IMPEÇA A BOMBA DE SER PLANTADA — PROTEJA OS PONTOS A E B'; }
+  return m==='aviao'?'DERRUBE QUEM LEVA A BOMBA '+ICO.bomb+' ANTES DA CIDADE':'IMPEÇA A BOMBA DE SER PLANTADA — PROTEJA OS PONTOS A, B E C'; }
 function liveHudExtra(dt){
   const me=fighters[0], m=LIVE.mode[0];
-  if(m==='chao'&&BOMB.state==='carried'&&BOMB.holder===0&&me.alive){ if(nearSiteOK(me)) LIVE.ePrompt=BOMB.prog>0?'PLANTANDO '+Math.round(BOMB.prog/PLANT_T*100)+'% — não se mexa':'Segure <b>E</b> parado para plantar a bomba'; else if(!LIVE.ePrompt) LIVE.ePrompt='Siga o marcador do ponto A ou B'; }
+  if(m==='chao'&&BOMB.state==='carried'&&BOMB.holder===0&&me.alive){ if(nearSiteOK(me)) LIVE.ePrompt=BOMB.prog>0?'PLANTANDO '+Math.round(BOMB.prog/PLANT_T*100)+'% — não se mexa':'Segure <b>E</b> parado para plantar a bomba'; else if(!LIVE.ePrompt) LIVE.ePrompt='Siga o marcador do ponto A, B ou C'; }
   setH('obj',liveObjective()); keyPrompt();
   if(!LIVE.siteMk){ LIVE.siteMk=SITES.map(()=>mkMarker('obj','<div class="ring"></div><div class="arr">➤</div><div class="lab"></div>')); LIVE.bombMk=mkMarker('obj','<div class="ring"></div><div class="arr">➤</div><div class="lab"></div>'); LIVE.planeMk=mkMarker('al','<div class="chev">▼</div><div class="arr">➤</div><div class="lab"></div>'); }
   const ref=personAlive(0)?bodyOf(0).pos:camera.position;
@@ -568,7 +568,7 @@ function liveSteps(){ let el=document.getElementById('lvsteps'); if(!el){ el=doc
   if(R.stage!=='live'||R.phase!=='play'||LIVE.auto){ el.style.display='none'; return; } el.style.display='block';
   const T=player.team==='A', m=LIVE.mode[0], mine=BOMB.holder===0&&BOMB.state==='carried', armed=C4.on&&C4.state==='armed';
   const gnd=m==='aviao'&&GSTATES[player.landState], pre=LIVE.start!=='navio'?[]:LIVE.veh[0]==='gun'?[['Escolha a função no PAINEL (tela ao lado da torre)',LIVE.panelSeen||m!=='navio'],['Sente no banco do artilheiro (segure E)',m!=='navio'],['Atire com o mouse enquanto o piloto voa',m!=='navio'&&m!=='passageiro']]:LIVE.veh[0]==='heli'?[['Escolha a função e compre no PAINEL',LIVE.panelSeen||m!=='navio'],['Entre no helicóptero (segure E)',m!=='navio'],['Espere o rotor e suba (ESPAÇO)',m!=='navio'&&!(m==='heli'&&helis[0].landed&&helis[0].fromDeck&&cityDist(helis[0].pos)>CITY_R)]]:[['Escolha a função e compre no PAINEL',LIVE.panelSeen||m!=='navio'],['Entre no avião (segure E)',m!=='navio'],['Ligue o motor (segure E) e espere aquecer',m!=='navio'&&!(gnd&&(player.landState==='cold'||player.landState==='warm'))],['Acelere (R), solte o freio (ESPAÇO) e puxe (W)',m!=='navio'&&!gnd]];
-  const st=T?[...pre,['Voe até a cidade',m!=='navio'&&m!=='aviao'],[m==='saltando'?'Desça na cidade (ESPAÇO abre o paraquedas)':'Salte (segure J)',m==='chao'||m==='heli'||(armed&&m!=='saltando')],[mine||armed?'Plante no ponto A ou B (segure E)':'Proteja quem leva a bomba',armed],['Defenda a bomba até explodir',false]]
+  const st=T?[...pre,['Voe até a cidade',m!=='navio'&&m!=='aviao'],[m==='saltando'?'Desça na cidade (ESPAÇO abre o paraquedas)':'Salte (segure J)',m==='chao'||m==='heli'||(armed&&m!=='saltando')],[mine||armed?'Plante no ponto A, B ou C (segure E)':'Proteja quem leva a bomba',armed],['Defenda a bomba até explodir',false]]
     :[...pre,['Derrube quem leva a bomba',BOMB.state!=='carried'||LIVE.mode[BOMB.holder]!=='aviao'],[m==='saltando'?'Desça na cidade (ESPAÇO abre o paraquedas)':'Salte (segure J)',m==='chao'||m==='heli'],[armed?'Desarme a bomba (segure E)':'Impeça o plantio nos pontos A e B',false]];
   let cur=st.findIndex(x=>!x[1]); if(m==='morto') cur=-1;
   if(LIVE.board||R.round>2||cur<0){ el.style.display='none'; return; }

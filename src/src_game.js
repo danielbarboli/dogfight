@@ -786,7 +786,7 @@ function renderLiveBuy(){
   const money=()=>DEV_FREE?'∞ (modo teste)':'$'+me.money;
   $('bside').textContent=(T?'TERRORISTAS':'POLÍCIA (CT)')+' · '+(T?TEAM_N.A:TEAM_N.D)+' contra '+(T?TEAM_N.D:TEAM_N.A); $('bside').className='tag '+me.team;
   $('btitle').textContent='PARTIDA '+R.partida+' · ROUND '+(R.ally+R.enemy+1);
-  $('bobj').innerHTML=T?'Decole do seu navio, voe até a cidade e salte (segure J). Longe da cidade você salta de wingsuit; perto, de paraquedas. No chão, leve a bomba '+ICO.bomb+' até o ponto A ou B e segure E para plantar.':'Decole do seu navio e derrube quem leva a bomba '+ICO.bomb+'. Se eles saltarem, salte também e impeça o plantio — ou desarme a bomba (segure E). Helicópteros pousados na cidade podem ser pegos por qualquer um.';
+  $('bobj').innerHTML=T?'Decole do seu navio, voe até a cidade e salte (segure J). Longe da cidade você salta de wingsuit; perto, de paraquedas. No chão, leve a bomba '+ICO.bomb+' até o ponto A, B ou C e segure E para plantar.':'Decole do seu navio e derrube quem leva a bomba '+ICO.bomb+'. Se eles saltarem, salte também e impeça o plantio — ou desarme a bomba (segure E). Helicópteros pousados na cidade podem ser pegos por qualquer um.';
   $('bscore').innerHTML='PARTIDAS <span class="'+me.team+'">'+R.mA+'</span> × <span>'+R.mE+'</span> · ROUNDS '+R.ally+' × '+R.enemy+' (melhor de 5)';
   $('bmoney').textContent=money();
   const tabs=[['veiculo','VEÍCULO'],['soldado','SOLDADO'],['aviao','AVIÃO'],['heli','HELICÓPTERO']].map(t=>'<button class="ltab'+(tab===t[0]?' on':'')+'" data-tab="'+t[0]+'">'+t[1]+'</button>').join('');
