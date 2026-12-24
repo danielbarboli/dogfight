@@ -39,8 +39,8 @@ function zipStep(f,dt){ const Z=f.zp, c=Z.c; if(!zipOK(c)){ f.zp=null; knock(f,c
 function zipOff(f,jump){ const Z=f.zp; f.zp=null; f.vy=jump?9:4; f.mom=time+(jump?.7:.2); f.vel.multiplyScalar(jump?.9:.35); f.jT=time; }
 
 /* ---------- toldo faz quicar ---------- */
-const AWN=[]; function awnBuild(){ if(AWN.length) return; for(const h of city.houses) for(const a of h.g.userData.awn||[]) AWN.push({h,x:CITY.x+h.x+a[0],z:CITY.z+h.z+a[1],hx:a[2],y:CITY.y+a[3]}); }
-function awnTick(f,y0){ if(f.vy>-7||f.pos.y>CITY.y+9||y0<CITY.y+3) return; for(const a of AWN){ if(!a.h.alive||wOpen(a.h)) continue; if(y0<a.y||f.pos.y>a.y||Math.abs(f.pos.x-a.x)>a.hx+.5||Math.abs(f.pos.z-a.z)>2) continue; f.pos.y=a.y+.1; const v=-f.vy; f.vy=Math.min(27,9+v*.72); f.dv=null; f.jT=time; f.sq=-1; f.grounded2=false; solCloth(f.pos,f.vel,0xf6f1e4,3); jSnd(f,1.6,240,520,.2); if(jMe(f)) popup('BOING!',f.pos.clone().setY(f.pos.y+4)); return; } }
+const AWN=[]; function awnBuild(){ if(AWN.length) return; for(const h of city.houses) for(const a of h.g.userData.awn||[]) AWN.push({h,x:CITY.x+h.x+a[0],z:CITY.z+h.z+a[1],hx:a[2],y:CITY.y+a[3],c:a[4]}); }
+function awnTick(f,y0){ if(f.vy>-7||f.pos.y>CITY.y+9||y0<CITY.y+3) return; for(const a of AWN){ if(!a.h.alive||a.torn||a.gone) continue; if(y0<a.y||f.pos.y>a.y||Math.abs(f.pos.x-a.x)>a.hx+.5||Math.abs(f.pos.z-a.z)>2) continue; f.pos.y=a.y+.1; const v=-f.vy; f.vy=Math.min(27,9+v*.72); f.dv=null; f.jT=time; f.sq=-1; f.grounded2=false; awnHit(a,v); solCloth(f.pos,f.vel,0xf6f1e4,3); jSnd(f,1.6,240,520,.2); if(jMe(f)) popup('BOING!',f.pos.clone().setY(f.pos.y+4)); return; } }
 
 /* ---------- liga tudo no boneco ---------- */
 { const P=Fighter.prototype, u0=P.update, c0=P.canShoot, s0=P.spawn, d0=P.die; P.spawn=function(){ this.ld=this.zp=null; this.rp=null; return s0.apply(this,arguments); }; P.die=function(){ const r=d0.apply(this,arguments); if(!this.alive) this.ld=this.zp=null; return r; }; P.canShoot=function(){ return !this.ld&&c0.call(this); };
