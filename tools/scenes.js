@@ -345,3 +345,8 @@ exports.px_city=ATT(1154,330,3.14)+exports.px;
 exports.att_city=ATT(1154,330,3.14);
 exports.ls=RUN(400)+`{ try{ liveSteps(); }catch(e){ console.log('#LS ERR '+e.stack); } const el=document.getElementById('lvsteps'); console.log('#LS '+(el?el.style.display+' | '+el.innerText.replace(/\\n/g,' / '):'sem el')+' | board '+!!LIVE.board+' apg '+apgLive()+' panel '+!!LIVE.panel+' modo '+LIVE.mode[0]+' auto '+LIVE.auto+' fase '+R.phase); }`;
 exports.ls2=RUN(120)+`{ const el=document.getElementById('lvsteps'); console.log('#LS2 '+(el?el.style.display+' '+el.innerText.slice(0,60):'sem el')); }`;
+/* volta pelo mapa: o jogador é levado a cada ponto e a foto é da câmera do jogo */
+{ const P=[]; const B=[[0,60,3.1],[0,-60,0],[60,5,-1.6],[-60,5,1.6],[120,-20,-2.2],[-115,60,2.2],[-18,-74,.6],[150,58,-1],[84,100,2.6],[0,150,3.1],[-90,-87,.8],[176,-5,-1.6],[40,84,1],[-150,-5,1.6]]; B.forEach(q=>P.push([1150+q[0],250+q[1],q[2]]));
+  const A=[[0,30,3.1],[60,4,-1.6],[-60,-4,1.6],[-100,40,2.4],[100,-50,-.8],[4,90,3.1],[-4,-90,0],[-128,6,1.6],[48,60,2],[150,4,-1.6],[-98,-70,0],[100,70,3.1]]; A.forEach(q=>P.push([-230+q[0],1130+q[1],q[2]]));
+  [[560,470,-2.2],[500,592,.4],[610,372,2],[660,420,0],[474,650,1],[640,640,2.6]].forEach(q=>P.push(q));
+  P.forEach((q,i)=>{ exports['v'+String(i).padStart(2,'0')]=ATT(q[0],q[1],q[2],10); }); exports.__tour=P.length; }
