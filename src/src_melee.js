@@ -536,7 +536,7 @@ function fireRay(sh,o,d,W){
   if(hitH){ end=o.clone().addScaledVector(d,best); hitH.hit(hitHP,W.dmg*.35,sh,end); for(let i=0;i<8;i++) pSpark(end.x,end.y,end.z,30); if(sh.isPlayer){ hitMark(false); } }
   _ka.copy(o).addScaledVector(d,2.5); if(sh.isPlayer&&mcam.fp&&VM.g&&sh instanceof Fighter){ VM.tip(_ka); } else if(sh.gunMesh){ sh.gunMesh.localToWorld(_ka.set(0,.01,sh.gunMesh.userData.tip||.6)); }
   if(sh.isPlayer||Math.random()<.3||W===MWEAP.sniper) tracer(_ka,end);
-  if(hitF){ const dm=R.stage==='live'?(sh.guard?.35:sh.isPlayer&&!sh.botCtl?1:.8):1; hitF.hit(hitP,W.dmg*dm*(1-Math.min(.35,best/W.range*.35)),sh,end,d); sfx.hit(end); }
+  if(hitF){ const dm=R.stage==='live'?(sh.mor?.18:sh.guard?.15:sh.isPlayer&&!sh.botCtl?1:.8):1; hitF.hit(hitP,W.dmg*dm*(1-Math.min(.35,best/W.range*.35)),sh,end,d); sfx.hit(end); }
   else if(w.hit&&!hitH){ const n=w.hit==='ground'?_kb.set(0,1,0):boxNormal(w.hit,end); bulletHole(end,n.clone()); for(let i=0;i<9;i++) pSpark(end.x,end.y,end.z,22); for(let i=0;i<2;i++) smokeS.add(end.x,end.y,end.z,n.x*4+rand(-2,2),n.y*4+rand(0,3),n.z*4+rand(-2,2),rand(.4,.7),rand(.4,.7),rand(1.2,1.8),DUST0,DUST1,.4,-2,.6); if(camera.position.distanceTo(end)<120) sfx.hit(end);
     if(w.hit!=='ground'&&w.hit.house) hitHouseWall(w.hit.house,end); if(w.hit.dyn) dynShot(w.hit.dyn,end,d); if(w.hit.wl) wallShot(w.hit.wl,end,W.dmg,d); }
 }

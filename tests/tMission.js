@@ -1,5 +1,5 @@
 const {T,key,click,step}=require('./run_real.js');
-const errs=[]; console.error=(...a)=>errs.push(String(a[0]));
+const errs=[]; console.error=(...a)=>errs.push(String(a[0])+' '+String(a[1]&&a[1].stack||a[1]||'').slice(0,500));
 const F=T.fighters[0], P=T.planes[0], V=T.THREE.Vector3, C=T.CITY; let ok=0, bad=0;
 const chk=(nome,c,extra)=>{ console.log((c?'  ✓ ':'  ✗ ')+nome+(extra?' — '+extra:'')); c?ok++:bad++; };
 function untilT(cond,sec){ let n=0; while(!cond()&&n<sec*60){ step(1); n++; } return n/60; }
@@ -21,7 +21,7 @@ chk('aviso de zona de salto',T.LIVE.jour.avisoSalto===true);
 hold('KeyJ',45); chk('saltou',T.LIVE.mode[0]==='saltando');
 t=untilT(()=>T.LIVE.mode[0]==='chao',120); chk('pousou na cidade',T.LIVE.mode[0]==='chao'&&Math.hypot(F.pos.x-C.x,F.pos.z-C.z)<260,'em '+t.toFixed(0)+' s');
 chk('ainda com a bomba',T.BOMB.holder===0&&T.BOMB.state==='carried'); if(!(T.BOMB.holder===0&&T.BOMB.state==='carried')) console.log('   diário:',JSON.stringify((T.LIVE.log||[]).slice(-14)),'bomba',T.BOMB.state,T.BOMB.holder,'vivo',F.alive,'hp',F.hp,'modo',T.LIVE.mode[0]);
-for(const g of T.GUARDS) g.hp=1e9;
+for(const g of T.GUARDS){ g.hp=1e9; g.alive=false; g.spawned=false; if(g.g) g.g.visible=false; } // este teste é do caminho da missão; guardas e moradores atirando têm o teste deles (tMor)
 const s1=T.LIVE.site; F.dn=F.gu=F.rag=null; F.pos.set(C.x+s1.x,C.y+s1.y+1,C.z+s1.z); F.vel.set(0,0,0); step(10); hold('KeyE',290);
 chk('plantou no ponto '+s1.name,T.C4.state==='armed'&&T.LIVE.jour.plantou);
 T.C4.t=.3; F.pos.x+=210; step(120);

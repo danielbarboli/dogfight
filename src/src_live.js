@@ -644,7 +644,7 @@ function guardAI(g,dt){ const A=g.gai; g.in.x=0; g.in.z=0; g.in.walk=true; g.in.
   if(dp>3){ const wy=Math.atan2(g.post.x-g.pos.x,g.post.z-g.pos.z); g.yaw+=clamp(angTo(wy-g.yaw),-5*dt,5*dt); g.in.z=1; }
   else { A.scan+=dt*.35; g.yaw+=Math.sin(A.scan)*.6*dt; g.pitch*=.95; } }
 function guardsUpdate(dt){ if(R.stage!=='live') { GUARDS.forEach(g=>{ if(g.g.visible){ g.alive=false; g.g.visible=false; if(g.cshadow) g.cshadow.visible=false; } }); return; }
-  for(const g of GUARDS){ if(!g.spawned||!g.j) continue; if(g.alive) guardAI(g,dt); g.update(dt); } }
+  for(const g of GUARDS){ if(!g.spawned||!g.j) continue; if(g.alive){ guardAI(g,dt); if(g.trig&&R.phase==='play'){ const a=g.ammo[g.weapon]; if(a&&a.mag<=0){ a.res=Math.max(a.res,60); g.reload(); } else g.shoot(); } } g.update(dt); } }
 function liveFoes(f){ return f.team==='A'?GUARDS:[]; }
 /* ---------- tripulação 5×5: caça de assalto (1 lugar), biplace (piloto + artilheiro), helicóptero (piloto + artilheiro) ---------- */
 const ROLES=['assalto','biplace','bi_art','heli','assalto','heli','biplace','bi_art','assalto','heli']; // por time: 3 caças de assalto, 2 biplaces com piloto E artilheiro, 3 helicópteros

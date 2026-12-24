@@ -1,6 +1,6 @@
 /* ================= SONS GRAVADOS: tiros, explosões, desabamento, motores, passos e ambiente (amostras do ElevenLabs em src_smpd.js) ================= */
 const SMP={b:{},n:0,T:{},lp:{},init:false,eOff:false,cOff:false,sn:0};
-const SMPG={stepc2:.45,stepg2:2.3,thud:1.2,reload:2.6,glass:1.2}; // acerto de volume entre amostras
+const SMPG={stepc1:.34,stepc2:.15,stepg1:.30,stepg2:.70,land:.55,boom:.78,boom2:.8,thud:1.2,reload:2.6,glass:1.2}; // acerto de volume entre amostras
 function smpInit(){ if(SMP.init||!AC||typeof atob!=='function'||!AC.decodeAudioData) return; SMP.init=true;
   for(const k in SMPD){ try{ const bin=atob(SMPD[k]), u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); const pr=AC.decodeAudioData(u.buffer,b=>{ SMP.b[k]=b; },()=>{}); if(pr&&pr.catch) pr.catch(()=>{}); }catch(e){} } }
 { const i0=initAudio; initAudio=function(){ i0.apply(this,arguments); smpInit(); }; }
@@ -11,11 +11,17 @@ function smp(name,vol,rate,gap){ const b=SMP.b[name]; if(!b) return false; if(!A
 function smpLoop(name){ let L=SMP.lp[name]; if(L) return L; const b=SMP.b[name]; if(!b||!AC||!master) return null; try{ const s=AC.createBufferSource(), g=AC.createGain(); s.buffer=b; s.loop=true; s.loopStart=.1; s.loopEnd=Math.min(b.duration-.02,.1+(SMPL[name]||b.duration-.3)); g.gain.value=0; s.connect(g); g.connect(master); s.start(0,.1); L=SMP.lp[name]={s,g}; }catch(e){ L=SMP.lp[name]={dead:1}; } return L; }
 function smpSet(name,gain,rate){ const L=smpLoop(name); if(!L||L.dead) return false; const t=AC.currentTime; try{ L.g.gain.setTargetAtTime(muted?0:Math.max(0,gain),t,.12); if(rate) L.s.playbackRate.setTargetAtTime(rate,t,.1); }catch(e){} return true; }
 function smpShot(f,W){ const nm=W===MWEAP.sniper?'sniper':W===MWEAP.pistola?'pistol':W===MWEAP.smg?'smg':'rifle'; if(!SMP.b[nm]) return false; const me=f.isPlayer&&!f.botCtl, a=f.isPlayer?1:Math.min(1,att(f.pos)*2.2); if(a<.03) return true; const v=a*(me?1:.8); if(nm==='pistol'){ smp('pistol',.6*v,rand(.95,1.05)); smp('smg',.42*v,rand(.76,.84)); } else smp(nm,(nm==='sniper'?.95:nm==='smg'?.5:.55)*v,rand(.94,1.06)); return true; }
-/* mar, vento e pássaros no lugar do chiado; devolve false enquanto as amostras não carregaram */
-function smpAmb(sea,wind,on,alt,coast){ if(!SMP.b.sea||!SMP.b.wind) return false; const A=SND.amb, t=AC.currentTime; try{ A.sea.g.gain.setTargetAtTime(0,t,.3); A.wind.g.gain.setTargetAtTime(0,t,.3); }catch(e){}
-  smpSet('sea',sea*4.6,1); smpSet('wind',wind*3.2,.85+clamp(alt/400,0,.5)); const night=typeof NIGHT!=='undefined'&&NIGHT.v>.5; if(SMP.b.birds){ smpSet('birds',on&&!night&&alt<70?.085*clamp(1.1-coast,.3,1):0,1); if(!night) SND.bird=9; } return true; }
+/* mar, vento e pássaros no lugar do chiado. O volume é refeito a cada quadro pela câmera (não fica preso quando a física da cidade está parada):
+   o mar só se ouve perto da água e do chão, e some dentro de aeronave em voo; o vento é discreto e os pássaros ficam ao fundo */
+function smpAmb(){ if(!SMP.b.sea||!SMP.b.wind) return false; const A=SND.amb, t=AC.currentTime; try{ A.sea.g.gain.setTargetAtTime(0,t,.3); A.wind.g.gain.setTargetAtTime(0,t,.3); }catch(e){} SND.bird=9; return true; }
+function smpAmbTick(){ if(!SMP.b.sea||!SMP.b.wind) return; const now=performance.now(); if(now<(SMP.at||0)) return; SMP.at=now+200; const c=camera.position, live=R.stage==='live', on=R.phase==='play'&&!muted&&!paused, m=live?LIVE.mode[0]:'aviao', ground=Math.max(0,terrainH(c.x,c.z)), alt=Math.max(0,c.y-ground);
+  const fly=m==='saltando'||((m==='aviao'||m==='passageiro'||!live)&&!(player&&player.landState))||(m==='heli'&&typeof helis!=='undefined'&&helis[0]&&!helis[0].landed);
+  let coast=0; if(on&&alt<50) for(let a=0;a<6.283;a+=.785){ if(terrainH(c.x+Math.cos(a)*90,c.z+Math.sin(a)*90)<.5) coast+=.125; }
+  const sea=on?Math.min(1,coast*1.5)*clamp(1-alt/42,0,1)*(fly?clamp(1-alt/14,0,1):1)*(.085+.02*Math.sin(time*.8)):0;
+  const wind=on?(fly?.022+clamp(alt/400,0,1)*.03:.010+clamp((c.y-60)/420,0,1)*.035):0, night=typeof NIGHT!=='undefined'&&NIGHT.v>.5;
+  smpSet('sea',sea,1); smpSet('wind',wind,.85+clamp(alt/400,0,.4)); if(SMP.b.birds) smpSet('birds',on&&!night&&!fly&&alt<45?.045*clamp(1.1-coast,.3,1):0,1); }
 /* motores: avião do jogador, helicóptero (o seu ou o mais perto) e carro */
-function smpTick(){ if(!AC||!SMP.init||!master||typeof SND==='undefined'||!SND.on) return;
+function smpTick(){ if(!AC||!SMP.init||!master||typeof SND==='undefined'||!SND.on) return; smpAmbTick();
   if(SMP.b.plane&&engA){ if(!SMP.eOff){ SMP.eOff=true; try{ engA.g.disconnect(); }catch(e){} }
     const on=inFlight()&&pMode()==='plane'&&player.alive&&!paused, ea=player.parts?player.parts.engine.alive&&player.fuel>0:false, rp=player.landState&&R.stage==='live'?(GSTATES[player.landState]?(player.rpm||0):1):1;
     const g=on?(ea?(.05+.05*player.throttle+(player.turboOn?.03:0))*rp:.012):(R.phase==='menu'&&player.alive?.03:0), f=on?(40+player.throttle*60+player.speed*.12)*(.35+.65*rp):70; smpSet('plane',g*3.2,clamp(f/92,.5,1.7)); }

@@ -37,7 +37,7 @@ function robotify(F){ if(!ROBOT.ready||!F.j) return false; const g=F.g, j=F.j;
   [j.hips,j.abd,j.spine,j.neck].forEach(strip); [j.aL,j.aR].forEach(a=>{ strip(a.sh); strip(a.el); strip(a.wr); strip(a.hd); }); [j.lL,j.lR].forEach(l=>{ strip(l.hp); strip(l.kn); strip(l.an); });
   const W=new THREE.Group(); W.scale.setScalar(.82); g.add(W); W.add(j.hips); F.rigW=W;
   if(!F.robot){ const m=THREE.SkeletonUtils.clone(ROBOT.scene); const sc=1.5/ROBOT.h; m.scale.setScalar(sc);
-    const mats=paintRobot(m,F.civ?[CIV_COLS[(F.name||'x').length%CIV_COLS.length],0xffffff]:F.guard?ROBO_COL.G:(ROBO_COL[F.team]||ROBO_COL.A));
+    const mats=paintRobot(m,F.civ||F.mor?[CIV_COLS[(F.name||'x').length%CIV_COLS.length],0xffffff]:F.guard?ROBO_COL.G:(ROBO_COL[F.team]||ROBO_COL.A));
     F.rmats=[...mats.values()]; F.robot=m; F.rmix=new THREE.AnimationMixer(m); F.ract={}; ['Idle','Walking','Running','Jump','Death','Wave','Punch','ThumbsUp','Yes','Dance'].forEach(n=>{ if(ROBOT.clips[n]){ const a=F.rmix.clipAction(ROBOT.clips[n]); F.ract[n]=a; } });
     F.ract.Death&&(F.ract.Death.setLoop(THREE.LoopOnce),F.ract.Death.clampWhenFinished=true); F.ract.Jump&&(F.ract.Jump.setLoop(THREE.LoopOnce),F.ract.Jump.clampWhenFinished=true);
     F.arms=robotArms(m); F.gear=null; if(!F.civ){ F.gear={}; const tm=F.guard?'D':F.team; ['vest','helmet','kit'].forEach(k=>{ const e=robotGearAdd(m,k,tm); if(e){ e.visible=false; e.userData.on=false; e.userData.t=1; F.gear[k]=e; } }); }
