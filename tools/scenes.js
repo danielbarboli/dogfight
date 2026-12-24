@@ -314,3 +314,12 @@ const IW=(x,y,z,a,b,c,f)=>`cam(${x},${y},${z},${a},${b},${c},${f||60});`;
 exports.r0=IW(560,190,230,-60,120,1000,64); exports.r1=IW(900,70,300,100,120,900,62); exports.r2=IW(330,300,1500,0,170,900,60); exports.r3=IW(80,330,700,900,0,300,66);
 exports.wf=AE(-8,150,6,-10,30,240,66); exports.r4=IW(330,120,1330,90,150,1150,60); exports.r5=`{ const p=ROAD.P[330], q=ROAD.P[352]; cam(p.x,p.y+7,p.z,q.x,q.y+4,q.z,66); }`; exports.r6=IW(300,260,800,-40,190,1000,66);
 exports.b0=IW(740,120,300,540,10,540,58); exports.b1=IW(640,21,400,500,20,500,66); exports.b2=IW(505,20,480,620,16,500,62); exports.b3=IW(565,22,285,560,22,420,60); exports.u0=EYE(10,-205,20,-60,12,-275,60); exports.u1=EYE(-30,-228,6,-60,14,-280,66);
+/* Operação Apagão: partida montada (gp primeiro) */
+exports.gp=`LIVE.mission='apg'; LIVE.start='navio'; LIVE.noHangar=true; newMatch('A'); startRound();`+RUN(240);
+const ATT=(x,z,yaw,n)=>`{ const F=fighters[0]; if(LIVE.mode[0]!=='chao') setMode(0,'chao',{pos:new V3(${x},20,${z}),why:'t'}); if(F.car) carOut(F); F.pos.set(${x},mGroundY(${x},${z},ZY(${x})+3),${z}); F.vel.set(0,0,0); F.hp=100; F.yaw=TPC.yaw=${yaw}; TPC.p=-.12; TPC.pos=null; }`+RUN(n||40);
+exports.g1=ATT(560,470,-2.2); exports.g2=ATT(500,592,.4); exports.g3=ATT(-150,1134,-1.57); exports.g4=ATT(1140,40,-2.6);
+exports.g5=`{ const F=fighters[0], q=ROAD.P[430], b=DYN.find(b=>b.car&&!b.gone&&!b.drv&&b.p.x<300); if(LIVE.mode[0]!=='chao') setMode(0,'chao',{pos:new V3(q.x,q.y,q.z)}); F.hp=100; b.p.set(q.x-q.tz*3,q.y+2,q.z+q.tx*3); b.q.setFromAxisAngle(UPY,Math.atan2(-q.tx,-q.tz)); b.v.set(q.tx*30,0,q.tz*30); b.w.set(0,0,0); b.chp=100; BOMB.holder=-1; carIn(F,b); TPC.yaw=Math.atan2(q.tx,q.tz); TPC.pos=null; keys.KeyW=true; }`+RUN(70)+`keys.KeyW=false;`;
+const NT=v=>`{ NIGHT.v=NIGHT.to=${v}; nightApply(); nightTick(0); }`;
+exports.n0=NT(.40)+IW(300,260,800,-40,190,1000,66); exports.n1=NT(1)+IW(300,260,800,-40,190,1000,66); exports.n2=NT(1)+AE(-4,40,7,30,12,-20,66); exports.n3=NT(1)+IW(700,90,300,480,10,540,60);
+exports.n4=NT(1)+`APG.on=true; APG.off=true; for(let i=0;i<240;i++) blackTick(1/20);`+IW(700,160,300,1150,20,250,60);
+exports.dbg=`console.log('# BPM',BPM&&BPM.length,BPM&&BPM.map(m=>m.geometry.attributes.position.count+':'+m.material.name).join(' '),'BPH',BPH,'mode',APG.on,JSON.stringify(APG.taken)); cam(620,40,430,520,16,480,60);`;
