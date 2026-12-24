@@ -283,7 +283,7 @@ function enterHeli(i,k,deck){ const H=helis[i];
     if(i===0&&!LIVE.auto) alertMsg('NO HELICÓPTERO! O rotor está ligando — <b>ESPAÇO</b> sobe · <b>W</b> frente · <b>J</b> salta'); return; }
   const P=PADS[k]; if(!P) return; H.fromDeck=false; H.team=planes[i].team; H.sc=HELI_SC; H.spawn(P.h.pos.clone(),P.h.yaw); H.root.scale.setScalar(HELI_SC); H.landed=true; H.grace=1; H.pad=k; H.unmanned=false; P.taken=i; P.h.root.visible=false;
   if(i===0&&!LIVE.auto) alertMsg('NO HELICÓPTERO! <b>ESPAÇO</b> sobe · <b>E</b> (pousado) sai · <b>J</b> salta'); }
-function parkHeli(i){ const H=helis[i], P=PADS[H.pad]; H.alive=false; H.root.visible=false; if(!P){ H.root.visible=true; const s=Math.cos(H.yaw), c=-Math.sin(H.yaw); LV1.set(H.pos.x+s*14,0,H.pos.z+c*14); clampCity(LV1); spawnGround(i,LV1,H.yaw,fighters[i].hp>0?fighters[i].hp:100); return; } P.taken=-1; P.h.pos.copy(H.pos); P.h.yaw=H.yaw; P.h.updateQ(); P.h.root.updateMatrixWorld(true); P.h.root.visible=true;
+function parkHeli(i){ const H=helis[i], P=PADS[H.pad]; H.alive=false; H.root.visible=false; if(!P){ H.root.visible=true; const s=Math.cos(H.yaw), c=-Math.sin(H.yaw); LV1.set(H.pos.x+s*9,0,H.pos.z+c*9); clampCity(LV1); spawnGround(i,LV1,H.yaw,fighters[i].hp>0?fighters[i].hp:100); return; } P.taken=-1; P.h.pos.copy(H.pos); P.h.yaw=H.yaw; P.h.updateQ(); P.h.root.updateMatrixWorld(true); P.h.root.visible=true;
   const s=Math.cos(H.yaw), c=-Math.sin(H.yaw); LV1.set(H.pos.x+s*14,0,H.pos.z+c*14); clampCity(LV1); spawnGround(i,LV1,H.yaw,fighters[i].hp>0?fighters[i].hp:100); }
 function padNear(F,r){ let best=-1, bd=r||16; PADS.forEach((P,k)=>{ if(P.gone||P.taken>=0) return; const d=Math.hypot(P.h.pos.x-F.pos.x,P.h.pos.z-F.pos.z); if(d<bd){ bd=d; best=k; } }); return best; }
 /* ---------- montagem do round ---------- */
@@ -891,7 +891,8 @@ function liveTPCamera(f,dt){
   // colisão de câmera: se há parede (contêiner, muro, casa) entre o personagem e onde a câmera quer ficar, puxa a
   // câmera pra frente da parede pra ela não atravessar. O lerp abaixo suaviza o puxão. Ignora o "chão" (já tratado).
   _tc4.subVectors(want,piv); const cDist=_tc4.length(); if(cDist>.1){ _tc4.multiplyScalar(1/cDist);
-    CAMR=true; const ch=rayWorld(piv,_tc4,cDist+.4); CAMR=false; /* poste e tronco finos não puxam a câmera */ if(ch.hit&&ch.hit!=='ground') want.copy(piv).addScaledVector(_tc4,Math.max(.5,ch.t-.7)); }
+    CAMR=true; const ch=rayWorld(piv,_tc4,cDist+.4); CAMR=false; /* poste e tronco finos não puxam a câmera */ if(ch.hit&&ch.hit!=='ground') want.copy(piv).addScaledVector(_tc4,Math.max(.5,ch.t-.7));
+    if(!f.deck){ const wd=want.distanceTo(piv), q=trunkRay(piv,_tc4,obsRay(piv,_tc4,wd)); if(q<wd) want.copy(piv).addScaledVector(_tc4,Math.max(.5,q)); } }
   { let bt=cDist; const L=mvNear(piv.x,piv.z)||[], L2=mvNear(want.x,want.z)||[]; for(const A of [L,L2]) for(const o of A){ if(!o.house||!o.house.alive) continue; const e=2.1; if(Math.abs(piv.x-o.x)<o.hx+e&&Math.abs(piv.z-o.z)<o.hz+e) continue; const t=rayBox(piv,_tc4,{x:o.x,z:o.z,hx:o.hx+e,hz:o.hz+e,y0:o.y0,y1:o.y1+1},bt); if(t>0&&t<bt) bt=t; } if(bt<cDist){ const wd=want.distanceTo(piv); /* medir antes de mexer no want */ want.copy(piv).addScaledVector(_tc4,Math.max(.5,Math.min(bt-.4,wd))); } } // beiral do telhado não entra na câmera
   const gy=Math.max(mGroundY(want.x,want.z,want.y+2),f.deck?f.deck.deckY:-99); if(want.y<gy+1.6) want.y=gy+1.6;
   // seguimento um pouco mais suave: absorve o tremidinho da posição do personagem (colisão/passo) em vez de copiar

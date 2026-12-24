@@ -620,7 +620,7 @@ function stageHud(dt){
   const bar=(lbl,f,alive)=>'<div class="pr'+(alive?'':' lost')+'"><span>'+lbl+'</span><div class="bar"><i style="width:'+Math.round(f*100)+'%;background:'+(f>.6?'var(--green)':f>.3?'var(--amber)':'var(--red)')+'"></i></div></div>';
   let html='<div class="t">'+(melee?'SOLDADO':'SEU HELICÓPTERO')+'</div>';
   if(melee){ const W=MWEAP[me.weapon], am=me.ammo&&me.ammo[me.weapon]; html+='<div class="bodies">'+bodySvg(me,'VOCÊ')+'<div class="hpbig"><b>'+Math.max(0,Math.ceil(me.hp||0))+'</b><small>VIDA</small>'+(me.items.armor?'<i>COLETE</i>':'')+(me.items.helmet?'<i>CAPACETE</i>':'')+'</div></div>';
-    html+='<div class="ammo"><span class="wn">'+W.name+'</span><span class="am"><b>'+(am?am.mag:0)+'</b> / '+(am?am.res:0)+'</span>'+(me.reloadT>0?'<span class="rl">RECARREGANDO…</span>':'')+'</div>';
+    html+='<div class="ammo"><span class="wn">'+W.name+'</span><span class="am"><b>'+(am?am.mag:0)+'</b> / '+(am?am.res:0)+'</span>'+(me.alive&&me.reloadT>0?'<span class="rl">RECARREGANDO…</span>':'')+'</div>';
     if(C4.on){ const need=R.stage==='live'?(me.items.kit?DEF_KIT:DEF_LIVE):(me.items.kit?3:5); html+='<div class="c4"><span>'+ICO.bomb+' BOMBA · PONTO '+C4.site.name+'</span><b class="'+(C4.t<10?'hot':'')+'">'+Math.max(0,C4.t).toFixed(1)+' s</b></div>'; if(C4.by===me) html+=bar('Desarmando',Math.min(1,C4.prog/need),true); else if(me.team==='D'&&me.alive&&me.pos.distanceTo(C4.pos)<6.5) html+='<div class="tip">Segure <b>E</b> para desarmar</div>'; } }
   const defs=melee?{}:HPARTS; for(const k in defs){ const p=me.parts&&me.parts[k]; if(!p) continue; html+=bar(defs[k].label,p.alive?p.hp/p.max:0,p.alive); }
   if(melee&&R.stage==='live'){ /* no modo missão o painel fica só com vida e arma */ }
@@ -632,7 +632,7 @@ function stageHud(dt){
   if(!melee&&me.alive){ $('cross').style.display='block'; $('cross').style.transform='translate('+innerWidth/2+'px,'+innerHeight/2+'px)'; } else $('cross').style.display='none';
   for(let i=1;i<L.length;i++){ const f=L[i], m=smk[i-1]; const ally=f.team===me.team; if(m.ally!==ally){ m.ally=ally; m.el.className='mk '+(ally?'al':'en'); m.el.innerHTML=ally?ALLY_MK:ENEMY_MK; }
     if(!f.alive||(melee&&!ally&&!(me.alive&&canSee(me,f)))){ m.el.style.display='none'; continue; }
-    if(melee&&(me.deck||f.deck)){ m.el.style.display='none'; continue; }
+    if(melee&&(me.deck||f.deck)||melee&&!me.alive&&R.stage==='live'&&LIVE.spec===i){ m.el.style.display='none'; continue; }
     const fd=f.pos.distanceTo(me.alive?me.pos:camera.position), wp=melee?_v1.copy(f.pos).setY(f.pos.y+(ally?7.6:4)):f.pos; placeTag(m.el,wp,{ally,name:f.name,dist:fd,near:melee?(ally?45:260):1400,size:melee?7:28,imp:!!f.hasBomb&&ally,pre:ICO.bomb+' '});
     const hp=m.el.querySelector('.hpb i'); if(hp) hp.style.width=(hpOf(f)*100)+'%'; }
   const sp=$('spec'); const dead=R.stage==='live'?pMode()==='dead':!me.alive; if(dead&&R.phase==='play'){ const sn=R.stage==='live'&&LIVE.spec>=0?planes[LIVE.spec].name:(R.spec&&R.spec.alive?R.spec.name:''); sp.style.display='block'; sp.innerHTML='VOCÊ CAIU · '+(sn?'ASSISTINDO <b>'+sn+'</b> · ESPAÇO troca':(RND.rv[player.team]>0?'reforço a caminho':'aguarde o fim do round')); } else sp.style.display='none';

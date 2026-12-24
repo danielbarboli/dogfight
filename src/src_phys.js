@@ -47,7 +47,7 @@ function rbSub(b,h){
       b.wt+=h; const buoy=b.wt<b.fl?1.9:Math.max(.55,1.9-(b.wt-b.fl)*.7); v.y+=GR*buoy*dep*h; const k=Math.max(0,1-(2.4+sp*.03)*dep*h); v.multiplyScalar(k); w.multiplyScalar(k); b.air=0; if(p.y<-8) b.gone=true; }
     return; }
   // parede (casa, muro, contêiner, navio): sai pela face mais próxima e perde velocidade nela
-  const L=colNear(p.x,p.z); if(L) for(let i=0;i<L.length;i++){ const o=L[i], rr=b.r*.55; if(o.house&&(!o.house.alive||o.house===b.own)) continue; if(p.y>=o.y1-.05||p.y<o.y0-2) continue; const dx=p.x-o.x, dz=p.z-o.z, px=o.hx+rr-Math.abs(dx), pz=o.hz+rr-Math.abs(dz); if(px<=0||pz<=0) continue;
+  if(b.sph) rbBoxes(b,h); const L=b.sph?null:colNear(p.x,p.z); if(L) for(let i=0;i<L.length;i++){ const o=L[i], rr=b.r*.55; if(o.house&&(!o.house.alive||o.house===b.own)) continue; if(p.y>=o.y1-.05||p.y<o.y0-2) continue; const dx=p.x-o.x, dz=p.z-o.z, px=o.hx+rr-Math.abs(dx), pz=o.hz+rr-Math.abs(dz); if(px<=0||pz<=0) continue;
     const pt=o.y1-p.y; if(pt<Math.min(px,pz)&&pt<b.r*.6) continue; // quase no topo: o contato de piso resolve
     let im; if(px<pz){ const s=Math.sign(dx||1); p.x+=s*px; im=-v.x*s; if(im>0){ v.x*=-b.e; v.z*=.8; w.z+=s*im*.25/b.r; } } else { const s=Math.sign(dz||1); p.z+=s*pz; im=-v.z*s; if(im>0){ v.z*=-b.e; v.x*=.8; w.x-=s*im*.25/b.r; } }
     if(im>b.hit) b.hit=im; if(o.wl&&im>13&&b.im<.9&&!b.wlb) wallHit(p,2.6,im*.22,im*.35); if(o.house&&im>18&&b.im<.9&&!b.hh){ b.hh=true; if(!b.own) damageHousesAt(p,3,4); else if(im>24) damageHousesAt(p,5,2.1); } }
@@ -55,14 +55,14 @@ function rbSub(b,h){
   // contato: cada ponto que afundou recebe impulso normal + atrito, aplicado fora do centro (é isso que faz tombar e rolar)
   if(terr&&Math.abs(p.x-CITY.x)+Math.abs(p.z-CITY.z)>300) pNormal(p.x,p.z,nn); else nn.copy(UPY);
   let pen=0, touch=0; const N=b.pts.length;
-  for(let i=0;i<N;i++){ r.copy(b.pts[i]).applyQuaternion(b.q); const wx=p.x+r.x, wy=p.y+r.y, wz=p.z+r.z, gy=nn.y>.999?pGround(wx,wz,Math.max(wy,p.y)):g0-((wx-p.x)*nn.x+(wz-p.z)*nn.z)/nn.y, d=(gy-wy)*nn.y; if(d<=-.02) continue; touch++; if(d>pen) pen=d;
+  for(let i=0;i<N;i++){ r.copy(b.pts[i]).applyQuaternion(b.q); const wx=p.x+r.x, wy=p.y+r.y, wz=p.z+r.z, gy=nn.y>.999?pGround(wx,wz,b.sph?wy-.6:Math.max(wy,p.y)):g0-((wx-p.x)*nn.x+(wz-p.z)*nn.z)/nn.y, d=(gy-wy)*nn.y; if(d<=-.02) continue; touch++; if(d>pen) pen=d;
     vc.crossVectors(w,r).add(v); const vn=vc.dot(nn); if(vn>=0) continue; if(-vn>b.hit) b.hit=-vn;
     rn.crossVectors(r,nn); const kn=b.im+rn.lengthSq()*b.ii*b.im, j=-(1+(vn<-3?b.e:0))*vn/kn; v.addScaledVector(nn,j*b.im); w.addScaledVector(rn,j*b.ii*b.im);
     t.copy(vc).addScaledVector(nn,-vn); const tl=t.length(); if(tl>.01){ t.multiplyScalar(1/tl); rt.crossVectors(r,t); const kt=b.im+rt.lengthSq()*b.ii*b.im, jt=Math.min(b.mu*j,tl/kt); v.addScaledVector(t,-jt*b.im); w.addScaledVector(rt,-jt*b.ii*b.im); } }
   if(pen>0) p.addScaledVector(nn,Math.min(pen,2)*.9);
   if(touch){ b.air=0; b.gr=true; const k=Math.max(0,1-1.6*h); w.multiplyScalar(k); if(v.lengthSq()<.5&&w.lengthSq()<.3&&nn.y>.75){ b.st+=h; if(touch<3&&b.st>.15&&(b.nu=(b.nu||0)+1)<9){ w.x+=rand(-1,1)*1.6; w.z+=rand(-1,1)*1.6; b.st=0; } /* equilibrado numa quina: desequilibra */ if(b.st>.3){ b.sleep=true; v.set(0,0,0); w.set(0,0,0); } } else b.st=0; } else b.st=0;
 }
-function rbKick(b,dx,dy,dz,spin){ b.nu=0; b.sleep=false; b.st=0; b.v.x+=dx; b.v.y+=dy; b.v.z+=dz; const s=spin||0; b.w.x+=dz*s+rand(-1,1)*s*2; b.w.z+=-dx*s+rand(-1,1)*s*2; b.w.y+=rand(-1,1)*s*3; }
+function rbKick(b,dx,dy,dz,spin){ b.nu=0; b.gt=0; b.bst=0; b.sleep=false; b.st=0; b.v.x+=dx; b.v.y+=dy; b.v.z+=dz; const s=spin||0; b.w.x+=dz*s+rand(-1,1)*s*2; b.w.z+=-dx*s+rand(-1,1)*s*2; b.w.y+=rand(-1,1)*s*3; }
 
 /* ---------- 3. pedacinhos: lascas, entulho e cápsulas numa malha instanciada só (uma chamada de desenho para todos) ---------- */
 const FLN=460, FL={m:null,a:[],i:0,top:0,n:0}; const FCOL=new THREE.Color();
