@@ -561,7 +561,7 @@ function bombOnBack(){ for(let i=0;i<fighters.length;i++){ const F=fighters[i], 
 function liveCenterBar(){ let el=document.getElementById('lvbar'); if(!el){ el=document.createElement('div'); el.id='lvbar'; el.style.cssText='position:fixed;left:50%;top:62%;transform:translateX(-50%);width:320px;display:none;z-index:6;text-align:center;font:800 13px system-ui,sans-serif;letter-spacing:.14em;color:#fff;text-shadow:0 1px 4px #000;pointer-events:none'; el.innerHTML='<div class="l"></div><div style="margin-top:6px;height:10px;border-radius:6px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.25);overflow:hidden"><i style="display:block;height:100%;width:0;background:#ffc83a"></i></div>'; document.body.appendChild(el); LIVE.barL=el.querySelector('.l'); LIVE.barI=el.querySelector('i'); }
   const me=fighters[0]; let lab='', f=0, col='#ffc83a';
   if(R.phase==='play'&&BOMB.holder===0&&BOMB.state==='carried'&&BOMB.prog>0){ lab=ICO.bomb+' PLANTANDO A BOMBA'; f=BOMB.prog/PLANT_T; }
-  else if(R.phase==='play'&&C4.on&&C4.state==='armed'&&C4.by===me&&C4.prog>0){ lab='DESARMANDO A BOMBA'; f=C4.prog/(me.items&&me.items.kit?DEF_KIT:DEF_LIVE); col='#46a8ff'; }
+  else if(R.phase==='play'&&C4.on&&C4.state==='armed'&&C4.by===me&&C4.prog>0){ lab='DESARMANDO A BOMBA'+(typeof APG!=='undefined'&&APG.on?' · <small>K: CORTAR O FIO (50% EXPLODE)</small>':''); f=C4.prog/(me.items&&me.items.kit?DEF_KIT:DEF_LIVE); col='#46a8ff'; }
   if(!lab){ el.style.display='none'; return; } if(!LIVE.barL||!LIVE.barI) return; el.style.display='block'; if(LIVE.barL.innerHTML!==lab) LIVE.barL.innerHTML=lab; LIVE.barI.style.width=Math.round(Math.min(1,f)*100)+'%'; LIVE.barI.style.background=col; }
 /* aviso de tecla: um só lugar, grande, perto do centro, com o anel enchendo enquanto segura */
 function keyPrompt(){ let el=LIVE.kp; if(!el){ el=LIVE.kp=document.createElement('div'); el.id='kp'; el.style.cssText='position:fixed;left:50%;bottom:7%;transform:translateX(-50%);z-index:6;display:none;align-items:center;gap:13px;pointer-events:none;font:700 16px Inter,"Segoe UI",system-ui,sans-serif;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.85)'; el.innerHTML='<div class="r" style="width:52px;height:52px;border-radius:50%;display:grid;place-items:center"><div class="c" style="width:42px;height:42px;border-radius:50%;background:#0d1c30;display:grid;place-items:center;font-weight:900;font-size:19px;text-shadow:none"></div></div><div class="t"></div>'; document.body.appendChild(el); LIVE.kpR=el.querySelector('.r'); LIVE.kpC=el.querySelector('.c'); LIVE.kpT=el.querySelector('.t'); }
@@ -902,6 +902,8 @@ function liveTPCamera(f,dt){
   const gy=Math.max(mGroundY(want.x,want.z,want.y+2),f.deck?f.deck.deckY:-99); if(want.y<gy+1.6) want.y=gy+1.6;
   // seguimento um pouco mais suave: absorve o tremidinho da posição do personagem (colisão/passo) em vez de copiar
   // cada micro-movimento, deixando a câmera mais estável/"profissional", sem ficar lenta a ponto de desgrudar
+  /* encostou em parede: a câmera chega perto na hora; livre de novo: volta devagar, sem pulo */
+  { const wd=want.distanceTo(piv); if(TPC.d===undefined||TPC.dF!==f) { TPC.d=wd; TPC.dF=f; } TPC.d=wd<TPC.d?wd:Math.min(wd,TPC.d+dt*(9+TPC.d*.5)); if(TPC.d<wd-.01){ _tc4.subVectors(want,piv).multiplyScalar(1/wd); want.copy(piv).addScaledVector(_tc4,TPC.d); const g2=Math.max(mGroundY(want.x,want.z,want.y+2),f.deck?f.deck.deckY:-99); if(want.y<g2+1.6) want.y=g2+1.6; } }
   if(!TPC.pos||TPC.pos.distanceTo(want)>40) TPC.pos=want.clone(); TPC.pos.lerp(want,1-Math.exp(-14*dt));
   if(!f.deck){ _tc4.subVectors(TPC.pos,piv); const L=_tc4.length(); if(L>.3){ _tc4.multiplyScalar(1/L); CAMR=true; const w=rayWorld(piv,_tc4,L+.3); CAMR=false; if(w.hit&&w.hit!=='ground'&&w.t-.45<L) TPC.pos.copy(piv).addScaledVector(_tc4,Math.max(.2,w.t-.45)); } } // nem no meio do movimento suave ela atravessa
   camera.position.copy(TPC.pos); camHide(f,Math.hypot(TPC.pos.x-f.pos.x,TPC.pos.y-f.pos.y-4.3,TPC.pos.z-f.pos.z));
@@ -909,7 +911,8 @@ function liveTPCamera(f,dt){
   // antes mirava a partir do "piv" (sem suavização), o que descolava o olhar da posição real da câmera a cada frame
   // e fazia a mira tremer enquanto a câmera ainda estava alcançando seu lugar (ex.: andando/virando rápido)
   camera.lookAt(_tc3.set(TPC.pos.x+fx*40,TPC.pos.y+fy*40,TPC.pos.z+fz*40));
-  camera.fov+=((f.scoped?36:62-6*k)-camera.fov)*Math.min(1,(f.scoped?9:7)*dt);
+  { const run=f===me&&f.alive&&!f.car&&(f.sprinting||f.sld>time)?(f.sld>time?5:3.2):0; TPC.fk=(TPC.fk||0)+(run-(TPC.fk||0))*Math.min(1,dt*4); }
+  camera.fov+=((f.scoped?36:62-6*k+(TPC.fk||0)*(1-k))-camera.fov)*Math.min(1,(f.scoped?9:7)*dt);
   // mira: no centro da tela, que é exatamente para onde camAim manda a bala
   const ch=$('xhair'); if(ch&&f===me&&me.alive){ ch.style.left='50%'; ch.style.top='50%'; ch.style.opacity=aim||mouse.down?1:.75; }
   return f.pos; }

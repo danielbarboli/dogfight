@@ -163,7 +163,7 @@ function rockTick(dt){ if(!RCK.length){ if(RCKM&&RCKM.count) RCKM.count=0; retur
 { const p0=physTick; physTick=function(dt){ p0(dt); if(dt>0) rockTick(dt); }; }
 
 /* ---------- a luz conta a história: dia → fim de tarde → noite ---------- */
-{ const n0=nightTick; nightTick=function(dt){ if(apgLive()&&R.phase==='play'){ if(!LIVE.boom.length) NIGHT.to=clamp((LIVE.t-110)/300,0,1)*.44; } n0(dt); }; }
+{ const n0=nightTick; nightTick=function(dt){ if(apgLive()&&R.phase==='play'){ if(!LIVE.boom.length) NIGHT.to=Math.max(typeof WTH!=='undefined'&&WTH.k==='tarde'?.5:0,clamp((LIVE.t-110)/300,0,1)*.44); } n0(dt); }; }
 
 /* ---------- radar derrubado: a polícia não vê inimigo no mapa ---------- */
 { const m0=meleeRadar; meleeRadar=function(me){ m0(me); if(!apgLive()) return; const cv=$('mmap'); if(!cv||!cv.getContext) return; const g=cv.getContext('2d'); if(!g||!g.save) return; if(APG.rad&&me.team==='D'){ g.save(); g.fillStyle='rgba(10,14,20,.86)'; g.beginPath(); g.arc(95,95,94,0,7); g.fill(); g.fillStyle='#ff6a5a'; g.font='800 15px Inter,system-ui,sans-serif'; g.textAlign='center'; g.fillText('SEM RADAR',95,99); for(let i=0;i<70;i++){ g.fillStyle='rgba(255,255,255,'+(Math.random()*.16)+')'; g.fillRect(Math.random()*190,Math.random()*190,2+Math.random()*16,1); } g.restore(); return; }

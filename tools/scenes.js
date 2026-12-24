@@ -359,3 +359,17 @@ exports.chr3=ATT(1150,310,3.1,10)+`{ const F=fighters[0], p=F.pos; cam(p.x+3,p.y
 exports.chr4=ATT(1150,310,3.1,10)+`{ const F=fighters[0], p=F.pos; cam(p.x-8,p.y+4,p.z-4,p.x,p.y+3,p.z,42); }`;
 exports.bch1=`cam(1290,6,120,1150,14,250,60);`; exports.bch2=`cam(1040,5,60,1150,20,250,60);`; exports.sea1=`cam(1500,4,-100,1150,30,250,60);`;
 exports.al1=ATT(-230+63,1130+40,3.1,10); exports.al2=ATT(-230+38,1130-46,0,10); exports.al3=ATT(-230+106,1130+40,1.6,10); exports.al4=ATT(-230-66,1130+88,1.6,10);
+/* derrubada no Alto e na praia: vários tempos da mesma queda */
+const BLD=(alto,n)=>`{ R.phase='play'; if(!window.__B){ const H=city.houses.filter(h=>h.alive&&h.hx&&!!h.alto===${alto}&&h.hp!==undefined&&h!==USINA.h&&h!==RADAR.h).sort((a,b)=>(b.h||0)-(a.h||0)); const h=H[${alto?6:2}]; window.__B=h; const cx=CITY.x+h.x, cz=CITY.z+h.z; let k=0; for(const o of [-.6,0,.6]) k+=wreckHit(h,new V3(cx+h.hx-1,ZY(cx)+3,cz+o*h.hz),3.6,17,13); for(const o of [-.6,0,.6]) k+=wreckHit(h,new V3(cx+o*h.hx,ZY(cx)+3,cz+h.hz-1),3.6,17,13); console.log('#blocos '+k); } const h=window.__B, cx=CITY.x+h.x, cz=CITY.z+h.z; `+TKK(n)+` cam(cx+52,ZY(cx)+24,cz+44,cx,ZY(cx)+10,cz,55); }`;
+exports.bA0=BLD(true,20); exports.bA1=BLD(true,50); exports.bA2=BLD(true,50); exports.bA3=BLD(true,200);
+exports.bP0=BLD(false,6); exports.bP1=BLD(false,60); exports.bP2=BLD(false,90); exports.bP3=BLD(false,220);
+exports.nm=`LIVE.forceAuto=true; newMatch("A");`+RUN(5)+`startRound();`+RUN(5);
+exports.bA4=`{ const h=window.__B, cx=CITY.x+h.x, cz=CITY.z+h.z; `+TKK(500)+` cam(cx+34,ZY(cx)+16,cz+30,cx,ZY(cx)+3,cz,55); console.log('#resto corpos '+WB.length+' pilha '+PILE.size+' cobertura '+COL.filter(o=>o.stub).length); }`;
+exports.bA5=`{ const h=window.__B, cx=CITY.x+h.x, cz=CITY.z+h.z; cam(cx-30,ZY(cx)+7,cz-26,cx,ZY(cx)+2,cz,60); }`;
+exports.wxr=`WTH.lock='chuva'; LIVE.forceAuto=true; newMatch("A");`+RUN(5)+`startRound();`+RUN(40)+ATT(1150,310,3.1,20);
+exports.wxf=`WTH.k='neblina'; if(WTH.rain) WTH.rain.visible=false; cam(900,120,700,1150,30,250,60);`;
+exports.wxf2=`WTH.k='neblina';`+ATT(1150,310,3.1,5);
+exports.aa1=`WTH.k='limpo'; { const a=AAG.L[0]; cam(a.x+9,a.y+5,a.z+10,a.x,a.y+1.5,a.z,50); }`;
+exports.aa2=`{ const a=AAG.L[2]; cam(a.x+26,a.y+14,a.z+30,a.x,a.y+1.5,a.z,50); }`;
+exports.fl1=`{ const f=fighters[0]; FLR.cd.A=FLR.cd.D=0; flareCall(f,new V3(f.pos.x+10,f.pos.y,f.pos.z-45)); }`+RUN(150)+ATT(1150,310,3.1,2);
+exports.sl1=`{ const P=ROAD.P; for(let i=10;i<P.length-10&&!SLD.L.length;i+=4) slideTry(new V3(P[i].x,P[i].y,P[i].z),1.5); const s=SLD.L[0]; console.log('#sld '+SLD.L.length); const q=roadNear(s.x,s.z), p=ROAD.P[q.i]; cam(s.x+p.tx*34+p.tz*4,s.y+12,s.z+p.tz*34-p.tx*4,s.x,s.y+1,s.z,55); }`;

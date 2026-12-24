@@ -393,11 +393,11 @@ class Fighter{
     // sangramento leve
     if(this.bleed>0){ this.hp-=this.bleed*dt*.6; this.bleed=Math.max(0,this.bleed-dt*.3); if(Math.random()<dt*this.bleed*4){ this.center(_cc); blood(_cc,3,3); if(Math.random()<.3) pool(this.pos,.4+Math.random()*.6); } if(this.hp<=0){ this.die(null,'sangue'); return; } }
     this.tickStumps(dt);
-    const cr=this.in.crouch?1:0; this.crouch+=(cr-this.crouch)*Math.min(1,dt*10);
+    const sld=this.sld>time?(this.sld-time)/.62:0; const cr=this.in.crouch||sld>0?1:0; this.crouch+=(cr-this.crouch)*Math.min(1,dt*(sld>0?18:10));
     const legF=Math.min(this.parts.legL.hp,this.parts.legR.hp)/100;
     const base=(this.deck?.74:1)*(this.civ?(this.in.sprint?SPRINT_CIV:RUN*.55):this.in.crouch?CROUCH:this.in.walk?WALK:RUN)*(this.legsCut?(this.legsCut>1?.25:.5):1);
     const dirK=this.in.z<-.1?.8:1;
-    const sp=base*dirK*(.6+.4*legF)*(this.defusing?0:1)*(this.scoped?.55:1);
+    const sp=sld>0?RUN*(.95+.5*sld)*(.6+.4*legF):base*dirK*(.6+.4*legF)*(this.defusing?0:1)*(this.scoped?.55:1);
     _v1.set(this.in.x,0,this.in.z); if(_v1.lengthSq()>1) _v1.normalize();
     const c=Math.cos(this.yaw), s=Math.sin(this.yaw); const wx=_v1.x*c+_v1.z*s, wz=-_v1.x*s+_v1.z*c;
     const wasAir=!this.grounded2, landV=this.vy||0, dir=this.in.wd; // a direção vem da tecla (mundo), não de para onde o corpo está virado
@@ -750,6 +750,8 @@ function readMeleeInput(me,dt){ me.in.wd=null;
   me.in.x=-((keys.KeyD?1:0)-(keys.KeyA?1:0)); me.in.z=(keys.KeyW?1:0)-(keys.KeyS?1:0); me.in.walk=!!(keys.ShiftLeft||keys.ShiftRight); me.in.crouch=!!(keys.ControlLeft||keys.KeyC);
   if(meleePrep>0||(R.stage==='live'&&LIVE.panel)){ me.in.x=0; me.in.z=0; }
   if(R.stage==='live'&&!mcam.fp) liveMoveInput(me,dt);
+  /* deslizar: agachar no meio da corrida joga o boneco no chão por um instante, mais rápido e mais baixo (bom para entrar atrás de cobertura) */
+  if(R.stage==='live'){ const cr=me.in.crouch; if(cr&&!me.crW&&me.sprinting&&me.grounded2&&!(me.sldCd>time)&&!me.car&&!me.planting&&!me.defusing){ me.sld=time+.62; me.sldCd=time+1.5; me.sldD=me.in.wd?me.in.wd.slice():[Math.sin(me.yaw),Math.cos(me.yaw)]; if(typeof liveLandFx==='function') liveLandFx(me,-10); if(AC&&!muted) noise(.05,.3,700,.6,'bandpass',260); } me.crW=cr; if(me.sld>time){ me.in.wd=me.sldD; me.in.z=1; me.in.x=0; me.in.crouch=true; } }
   else if(!mouse.locked&&mouse.px!==undefined){ const nx=mouse.px/innerWidth*2-1, ny=mouse.py/innerHeight*2-1; if(Math.abs(nx)>.15) me.yaw-=Math.sign(nx)*(Math.abs(nx)-.15)*3.2*dt; me.pitch+=(-ny*.6-me.pitch)*Math.min(1,dt*3); }
   me.target=nearestFoe(me);
   const W=MWEAP[me.weapon];
