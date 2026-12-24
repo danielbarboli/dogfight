@@ -1399,7 +1399,7 @@ function damageHousesAt(wp,rad,dmg,by){
   for(const h of city.houses){ if(!h.alive||alto&&!h.tower) continue;
     if(h.hp===undefined){ h.hp=h.hpMax=10; } // torre d'água / celeiro não tinham hp: dá um padrão pra serem destrutíveis também
     const reach=rad+(h.hx||6)*.5, d=HYP(h.x-lx,h.z-lz); if(d>reach) continue; const gun=dmg<2; h.wp=wp.clone?wp.clone():new V3(wp.x,wp.y,wp.z); if(by) h.by=by;
-    if(gun&&d>(h.hx||6)+(h.hz||6)) continue; h.hp-=gun?dmg*.12:dmg*(1-d/reach*.85); // bala só lasca o ponto atingido; explosão abala a casa toda
+    if(gun&&d>(h.hx||6)+(h.hz||6)) continue; h.hp-=gun?dmg*.05:dmg*(1-d/reach*.85); // bala só lasca o ponto atingido; explosão abala a casa toda
     if(h.hp>0) wreckHit(h,h.wp,gun?1.3:rad*.27,gun?dmg*.8:dmg*1.5,gun?5:9+rad*.35);
     if(h.hp<=0) collapseHouse(h);
   }
