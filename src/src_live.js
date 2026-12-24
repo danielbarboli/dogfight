@@ -363,7 +363,7 @@ function livePlayerHolds(dt){
       else if(act==='task'){ (LIVE.prep[0]||(LIVE.prep[0]={}))[LIVE.task]=true; sfx.buy&&sfx.buy(); alertMsg(PREP_T[LIVE.task][0]+' ✓'+(prepDone(0)?' — TUDO PRONTO, PODE EMBARCAR':'')); }
       else if(act==='panel') openPanel(); else if(act==='engine') LIVE.eStart=true; else if(act==='board'){ if(LIVE.veh[0]==='gun'){ closePanel(); if(!hostOnDeck(0)||!startBoard(0)) setMode(0,'passageiro',{why:'embarcou',deck:true}); } else if(LIVE.veh[0]==='heli'){ startBoard(0); } else startBoard(0); } else if(act==='heli') setMode(0,'heli',{pad:padNear(F,16),why:'pegou helicóptero'}); else setMode(0,'chao',{why:'saiu do helicóptero'}); } }
   else LIVE.eHold=0;
-  if(m==='aviao'&&player.alive&&!player.landState&&player.fuel<=0) setMode(0,'saltando',{why:'sem combustível'});
+  if(m==='aviao'&&player.alive&&!player.landState&&player.fuel<=0) LIVE.ePrompt='SEM MOTOR: plane e pouse de barriga na praia ou na grama · segure <b>J</b> para saltar';
 }
 /* ---------- bots: quando saltar do avião, quando pegar helicóptero ---------- */
 function liveBrains(dt){
@@ -883,7 +883,7 @@ function liveMoveInput(me,dt){
 function liveTPCamera(f,dt){
   if(TPC.init!==f.g&&f!==fighters[0]){ /* assistindo outro: a câmera segue o olhar dele */ TPC.yaw+=angTo(f.yaw-TPC.yaw)*Math.min(1,dt*3); }
   const me=fighters[0], aim=f===me&&f.alive&&!!(mouse.right||me.scoped); TPC.aimK+=((aim?1:0)-TPC.aimK)*Math.min(1,dt*9);
-  const k=TPC.aimK, dist=(f.alive?15-(f.scoped?6.6:6)*k:20)*(f.deck?.74:1), side=2.5+(f.scoped?.35:.7)*k, cp=Math.cos(TPC.p), fx=Math.sin(TPC.yaw)*cp, fy=Math.sin(TPC.p), fz=Math.cos(TPC.yaw)*cp;
+  const k=TPC.aimK, dist=(f.car?22:f.alive?15-(f.scoped?6.6:6)*k:20)*(f.deck?.74:1), side=2.5+(f.scoped?.35:.7)*k, cp=Math.cos(TPC.p), fx=Math.sin(TPC.yaw)*cp, fy=Math.sin(TPC.p), fz=Math.cos(TPC.yaw)*cp;
   const rx=-Math.cos(TPC.yaw), rz=Math.sin(TPC.yaw);
   const piv=_tc1.set(f.pos.x,f.pos.y+(6.4-k*.4)*(f.sz||1),f.pos.z); // o ombro só sai para o lado até onde não há parede
   { let sd=side; if(!f.deck){ CAMR=true; const w=rayWorld(piv,_tc4.set(rx,0,rz),side+1); CAMR=false; if(w.hit&&w.hit!=='ground') sd=Math.max(0,w.t-1); } piv.x+=rx*sd; piv.z+=rz*sd; }
