@@ -307,3 +307,8 @@ exports.w0=`{ ${RDF} b.p.set(CITY.x+3,CITY.y+2.1,CITY.z+196); b.q.setFromAxisAng
 exports.w1=`{ const b=fighters[0].car||DYN.find(b=>b.car); cam(b.p.x-6,b.p.y+1.4,b.p.z-6,b.p.x,b.p.y-.2,b.p.z,44); }`;
 exports.w2=`{ const f=fighters[0]; if(f.car) carOut(f); f.botCtl=false; const h=AWN[4].h, L=AWN.filter(a=>a.h===h&&a.q===AWN[4].q); awnTear(L[0]); for(let i=0;i<70;i++) awnAnim(1/60); const a=L[Math.min(1,L.length-1)]; for(let i=0;i<9;i++) glassMark(h,new V3(a.x+rand(-7,7),CITY.y+rand(2,5),a.z-a.q*1.4),new V3(0,0,-a.q)); cam(a.x+6,CITY.y+5,a.z+a.q*17,a.x,CITY.y+4,a.z,52); }`;
 exports.w3=`{ const h=helis[1], q=DYN.filter(b=>b.car)[3]; h.build(); h.alive=true; h.root.visible=true; h.sc=2.3; h.root.scale.setScalar(2.3); h.team='A'; h.pos.set(CITY.x+8,CITY.y+52,CITY.z+60); h.q.set(0,0,0,1); h.root.position.copy(h.pos); h.root.updateMatrixWorld(true); HOOK.h=h; HOOK.w=fighters[1]; HOOK.on=true; hookAnchor(h,HOOK.p); HOOK.p.y-=14; HOOK.v.set(0,0,0); HOOK.o={b:q,y:0,w:0}; for(let i=0;i<20;i++){ h.vel.set(0,0,0); physTick(1/60); } wheelPut(q,0); cam(CITY.x+34,CITY.y+34,CITY.z+92,CITY.x+8,CITY.y+38,CITY.z+60,58); }`;
+/* cidade do alto: posições no sistema da vila */
+const AE=(x,z,y,a,b,c,f)=>`cam(ALTO.x+(${x}),ALTO.y+${y},ALTO.z+(${z}),ALTO.x+(${a}),ALTO.y+${b},ALTO.z+(${c}),${f||62});`;
+exports.a0=AE(150,150,95,-10,0,-10,58); exports.a1=AE(100,4,6,20,9,-2); exports.a2=AE(-4,34,6,30,12,-20,66); exports.a3=AE(20,92,6,-60,9,80); exports.a4=AE(100,60,7,118,12,20,60); exports.a5=AE(-150,40,8,-60,10,-10);
+const IW=(x,y,z,a,b,c,f)=>`cam(${x},${y},${z},${a},${b},${c},${f||60});`;
+exports.r0=IW(560,190,230,-60,120,1000,64); exports.r1=IW(900,70,300,100,120,900,62); exports.r2=IW(330,300,1500,0,170,900,60); exports.r3=IW(80,330,700,900,0,300,66);
