@@ -614,7 +614,7 @@ const GUARDS=[]; const _gv1=new V3(), _gv2=new V3();
 function guardPosts(){ const out=[];
   SITES.forEach((st,k)=>{ const sp=sitePos(st);
     const angs=[0.3,2.4,4.4,1.4]; let n=0;
-    for(const a0 of angs){ if(n>=3) break; for(let tr=0;tr<10;tr++){ const a=a0+tr*.35, r=44+tr*3, x=sp.x+Math.cos(a)*r, z=sp.z+Math.sin(a)*r;
+    for(const a0 of angs){ if(n>=(APG.on?1:3)) break; for(let tr=0;tr<10;tr++){ const a=a0+tr*.35, r=44+tr*3, x=sp.x+Math.cos(a)*r, z=sp.z+Math.sin(a)*r;
       if(!APG.on&&Math.hypot(x-CITY.x,z-CITY.z)>232) continue; const gy=mGroundY(x,z,ZY(x)+3);
       if(COL.some(o=>!(o.house&&!o.house.alive)&&o.y1>gy+1.5&&Math.abs(x-o.x)<o.hx+3&&Math.abs(z-o.z)<o.hz+3)) continue;
       out.push({x,z}); n++; break; } } });
