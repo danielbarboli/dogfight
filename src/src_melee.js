@@ -406,7 +406,7 @@ class Fighter{
     if(R.stage==='live'&&this.grounded2){ this.lastG=time; if(this.jumpBuf&&time-this.jumpBuf<.16){ this.jumpBuf=0; jJump(this); } else if(wasAir&&landV<-9) liveLandFx(this,landV); }
     if(this.deck) deckClamp(this); else { const lx=this.pos.x-CITY.x, lz=this.pos.z-CITY.z, dc=Math.hypot(lx,lz); if(dc>326&&!APG.on){ this.pos.x=CITY.x+lx*326/dc; this.pos.z=CITY.z+lz*326/dc; } }
     this.sprinting=!this.in.walk&&!this.in.crouch&&Math.hypot(this.vel.x,this.vel.z)>RUN*.7;
-    if(!this.civ&&this.sprinting&&this.grounded()){ const st=Math.floor(this.walk/Math.PI); if(st!==this.stepN){ this.stepN=st; if(AC&&!muted){ const a=this.isPlayer?.1:Math.min(.22,att(this.pos)*.9); if(a>.015) noise(a,.07,this.isPlayer?420:520,.9,'lowpass',160); } } }
+    if(!this.civ&&!(this.isPlayer&&!this.botCtl)&&this.sprinting&&this.grounded()){ const st=Math.floor(this.walk/Math.PI); if(st!==this.stepN){ this.stepN=st; if(AC&&!muted){ const a=this.isPlayer?.1:Math.min(.22,att(this.pos)*.9); if(a>.015) noise(a,.07,this.isPlayer?420:520,.9,'lowpass',160); } } }
     this.g.rotation.set(0,this.yaw,0);
     // longe da câmera anima menos vezes (economiza CPU sem ninguém perceber)
     const cd2=this.pos.distanceToSquared(camera.position); if(cd2<90000||this===fighters[0]){ this.animT=0; this.animate(dt); } else { this.animT=(this.animT||0)+dt; if(this.animT>=(cd2>640000?.2:.066)){ this.animate(this.animT); this.animT=0; } }
