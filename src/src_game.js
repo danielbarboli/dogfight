@@ -1009,7 +1009,7 @@ const DQ={ema:1/60,t:0,good:0,L:[],cpu:0,wait:6,cap:0,pr:0};
 /* qualidade automática: mede a MEDIANA dos quadros (engasgo de carregamento não conta), nunca tira o antisserrilhado e só mexe na nitidez
    se a placa de vídeo for mesmo o gargalo. Antes, o engasgo da abertura derrubava a imagem para o pior nível e ela ficava serrilhada */
 const QPR=[1,1,.94,.89,.84,.78,.7];
-function dqLevel(n){ DQ.lv=n; FX.quality=n>=1?1:2; const sm=n>=4?1024:2048; if(sun.shadow.mapSize.x!==sm){ sun.shadow.mapSize.set(sm,sm); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } } const pr=DQ.cap*QPR[Math.min(6,n)]; if(Math.abs(pr-DQ.pr)>.01){ DQ.pr=pr; renderer.setPixelRatio(pr); FX.resize(); } }
+function dqLevel(n){ DQ.lv=n; FX.quality=n>=1?1:2; VGEO=n>=5?.5:n>=3?.68:n>=2?.84:1; const sm=n>=4?1024:2048; if(sun.shadow.mapSize.x!==sm){ sun.shadow.mapSize.set(sm,sm); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } } const pr=DQ.cap*QPR[Math.min(6,n)]; if(Math.abs(pr-DQ.pr)>.01){ DQ.pr=pr; renderer.setPixelRatio(pr); FX.resize(); } }
 const LIM=1/55;
 let _frErr=0;
 function frame(now){

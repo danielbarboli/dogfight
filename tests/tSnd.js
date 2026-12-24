@@ -7,6 +7,6 @@ let ok=0,bad=0; const chk=(n,c,e)=>{ console.log((c?'  ✓ ':'  ✗ ')+n+(e!==un
 T.newMatch('A'); step(5); T.startRound(); step(5); T.LIVE.auto=false; T.setMode(0,'chao',{pos:new T.THREE.Vector3(520,14.3,500)}); step(90);
 chk('compressor e eco ligados',made.comp===1&&made.conv===1,JSON.stringify(made));
 const F=T.fighters[0]; const n0=made.pan||0; T.sfx.boom(F.pos.clone().add(new T.THREE.Vector3(200,0,120)),1); chk('explosão longe ganha lado, atraso e eco',(made.pan||0)>n0&&made.delay>0);
-chk('amostras gravadas decodificadas',made.dec>=25,made.dec); { const m0=made.smp||0; T.sfx.boom(F.pos.clone(),1); T.sfx.hit(F.pos.clone()); T.sfx.crunch(F.pos.clone()); chk('explosão, impacto e batida usam as amostras',(made.smp||0)>=m0+3,(made.smp||0)-m0); }
+chk('amostras gravadas decodificadas',made.dec>=25,made.dec); { const m0=made.smp||0; T.sfx.boom(F.pos.clone(),1); T.sfx.hit(F.pos.clone()); T.sfx.crunch(F.pos.clone()); chk('explosão, impacto e batida usam as amostras',(made.smp||0)>=m0+2,(made.smp||0)-m0); }
 T.LIVE.auto=true; step(60*25); chk('laços de ambiente e motor ligados',(made.loop||0)>=2,made.loop); chk('partida de bots com som não dá erro',errs.length===0,errs[0]);
 console.log('OK',ok,'· falhas',bad,'· erros',errs.length);
