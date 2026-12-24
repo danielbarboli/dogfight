@@ -885,17 +885,19 @@ function liveTPCamera(f,dt){
   const me=fighters[0], aim=f===me&&f.alive&&!!(mouse.right||me.scoped); TPC.aimK+=((aim?1:0)-TPC.aimK)*Math.min(1,dt*9);
   const k=TPC.aimK, dist=(f.alive?15-(f.scoped?6.6:6)*k:20)*(f.deck?.74:1), side=2.5+(f.scoped?.35:.7)*k, cp=Math.cos(TPC.p), fx=Math.sin(TPC.yaw)*cp, fy=Math.sin(TPC.p), fz=Math.cos(TPC.yaw)*cp;
   const rx=-Math.cos(TPC.yaw), rz=Math.sin(TPC.yaw);
-  const piv=_tc1.set(f.pos.x+rx*side,f.pos.y+(6.4-k*.4)*(f.sz||1),f.pos.z+rz*side);
+  const piv=_tc1.set(f.pos.x,f.pos.y+(6.4-k*.4)*(f.sz||1),f.pos.z); // o ombro só sai para o lado até onde não há parede
+  { let sd=side; if(!f.deck){ CAMR=true; const w=rayWorld(piv,_tc4.set(rx,0,rz),side+1); CAMR=false; if(w.hit&&w.hit!=='ground') sd=Math.max(0,w.t-1); } piv.x+=rx*sd; piv.z+=rz*sd; }
   const want=_tc2.set(piv.x-fx*dist,piv.y-fy*dist,piv.z-fz*dist);
   // colisão de câmera: se há parede (contêiner, muro, casa) entre o personagem e onde a câmera quer ficar, puxa a
   // câmera pra frente da parede pra ela não atravessar. O lerp abaixo suaviza o puxão. Ignora o "chão" (já tratado).
   _tc4.subVectors(want,piv); const cDist=_tc4.length(); if(cDist>.1){ _tc4.multiplyScalar(1/cDist);
     CAMR=true; const ch=rayWorld(piv,_tc4,cDist+.4); CAMR=false; /* poste e tronco finos não puxam a câmera */ if(ch.hit&&ch.hit!=='ground') want.copy(piv).addScaledVector(_tc4,Math.max(.5,ch.t-.7)); }
-  { let bt=cDist; const L=mvNear(piv.x,piv.z)||[], L2=mvNear(want.x,want.z)||[]; for(const A of [L,L2]) for(const o of A){ if(!o.house||!o.house.alive) continue; const e=2.1; if(Math.abs(piv.x-o.x)<o.hx+e&&Math.abs(piv.z-o.z)<o.hz+e) continue; const t=rayBox(piv,_tc4,{x:o.x,z:o.z,hx:o.hx+e,hz:o.hz+e,y0:o.y0,y1:o.y1+1},bt); if(t>0&&t<bt) bt=t; } if(bt<cDist) want.copy(piv).addScaledVector(_tc4,Math.max(.5,Math.min(bt-.4,want.distanceTo(piv)))); } // beiral do telhado não entra na câmera
+  { let bt=cDist; const L=mvNear(piv.x,piv.z)||[], L2=mvNear(want.x,want.z)||[]; for(const A of [L,L2]) for(const o of A){ if(!o.house||!o.house.alive) continue; const e=2.1; if(Math.abs(piv.x-o.x)<o.hx+e&&Math.abs(piv.z-o.z)<o.hz+e) continue; const t=rayBox(piv,_tc4,{x:o.x,z:o.z,hx:o.hx+e,hz:o.hz+e,y0:o.y0,y1:o.y1+1},bt); if(t>0&&t<bt) bt=t; } if(bt<cDist){ const wd=want.distanceTo(piv); /* medir antes de mexer no want */ want.copy(piv).addScaledVector(_tc4,Math.max(.5,Math.min(bt-.4,wd))); } } // beiral do telhado não entra na câmera
   const gy=Math.max(mGroundY(want.x,want.z,want.y+2),f.deck?f.deck.deckY:-99); if(want.y<gy+1.6) want.y=gy+1.6;
   // seguimento um pouco mais suave: absorve o tremidinho da posição do personagem (colisão/passo) em vez de copiar
   // cada micro-movimento, deixando a câmera mais estável/"profissional", sem ficar lenta a ponto de desgrudar
   if(!TPC.pos||TPC.pos.distanceTo(want)>40) TPC.pos=want.clone(); TPC.pos.lerp(want,1-Math.exp(-14*dt));
+  if(!f.deck){ _tc4.subVectors(TPC.pos,piv); const L=_tc4.length(); if(L>.3){ _tc4.multiplyScalar(1/L); CAMR=true; const w=rayWorld(piv,_tc4,L+.3); CAMR=false; if(w.hit&&w.hit!=='ground'&&w.t-.45<L) TPC.pos.copy(piv).addScaledVector(_tc4,Math.max(.2,w.t-.45)); } } // nem no meio do movimento suave ela atravessa
   camera.position.copy(TPC.pos); camHide(f,Math.hypot(TPC.pos.x-f.pos.x,TPC.pos.y-f.pos.y-4.3,TPC.pos.z-f.pos.z));
   // olha sempre na direção exata do mouse (fx,fy,fz), a partir da própria posição (já suavizada) da câmera —
   // antes mirava a partir do "piv" (sem suavização), o que descolava o olhar da posição real da câmera a cada frame
