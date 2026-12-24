@@ -116,7 +116,16 @@ updateDebris=function(dt){
 
 /* ---------- objetos soltos da cidade: tambores e caixas que tombam, rolam e voam ---------- */
 const DYN=[]; const DYS={drums:[],crates:[]}, CAR_E=[1.95,1.62,4.1];
-function carGeo(){ const L=[], P=Math.PI, W=0xffffff, G=0x26353f, T=0x141517, C=0xb9c0c6; const bx=(...a)=>L.push(vbox(...a)); bx(3.7,1.05,8.0,0,-.42,0,W); bx(3.5,.28,2.6,0,.18,-2.55,W,.05); bx(3.5,.28,1.7,0,.18,3.05,W,-.04); bx(3.1,1.15,3.9,0,.82,.35,G); bx(3.2,.16,3.3,0,1.43,.35,W); /* teto solar aberto: é por onde o motorista aparece */ bx(2.56,.05,2.5,0,1.50,.12,0x0b0d10); bx(2.74,.07,.1,0,1.53,1.42,C); bx(2.74,.07,.1,0,1.53,-1.18,C); [-1,1].forEach(q=>bx(.1,.07,2.7,q*1.33,1.53,.12,C)); [-1,1].forEach(s=>{ [-1.45,.35,2.1].forEach(z=>bx(.16,1.2,.18,s*1.5,.85,z,W)); bx(.08,.10,7.4,s*1.87,-.20,0,C); bx(.5,.34,.12,s*1.3,-.22,-4.02,0xfff2c8); bx(.5,.30,.12,s*1.3,-.22,4.02,0xc8281e); bx(.34,.24,.2,s*1.98,.45,-1.35,W); [-2.5,2.45].forEach(z=>{ L.push(vcyl(.78,.78,.55,18,'x',s*1.68,-.84,z,T),vcyl(.42,.42,.58,12,'x',s*1.69,-.84,z,C)); bx(.16,.18,1.9,s*1.87,-.12,z,W); }); }); bx(3.8,.34,.3,0,-.78,-4.02,C); bx(3.8,.34,.3,0,-.78,4.02,C); bx(1.5,.3,.08,0,-.30,-4.03,0x1b1d20); return vmerge(L); }
+function carGeo(){ /* jipe de capota aberta: banheira baixa, para-brisa de quadro, santo-antônio, bancos à mostra e estepe atrás */
+  const L=[], W=0xffffff, G=0x26353f, T=0x141517, C=0xb9c0c6, S=0x2a2622, K=0x1b1d20; const bx=(...a)=>L.push(vbox(...a));
+  bx(3.7,1.05,8.0,0,-.42,0,W); bx(3.5,.34,2.7,0,.2,-2.6,W,.03); bx(3.3,.06,2.2,0,.39,-2.6,K); bx(3.5,.24,1.5,0,.18,3.2,W);
+  /* portas baixas e painel */ [-1,1].forEach(s=>{ bx(.2,.62,3.3,s*1.75,.40,.55,W); bx(.24,.1,3.3,s*1.75,.74,.55,C); }); bx(3.3,.5,.3,0,.38,-1.2,K); L.push(vcyl(.36,.36,.07,14,'z',-.85,.78,-.86,T));
+  /* para-brisa: quadro e vidro */ [-1,1].forEach(s=>bx(.13,1.18,.13,s*1.62,1.0,-1.42,C,.12)); bx(3.37,.13,.13,0,1.56,-1.35,C); bx(3.1,1.0,.05,0,1.0,-1.42,G,.12);
+  /* bancos */ [-1,1].forEach(s=>{ bx(1.15,.26,1.1,s*.85,.22,.05,S); bx(1.15,1.0,.26,s*.85,.72,.62,S,-.12); }); bx(2.9,.26,1.0,0,.22,1.75,S); bx(2.9,.85,.24,0,.66,2.28,S,-.1);
+  /* santo-antônio */ [-1,1].forEach(s=>{ bx(.15,1.5,.15,s*1.62,.95,1.05,K); bx(.13,.13,1.6,s*1.62,1.3,1.85,K,-.5); }); bx(3.39,.15,.15,0,1.68,1.05,K);
+  /* frente: grade e faróis redondos; traseira: lanternas e estepe */ bx(2.0,.6,.1,0,-.2,-4.02,K); for(let k=-3;k<=3;k++) bx(.1,.5,.12,k*.26,-.2,-4.04,C); [-1,1].forEach(s=>{ L.push(vcyl(.32,.32,.14,14,'z',s*1.35,-.14,-4.03,0xfff2c8)); bx(.42,.3,.12,s*1.4,-.22,4.02,0xc8281e); bx(.08,.10,7.4,s*1.87,-.20,0,C); bx(.3,.22,.2,s*1.98,.62,-1.3,C);
+    [-2.5,2.45].forEach(z=>{ L.push(vcyl(.86,.86,.6,18,'x',s*1.68,-.82,z,T),vcyl(.42,.42,.64,12,'x',s*1.7,-.82,z,C)); bx(.2,.2,2.1,s*1.87,-.06,z,W); }); });
+  L.push(vcyl(.8,.8,.42,16,'z',0,.12,4.26,T),vcyl(.36,.36,.46,10,'z',0,.12,4.27,C)); bx(3.8,.36,.32,0,-.8,-4.04,C); bx(3.8,.36,.32,0,-.8,4.04,C); return vmerge(L); }
 function makeDyn(){ // chamado uma vez, no fim da montagem da cidade
   const sh=m=>{ m.castShadow=m.receiveShadow=true; m.frustumCulled=false; scene.add(m); return m; }, D=DYS.drums, C=DYS.crates;
   if(D.length){ const rg=vmerge([-1.1,0,1.1].map(y=>vpaint(new THREE.TorusGeometry(1.01,.06,5,20).rotateX(Math.PI/2).translate(0,y,0),0x5a3a24))); DYS.dm=sh(new THREE.InstancedMesh(new THREE.CylinderGeometry(1,1,2.9,16),D[0].mat,D.length)); DYS.dr=sh(new THREE.InstancedMesh(rg,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.9,metalness:.4}),D.length)); }

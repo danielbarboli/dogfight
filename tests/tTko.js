@@ -1,0 +1,15 @@
+process.env.APG='1'; const {T,step,key}=require('./run_real.js'); const er=[]; console.error=(...a)=>er.push(String(a[0])+' '+String(a[1]&&a[1].stack||a[1]||'').slice(0,400)); const V3=T.THREE.Vector3; let ok=0,bad=0; const chk=(n,c,x)=>{ console.log((c?'  ✓ ':'  ✗ ')+n+(x!==undefined?' — '+x:'')); c?ok++:bad++; };
+const K=T.keys, set=(o)=>{ for(const k of ['KeyR','KeyX','KeyA','KeyD','KeyS','KeyW']) K[k]=!!o[k]; };
+function board(){ T.LIVE.forceAuto=false; T.LIVE.auto=false; T.newMatch('A'); step(5); T.startRound(); step(10); T.fighters.forEach((f,i)=>{ if(i) f.hp=1e6; }); T.setMode(0,'chao',{pos:new V3(T.BSLOT[0][0]+6,T.CITY.y+1,T.BSLOT[0][1]),why:'t'}); step(5); T.takePlane(0,0); step(3); return T.planes[0]; }
+{ const p=board(); chk('embarca parado no pátio',p.landState==='apg'&&!!p.tko&&p.speed<.1&&p.throttle===0,[p.landState,p.speed.toFixed(1),p.pos.x|0,p.pos.z|0]); set({}); step(360); chk('sem acelerar não sai do lugar',p.speed<.1&&p.landState==='apg',p.speed.toFixed(2));
+  set({KeyR:1}); let t=0; while(p.tko&&t<1500){ step(1); t++; } chk('tudo de uma vez, reto: bate',T.LIVE.mode[0]==='chao'||!T.fighters[0].alive,[T.LIVE.mode[0],(t/60).toFixed(1)+' s']); set({}); }
+{ const p=board(), Tk=p.tko, R=T.RWY; let t=0, ph=0, vmax=0, lift=-1; const z0=p.pos.z, dirZ=(R.z1-z0)>(z0-R.z0)?1:-1, tgtYaw=dirZ>0?-Math.PI:0;
+  while(t<60*90&&p.alive&&T.LIVE.mode[0]==='aviao'){ const k={}; if(p.tko){ const tk=p.tko, e=tgtYaw-tk.yaw; if(ph===0){ if(p.rpm>.6&&p.speed<7) k.KeyR=1; if(p.throttle>.3) k.KeyX=1; if(p.pos.x>R.x-13) ph=1; }
+      if(ph===1){ if(p.speed>5) k.KeyS=1; else if(p.throttle<.22) k.KeyR=1; if(Math.abs(e)>.03) k[e<0?'KeyD':'KeyA']=1; if(Math.abs(e)<.05){ ph=2; } }
+      if(ph===2){ k.KeyR=1; const ex=(p.pos.x-R.x)*.02*dirZ, c=e-ex; if(Math.abs(c)>.01) k[c<0?'KeyD':'KeyA']=1; if(p.speed>=T.TKO.VR+1) k.KeyW=1; } vmax=Math.max(vmax,p.speed); } else if(lift<0){ lift=t; }
+    set(k); step(1); t++; if(lift>=0&&t>lift+240) break; }
+  chk('taxiou, alinhou e decolou',lift>=0&&p.alive&&!p.landState,['fase '+ph,(lift/60).toFixed(1)+' s','x '+(p.pos.x|0),'z '+(p.pos.z|0)]); chk('subiu depois de sair do chão',p.pos.y>T.CITY.y+12,(p.pos.y-T.CITY.y).toFixed(0)+' m acima da pista'); chk('mira do mouse ligada no voo',T.mouse.aimMode===true&&p.mouseAim===true); set({}); }
+{ // ataque ao solo
+  const pl=T.planes[0], foe=T.fighters.findIndex((f,i)=>f.team!==pl.team), E=T.fighters[foe]; T.setMode(foe,'chao',{pos:new V3(1150,T.CITY.y+1,330),why:'t'}); step(3); E.hp=100; const c=E.center(new V3()), b={pos:c.clone().add(new V3(.8,0,3)),vel:new V3(0,-40,-300),dmg:10,owner:pl}, p0=c.clone().add(new V3(.8,2,-3)); const hp0=E.hp; const r=T.gatBullet(b,p0); chk('tiro de avião acerta soldado no chão',r===true&&E.hp<hp0,[hp0,E.hp.toFixed(0)]);
+  const k=T.APG.taken.findIndex(t=>t<0); T.gatParkHit(k,30,null); chk('avião estacionado aguenta alguns tiros',T.APG.taken[k]<0); T.gatParkHit(k,60,null); chk('e depois é destruído',T.APG.taken[k]>=0); }
+chk('sem erros',er.length===0,er.slice(0,2)); console.log('OK',ok,'· falhas',bad,'· erros',er.length);

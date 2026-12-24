@@ -380,7 +380,7 @@ addEventListener('keydown',e=>{
   if(R.phase==='buy'&&(e.code==='Enter'||e.code==='NumpadEnter')){ startRound(); return; }
   if(e.code==='KeyI') invert=!invert;
   if(e.code==='KeyL'&&inFlight()&&!mouse.aimMode){ player.assist=!player.assist; alertMsg(player.assist?'AUTO-NIVELAMENTO LIGADO':'AUTO-NIVELAMENTO DESLIGADO'); }
-  if(e.code==='KeyT'&&inFlight()&&!(R.stage==='live'&&pMode()==='melee')){ mouse.aimMode=!mouse.aimMode; player.mouseAim=mouse.aimMode; player.assist=!mouse.aimMode; syncAim(player); if(!mouse.aimMode) unlockMouse(); alertMsg(mouse.aimMode?'CONTROLE: MOUSE (ESTILO WAR THUNDER)':'CONTROLE: SÓ TECLADO'); }
+  if(e.code==='KeyT'&&inFlight()&&!(R.stage==='live'&&pMode()!=='plane')){ mouse.aimMode=!mouse.aimMode; player.mouseAim=mouse.aimMode; player.assist=!mouse.aimMode; syncAim(player); if(!mouse.aimMode) unlockMouse(); alertMsg(mouse.aimMode?'CONTROLE: MOUSE (ESTILO WAR THUNDER)':'CONTROLE: SÓ TECLADO'); }
   if(e.code==='BracketLeft'||e.code==='BracketRight'){ mouse.sens=clamp(Math.round((mouse.sens+(e.code==='BracketRight'?.1:-.1))*10)/10,.3,3); alertMsg('SENSIBILIDADE DO MOUSE: '+mouse.sens.toFixed(1)); }
   if(e.code==='KeyV'&&inFlight()&&pMode()==='plane'){ camMode=(camMode+1)%2; alertMsg(camMode?'CÂMERA: CABINE':'CÂMERA: PERSEGUIÇÃO'); }
   if(e.code==='KeyV'&&inFlight()&&pMode()==='heli'){ HCAM.fp=!HCAM.fp; alertMsg(HCAM.fp?'CÂMERA: CABINE':'CÂMERA: DE FORA'); }
@@ -447,7 +447,7 @@ function readInput(dt){
     let pitch=lerp(pFine,Math.abs(rollErr)<1?1:.2,w);
     let yaw=clamp(ex*3,-1,1)*.22*(1-w);
     const gh=Math.max(0,terrainH(player.pos.x,player.pos.z)), ah=terrainH(player.pos.x+fv.x*140,player.pos.z+fv.z*140);
-    if(!nearOwnDeck(player,1300)&&fv.y<.25&&(player.pos.y-gh<40||ah>player.pos.y-30)){ pitch=Math.max(pitch,.85); roll=level; }
+    { const agl=player.pos.y-gh, sink=-player.vel.y, tHit=sink>1?agl/sink:99; if(!nearOwnDeck(player,1300)&&fv.y<.12&&(agl<10||tHit<1.1||ah>player.pos.y-8)){ pitch=Math.max(pitch,.8); if(agl<7||tHit<.6) roll=level; } }
     if(kr) roll=kr; if(kp) pitch=kp; if(ky) yaw=ky;
     I.roll=roll; I.pitch=pitch; I.yaw=yaw;
   } else {
@@ -619,7 +619,7 @@ function stageHud(dt){
   const melee=R.stage==='live'?pMode()!=='heli':R.stage==='melee', L=melee?fighters:planes.map((p,i)=>unitAt(i)), me=melee?fighters[0]:helis[0];
   const bar=(lbl,f,alive)=>'<div class="pr'+(alive?'':' lost')+'"><span>'+lbl+'</span><div class="bar"><i style="width:'+Math.round(f*100)+'%;background:'+(f>.6?'var(--green)':f>.3?'var(--amber)':'var(--red)')+'"></i></div></div>';
   let html='<div class="t">'+(melee?'SOLDADO':'SEU HELICÓPTERO')+'</div>';
-  if(melee){ const W=MWEAP[me.weapon], am=me.ammo&&me.ammo[me.weapon]; html+='<div class="bodies">'+bodySvg(me,'VOCÊ')+'<div class="hpbig"><b>'+Math.max(0,Math.ceil(me.hp||0))+'</b><small>VIDA</small>'+(me.items.armor?'<i>COLETE</i>':'')+(me.items.helmet?'<i>CAPACETE</i>':'')+'</div></div>';
+  if(melee){ const W=MWEAP[me.weapon], am=me.ammo&&me.ammo[me.weapon]; html+='<div class="bodies">'+bodySvg(me,'VOCÊ')+'<div class="hpbig"><b>'+Math.max(0,Math.ceil(me.hp||0))+'</b><small>VIDA</small>'+(me.items.armor?'<i>COLETE</i>':'')+(me.items.helmet?'<i>CAPACETE</i>':'')+'</div></div>'; { const hf=clamp((me.hp||0)/100,0,1); html+='<div class="hpl'+(hf<.3&&me.alive?' low':'')+'"><div class="lb"><span>VIDA</span><b>'+Math.max(0,Math.ceil(me.hp||0))+'</b></div><div class="tr"><i style="width:'+Math.round(hf*100)+'%;background:'+(hf>.6?'linear-gradient(90deg,#2fbf6b,#6dea8f)':hf>.3?'linear-gradient(90deg,#e0a020,#ffd04a)':'linear-gradient(90deg,#c22a1e,#ff5a48)')+'"></i></div></div>'; }
     html+='<div class="ammo"><span class="wn">'+W.name+'</span><span class="am"><b>'+(am?am.mag:0)+'</b> / '+(am?am.res:0)+'</span>'+(me.alive&&me.reloadT>0?'<span class="rl">RECARREGANDO…</span>':'')+'</div>';
     if(C4.on){ const need=R.stage==='live'?(me.items.kit?DEF_KIT:DEF_LIVE):(me.items.kit?3:5); html+='<div class="c4"><span>'+ICO.bomb+' BOMBA · PONTO '+C4.site.name+'</span><b class="'+(C4.t<10?'hot':'')+'">'+Math.max(0,C4.t).toFixed(1)+' s</b></div>'; if(C4.by===me) html+=bar('Desarmando',Math.min(1,C4.prog/need),true); else if(me.team==='D'&&me.alive&&me.pos.distanceTo(C4.pos)<6.5) html+='<div class="tip">Segure <b>E</b> para desarmar</div>'; } }
   const defs=melee?{}:HPARTS; for(const k in defs){ const p=me.parts&&me.parts[k]; if(!p) continue; html+=bar(defs[k].label,p.alive?p.hp/p.max:0,p.alive); }

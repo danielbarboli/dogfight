@@ -103,7 +103,7 @@ class Heli{
   update(dt){
     const P=this.parts, I=this.in, rot=P.rotor.alive, eng=P.engine.alive, tail=P.tail.alive;
     const spool=clamp(this.rotW/28,0,1), lift=rot?(eng?1:.45)*(.55+.45*P.rotor.hp/P.rotor.max)*(this.landed?spool*spool:1):0;
-    if(!tail){ this.spinY=(this.spinY||0)+dt*1.5; this.yaw+=Math.min(3,this.spinY)*dt; } this.yaw+=I.yaw*(tail?1.6:.4)*dt;
+    if(!tail){ this.spinY=(this.spinY||0)+dt*1.5; this.yaw+=Math.min(3,this.spinY)*dt; /* sem cauda: gira, solta fumaça pelo toco e vai perdendo altura */ if(!this.landed){ this.vel.y-=(this.isPlayer?2.2:5.5)*dt; if(Math.random()<dt*22){ const bx=this.pos.x+Math.sin(this.yaw)*4, bz=this.pos.z+Math.cos(this.yaw)*4; smokeS.add(bx,this.pos.y+.6,bz,rand(-2,2),rand(1,4),rand(-2,2),rand(1.2,2.2),1.4,6,[.13,.12,.11],[.3,.29,.28],.6,.6,.5); } } } this.yaw+=I.yaw*(tail?1.6:.4)*dt;
     const c=Math.cos(this.yaw), s=Math.sin(this.yaw); const fx=-s, fz=-c, rx=c, rz=-s;
     // velocidade de cruzeiro: longe da cidade e sem inimigo perto, o helicóptero viaja bem mais rápido
     this.cruT=(this.cruT||0)-dt; if(this.cruT<=0){ this.cruT=.5; let near=false; if(R.stage==='live'&&cityDist(this.pos)>650){ for(const t of ALLU){ if(t.alive&&t.team!==this.team&&t.pos.distanceTo(this.pos)<550){ near=true; break; } } this.cruise=!near; } else this.cruise=false; }
