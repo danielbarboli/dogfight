@@ -1527,14 +1527,14 @@ function vquad(a,b,c,d,t,hex){ const A=new V3(...a),B=new V3(...b),C=new V3(...c
 
 /* ---------- plano da vila ---------- */
 const APLAN=[ // [x, z, largura, fundo, andares, estilo, cumeeira, placa, lado da rua]
- [48,21,22,20,3,0,1,'HOTEL DA SERRA',-1],[75,21,20,20,2,1,1,'CHOCOLATE',-1],[48,-21,22,20,2,3,1,'FONDUE',1],[75,-21,20,20,3,4,0,'CERVEJARIA',1],
- [-50,21,22,20,2,2,1,'PADARIA',-1],[-76,21,20,20,3,0,1,'POUSADA',-1],[-50,-21,22,20,3,4,0,'CORREIO',1],[-76,-21,20,20,2,5,1,'MALHARIA',1],
- [26,67,20,20,2,5,1,'',1],[52,68,20,18,3,1,0,'',1],[78,67,18,20,2,4,0,'BANCO',1],[-26,67,20,20,3,3,1,'LIVRARIA',1],[-52,68,20,18,2,0,0,'',1],[-77,67,18,20,3,4,0,'',1],
- [26,-67,20,20,3,1,1,'FARMÁCIA',-1],[52,-68,20,18,2,5,0,'',-1],[78,-67,18,20,2,3,1,'',-1],[-26,-67,20,20,2,4,0,'MUSEU',-1],[-52,-68,20,18,3,0,1,'',-1],[-77,-67,18,20,2,2,1,'',-1],
- [120,24,20,22,2,0,0,'',1],[120,52,20,20,3,5,0,'',1],[120,78,20,18,2,1,1,'',1],[120,-24,20,22,3,2,0,'',1],[120,-52,20,20,2,4,0,'',1],[120,-78,20,18,2,3,1,'',1],
- [-118,48,18,20,2,1,0,'',1],[-118,74,18,20,3,5,0,'',1],[-118,-48,18,20,3,3,0,'',1],[-118,-74,18,20,2,0,0,'',1],
- [28,109,22,20,2,2,1,'',-1],[56,109,20,20,3,4,0,'',-1],[84,109,20,20,2,0,1,'',-1],[-28,109,22,20,3,1,1,'',-1],[-58,109,20,20,2,5,1,'',-1],[-86,109,20,20,2,3,1,'',-1],
- [28,-109,20,20,2,4,0,'',1],[-28,-109,22,20,3,5,1,'',1],[-58,-109,20,20,2,1,1,'',1],[-86,-109,20,20,3,2,1,'',1],
+ [48,21,20,20,3,0,1,'HOTEL DA SERRA',-1],[78,21,18,20,2,1,1,'CHOCOLATE',-1],[48,-21,20,20,2,3,1,'FONDUE',1],[78,-21,18,20,3,4,0,'CERVEJARIA',1],
+ [-50,21,20,20,2,2,1,'PADARIA',-1],[-79,21,18,20,3,0,1,'POUSADA',-1],[-50,-21,20,20,3,4,0,'CORREIO',1],[-79,-21,18,20,2,5,1,'MALHARIA',1],
+ [24,67,18,20,2,5,1,'',1],[52,68,18,18,3,1,0,'',1],[80,67,18,20,2,4,0,'BANCO',1],[-24,67,18,20,3,3,1,'LIVRARIA',1],[-52,68,18,18,2,0,0,'',1],[-80,67,18,20,3,4,0,'',1],
+ [24,-67,18,20,3,1,1,'FARMÁCIA',-1],[52,-68,18,18,2,5,0,'',-1],[80,-67,18,20,2,3,1,'',-1],[-24,-67,18,20,2,4,0,'MUSEU',-1],[-52,-68,18,18,3,0,1,'',-1],[-80,-67,18,20,2,2,1,'',-1],
+ [120,24,20,20,2,0,0,'',1],[120,54,20,18,3,5,0,'',1],[120,84,20,18,2,1,1,'',1],[120,-24,20,20,3,2,0,'',1],[120,-54,20,18,2,4,0,'',1],[120,-84,20,18,2,3,1,'',1],
+ [-118,46,18,18,2,1,0,'',1],[-118,76,18,18,3,5,0,'',1],[-118,-46,18,18,3,3,0,'',1],[-118,-76,18,18,2,0,0,'',1],
+ [27,109,20,20,2,2,1,'',-1],[56,109,18,20,3,4,0,'',-1],[85,109,18,20,2,0,1,'',-1],[-27,109,20,20,3,1,1,'',-1],[-57,109,18,20,2,5,1,'',-1],[-86,109,18,20,2,3,1,'',-1],
+ [28,-109,20,20,2,4,0,'',1],[-27,-109,20,20,3,5,1,'',1],[-57,-109,18,20,2,1,1,'',1],[-86,-109,18,20,3,2,1,'',1],
  [24,142,18,18,1,5,1,'',-1],[-26,144,18,18,1,3,0,'',-1],[-24,-141,18,18,2,0,0,'',1],[150,30,18,20,2,3,1,'',1],[152,-40,18,20,1,5,0,'',1],[150,78,18,18,1,0,1,'',1]];
 { const G=city.g2, LM=c=>new THREE.MeshStandardMaterial(c); AMAT.sign={}; AMAT.wall=[0,1,2,3,4,5].map(k=>{ const m=LM({color:0xffffff,map:plasterTex(k,300+k*7),roughness:.86}); m.userData.win=1; return m; }); AMAT.roof=[0x4d5862,0x5b4a42,0x3f5a52,0x6a3f35,0x565b60].map((c,i)=>LM({color:0xffffff,map:slateTex(c,90+i),roughness:.72,metalness:.04})); AMAT.det=grimeMat(LM({vertexColors:true,roughness:.82,metalness:.04}),.85); AMAT.det.userData.nobake=true; AMAT.cob=LM({color:0xffffff,map:cobbleTex(),roughness:.88});
   APLAN.forEach((q,i)=>chalet(G,q,i));
@@ -1672,7 +1672,7 @@ const RWY={x:660,z0:345,z1:712,w:19}, BPADS=[[588,676],[538,676],[488,676]], BBO
     // boca do hangar: arco amarelo, número e portas recolhidas
     for(let i=0;i<seg;i++){ const A=pt(i/seg*Math.PI,R+.5), D=pt((i+1)/seg*Math.PI,R+.5); L.push(vbeam([X0+hd/2+ox,A[1]+.3,z+A[0]+oz],[X0+hd/2+ox,D[1]+.3,z+D[0]+oz],1.2,1.2,i%2?0x23262a:0xf2b81c)); } for(const e of [-1,1]) for(let j=0;j<3;j++) B(.7,12.5-j*1.4,5,X0+hd/2+1+j*.8,6.6-j*.7,z+e*(R-1.5-j*1.2),0x6b757c);
     const nm=signMat('HANGAR '+(k+1),'#23262b','#ffc62a'), np=new THREE.Mesh(new THREE.PlaneGeometry(16,4),nm); np.position.set(X0+hd/2+1.4+ox,17.6,z+oz); np.rotation.y=Math.PI/2; G.add(np); B(.6,4.6,17,X0+hd/2+1,17.6,z,0x23262a); for(let i=0;i<4;i++) B(2.4,.3,1.2,X0-14+i*9,17.2,z,0xfff3d0); for(let i=0;i<3;i++){ B(3,3.4,1.6,X0-16+i*4,2,z-R+3.4,[0xc23a2c,0x3f6fa8,0x5f7a68][i]); } B(6,2.6,2.4,X0-15,1.6,z+R-4,0x7a5a3a); B(6.4,.3,2.8,X0-15,3,z+R-4,0x5a4028);
-    xbox(X0,z-R+.4,hd/2,.9,Y,Y+9); xbox(X0,z+R-.4,hd/2,.9,Y,Y+9); xbox(X0-hd/2+.4,z,.6,R,Y,Y+18); for(const e of [-1,1]){ xbox(X0,z+e*(R-3.6),hd/2,3,Y+10.5,Y+15.5); xbox(X0,z+e*(R-11),hd/2,5,Y+15.5,Y+18.6); } xbox(X0,z,hd/2,7,Y+17.4,Y+19.4); xbox(X0-13,z-R+3.4,7,1.2,Y,Y+3.8); BSLOT.push([516,z,Math.PI/2]); BSLOT.push([586,z,Math.PI/2]); });
+    xbox(X0,z-R+.4,hd/2,.9,Y,Y+9); xbox(X0,z+R-.4,hd/2,.9,Y,Y+9); xbox(X0-hd/2+.4,z,.6,R,Y,Y+18); { /* teto em degraus que acompanham o arco de verdade: antes sobrava laje invisível no ar ao lado do hangar */ const ah=u=>.78*Math.sqrt(Math.max(0,R*R-u*u)), NB=7, U=k=>(R-.5)*k/NB; for(const e of [-1,1]) for(let k=0;k<NB;k++){ const u0=U(k), u1=U(k+1), y1=ah(u0)+.25, y0=Math.max(8.6,ah(u1)-1.3); if(y1-y0<.6) continue; xbox(X0,z+e*(u0+u1)/2,hd/2,(u1-u0)/2,Y+y0,Y+y1); } } xbox(X0-13,z-R+3.4,7,1.2,Y,Y+3.8); BSLOT.push([516,z,Math.PI/2]); BSLOT.push([586,z,Math.PI/2]); });
   // torre de controle, alojamentos e depósito (prédios que caem)
   const put=(H,x,z,o)=>{ H.position.set(x+ox,0,z+oz); G.add(H); const e=Object.assign({g:H,x:x+ox,z:z+oz,alive:true,col:0xb8b4a8,tower:true,bas:true},o); e.hpMax=e.hp; city.houses.push(e); return e; };
   { const H=new THREE.Group(), M=[], bx=(...a)=>M.push(vbox(...a)), W=0xe6e2d6; bx(15,1,15,0,.5,0,0x857f74); msh(H,facadeGeo([[11,34,11,0,1,0,0xffffff]]),BLDM[0]); bx(18,1.2,18,0,35.4,0,W); msh(H,facadeGeo([[15,7,15,0,36,0,0xffffff]]),BLDM[1]); bx(18.6,1.2,18.6,0,43.6,0,0xc23a2c); bx(17,.5,17,0,44.4,0,W); M.push(vcyl(.1,.2,11,6,'y',4,50,4,0xc23a2c),vcyl(.1,.2,8,6,'y',-4,48,-4,W)); for(const e of [-1,1]){ bx(18,.16,.16,0,38.2,e*8.8,0x3b3f45); bx(.16,.16,18,e*8.8,38.2,0,0x3b3f45); } H.userData.lad=[[9.3,1,.6,36.2,1,0]]; for(const e of [-.85,.85]) bx(.18,37,.16,9.3,18.6,1+e,0xd9a628); for(let y=1.4;y<37;y+=1.05){ for(const e of [-.85,.85]) if((y*10|0)%50<11) bx(3.6,.12,.12,7.5,y,1+e,0xd9a628); bx(.12,.12,1.7,9.3,y,1,0xe8e2d4); } msh(H,vmerge(M),AMAT.det); put(H,452,376,{hx:8,hz:8,h:44,hp:30}); }
@@ -6840,7 +6840,7 @@ function altoProps(){ if(!DYS.crates.length||!DYS.drums.length||altoProps.done) 
     for(const o of COL){ if(o.y1<y+.9||o.y0>y+6) continue; if(Math.abs(o.x-x)<o.hx+e&&Math.abs(o.z-z)<o.hz+e) return false; }
     for(const s of ASTR){ if(Math.abs(x-ALTO.x-s[0])<s[2]/2+1.2&&Math.abs(z-ALTO.z-s[1])<s[3]/2+1.2) return false; }
     for(const c of CARS){ if(HYP(CITY.x+c.x-x,CITY.z+c.z-z)<7) return false; }
-    for(const p of put){ if(HYP(p[0]-x,p[1]-z)<5.5) return false; }
+    for(const p of put){ if(HYP(p[0]-x,p[1]-z)<(e>2?10:1.9)) return false; } /* grupos a pelo menos 10 m um do outro: a calçada respira */
     if(HYP(x-ALTO.x-RADAR.x,z-ALTO.z-RADAR.z)<30||HYP(x-ALTO.x,z-ALTO.z)<16) return false;
     return true; };
   const box=(L,x,z,hx,h,o)=>{ const gy=ZY(x)+GROUND_OFF, c={x,z,hx,hz:hx,y0:gy,y1:gy+h}, p={x,z,hx,hz:hx,y1:gy+h}; COL.push(c); PLAT.push(p); L.push(Object.assign({x,z,col:c,plat:p},o(gy))); put.push([x,z]); };
@@ -6848,7 +6848,7 @@ function altoProps(){ if(!DYS.crates.length||!DYS.drums.length||altoProps.done) 
   const drum=(x,z)=>box(DYS.drums,x,z,1,2.9,gy=>({y:gy+1.45,ry:r()*6,mat:dm,sz:0}));
   let nc=0, nd=0;
   for(const s of ASTR){ const Hz=s[2]>s[3], L=(Hz?s[2]:s[3])/2, W=(Hz?s[3]:s[2])/2;
-    for(const side of [-1,1]) for(let t=-L+8;t<L-8;t+=8.5){ if(r()>.55) continue; const u=t+(r()-.5)*4, v=side*(W+2.7+r()*.8), x=ALTO.x+s[0]+(Hz?u:v), z=ALTO.z+s[1]+(Hz?v:u); if(!free(x,z,2.6)) continue; const k=r();
+    for(const side of [-1,1]) for(let t=-L+8;t<L-8;t+=9.5){ if(r()>.46) continue; const u=t+(r()-.5)*4, v=side*(W+2.7+r()*.8), x=ALTO.x+s[0]+(Hz?u:v), z=ALTO.z+s[1]+(Hz?v:u); if(!free(x,z,2.6)) continue; const k=r();
       if(k<.34){ drum(x,z); nd++; const a=r()*6; for(let i=0;i<(r()<.5?1:2);i++){ const x2=x+Math.cos(a+i*2.1)*2.4, z2=z+Math.sin(a+i*2.1)*2.4; if(free(x2,z2,1.3)||true){ if(mGroundY(x2,z2,ZY(x2)+2.5)<ZY(x2)+1.2&&!COL.some(o=>!o.dyn&&o.y1>ZY(x2)+.9&&o.y0<ZY(x2)+6&&Math.abs(o.x-x2)<o.hx+1.2&&Math.abs(o.z-z2)<o.hz+1.2&&o.x!==x)){ drum(x2,z2); nd++; } } } }
       else if(k<.82){ crate(x,z,3.0+r()*.6,r()<.4); nc++; }
       else { crate(x,z,3.2,false); nc++; const x2=x+(Hz?3.4:0), z2=z+(Hz?0:3.4); if(free(x2,z2,1.4)){ drum(x2,z2); nd++; } } } }
@@ -6863,7 +6863,12 @@ function dynDeclutter(){ let n=0; const mv=(b,dx,dz)=>{ for(const p of [b.p,b.p0
   for(const c of DYN){ if(!c.car||c.gone||!blocked(c.p.x,c.p.z,c.p.y-1.4)) continue; let ok=false; for(let d=4;d<=32&&!ok;d+=4) for(const [ux,uz] of [[1,0],[-1,0],[0,1],[0,-1]]){ const x=c.p.x+ux*d, z=c.p.z+uz*d; if(blocked(x,z,c.p.y-1.4)||DYN.some(q=>q!==c&&!q.gone&&HYP(q.p.x-x,q.p.z-z)<(q.car?7:4))) continue; mv(c,ux*d,uz*d); ok=true; break; } }
   for(let it=0;it<2;it++) for(let i=0;i<DYN.length;i++){ const a=DYN[i]; if(a.car||a.gone) continue; for(let j=i+1;j<DYN.length;j++){ const q=DYN[j]; if(q.car||q.gone||Math.abs(q.p.y-a.p.y)>1.2) continue; const dx=q.p.x-a.p.x, dz=q.p.z-a.p.z, d=HYP(dx,dz), need=(a.drum?1:a.sz*.62)+(q.drum?1:q.sz*.62)+.05; if(d<need-.25){ const k=(need-d)/(d||1); mv(q,(dx||.7)*k,(dz||.7)*k); } } }
   if(n){ CGR.n=MGR.n=PGRD.n=-1; } return n; }
-{ const m0=makeDyn; makeDyn=function(){ m0.apply(this,arguments); try{ dynDeclutter(); dynDeclutter(); dynDeclutter(); }catch(e){ console.error(e); } }; }
+/* mais espaço na cidade da praia: nada solto na pista nem colado nela, e os montes muito cheios perdem uma parte */
+function dynThin(){ let n=0; const road=(x,z,m)=>STREETS.some(s=>Math.abs(x-CITY.x-s[0])<s[2]/2+m&&Math.abs(z-CITY.z-s[1])<s[3]/2+m), all=()=>DYS.crates.concat(DYS.drums), kill=new Set();
+  for(const e of all()){ if(e.x<330) continue; if(road(e.x,e.z,.9)){ kill.add(e); continue; } const near=all().filter(q=>q!==e&&q.x>330&&HYP(q.x-e.x,q.z-e.z)<6.5).length, h=Math.abs(Math.sin(e.x*12.9898+e.z*78.233)*43758.5453)%1; if(near>=4&&h<.34&&e.y<ZY(e.x)+2.2) kill.add(e); }
+  for(const e of all()){ if(kill.has(e)) continue; for(const k of kill) if(HYP(k.x-e.x,k.z-e.z)<1.5&&e.y>k.y+.8){ kill.add(e); break; } } /* o que estava empilhado em cima sai junto */
+  for(const L of [DYS.crates,DYS.drums]) for(let i=L.length-1;i>=0;i--){ const e=L[i]; if(!kill.has(e)||L.length<2) continue; L.splice(i,1); let k=COL.indexOf(e.col); if(k>=0) COL.splice(k,1); k=PLAT.indexOf(e.plat); if(k>=0) PLAT.splice(k,1); n++; } return n; }
+{ const m0=makeDyn; makeDyn=function(){ try{ dynThin(); }catch(e){ console.error(e); } m0.apply(this,arguments); try{ dynDeclutter(); dynDeclutter(); dynDeclutter(); }catch(e){ console.error(e); } }; }
 /* ================= bomba ================= */
 const bombs=[], BOMBG=26, ARM_R=650, ARM_T=7;
 const bombGeo=new THREE.SphereGeometry(1,10,8), bombMat=new THREE.MeshStandardMaterial({color:0x2a2d31,metalness:.6,roughness:.5});

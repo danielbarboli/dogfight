@@ -351,3 +351,5 @@ exports.ls2=RUN(120)+`{ const el=document.getElementById('lvsteps'); console.log
   [[560,470,-2.2],[500,592,.4],[610,372,2],[660,420,0],[474,650,1],[640,640,2.6]].forEach(q=>P.push(q));
   P.forEach((q,i)=>{ exports['v'+String(i).padStart(2,'0')]=ATT(q[0],q[1],q[2],10); }); exports.__tour=P.length; }
 exports.mt1=`cam(-700,300,560,-330,240,1000,50);`; exports.mt2=`cam(1500,160,900,1900,60,1500,55);`; exports.mt3=`cam(250,180,760,-60,170,1000,45);`;
+exports.ae1=`cam(1150,150,400,1150,10,250,55);`; exports.ae2=`cam(-230,330,1290,-230,190,1130,55);`; exports.ae3=`cam(1230,70,330,1150,10,250,55);`;
+exports.ae4=`cam(-150,300,1200,-230,190,1130,55);`; exports.ae5=`cam(-230,420,1131,-230,190,1130,50);`;
