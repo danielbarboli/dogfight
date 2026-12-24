@@ -335,7 +335,7 @@ function rotorWash(h,dt,agl,water){ if(dt<=0||agl>26||h.rotW<12||camera.position
 /* ---------- salto: pêndulo do paraquedas, vento e telhados ---------- */
 { const j0=jumpUpdate; jumpUpdate=function(i,dt){ const F=fighters[i], J=F.jumping; if(!J||!F.alive||dt<=0){ j0(i,dt); return; }
     const y0=F.pos.y, vx=F.vel.x, vz=F.vel.z, yw=F.yaw; j0(i,dt); if(!F.jumping) return; const wing=J.kind==='wing';
-    if(F.pos.y<CITY.y+72){ const L=colNear(F.pos.x,F.pos.z); if(L) for(const o of L){ if(!o.house||!o.house.alive) continue; const dx=F.pos.x-o.x, dz=F.pos.z-o.z, px=o.hx+1.2-Math.abs(dx), pz=o.hz+1.2-Math.abs(dz); if(px<=0||pz<=0||F.pos.y>=o.y1) continue;
+    if(F.pos.y<CITY.y+72){ const L=colNear(F.pos.x,F.pos.z); if(L) for(const o of L){ if(!o.house||!o.house.alive||o.house.rf&&!o.sub&&roofAt(F.pos.x,F.pos.z,y0)>=Math.min(y0,F.pos.y)-3) continue; const dx=F.pos.x-o.x, dz=F.pos.z-o.z, px=o.hx+1.2-Math.abs(dx), pz=o.hz+1.2-Math.abs(dz); if(px<=0||pz<=0||F.pos.y>=o.y1) continue;
           const ax=px<pz, s=Math.sign((ax?dx:dz)||1); if(y0>=o.y1-2.5){ F.pos.y=o.y1; F.vel.y=Math.max(F.vel.y,-1); if(ax){ F.pos.x+=s*11*dt; F.vel.x=s*11; } else { F.pos.z+=s*11*dt; F.vel.z=s*11; } } // caiu no telhado: escorrega para a beirada
           else { const im=Math.abs(ax?vx:vz); if(ax){ F.pos.x+=s*px; F.vel.x=s*im*.3; } else { F.pos.z+=s*pz; F.vel.z=s*im*.3; } if(im>30&&!(J.hitT>time)){ J.hitT=time+1; F.hp-=Math.min(45,(im-30)*1.1); sfx.crunch(F.pos); if(i===0&&!LIVE.auto){ shake+=.6; alertMsg('BATEU NA PAREDE!'); } if(F.hp<=0){ F.die(null,'queda'); return; } if(wing) openChute(F); } } } }
     // balanço: o corpo atrasa em relação ao velame (chute) ou à curva (wingsuit) e volta como pêndulo

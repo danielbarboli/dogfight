@@ -20,7 +20,7 @@ function mvPush(f,r){ let hit=false; const feet=f.pos.y; for(let it=0;it<3;it++)
     if(!any) break; } return hit; }
 function mvHead(x,z,y,r){ const L=mvNear(x,z); if(L) for(const o of L){ if(o.house&&!o.house.alive) continue; if(o.y0<y+BODY_H-.3&&o.y1>y+STEPUP&&mvBox(x,z,r,o)) return true; } for(const b of DYN){ const o=b.col; if(o&&o.y1>y+STEPUP&&o.y0<y+BODY_H-.3&&Math.abs(o.x-x)<9&&Math.abs(o.z-z)<9&&mvBox(x,z,r,o)) return true; } return false; }
 /* tenta passar por cima do que está na frente */
-function mvVault(f,ix,iz,max){ const W=MWALL, feet=f.pos.y, h=W.top-feet; if(!W.o||W.o.r||W.o.house||h<=STEPUP||h>max||f.vt||f.legsCut||time-(f.vtE||-9)<.12) return false; const dn=-(ix*W.nx+iz*W.nz); if(dn<.45) return false;
+function mvVault(f,ix,iz,max){ const W=MWALL, feet=f.pos.y; if(W.o&&W.o.house&&W.o.house.rf&&!W.o.sub&&!W.o.house.tower){ const t=roofAt(f.pos.x-W.nx*(BODY_R+1),f.pos.z-W.nz*(BODY_R+1),feet+max); if(t>feet+1) W.top=t; else return false; } const h=W.top-feet; if(!W.o||W.o.r||W.o.house&&(W.o.house.tower||!W.o.house.rf||W.o.sub)||h<=STEPUP||h>max||f.vt||f.legsCut||time-(f.vtE||-9)<.12) return false; const dn=-(ix*W.nx+iz*W.nz); if(dn<.45) return false;
   const nx=-W.nx, nz=-W.nz, tx=f.pos.x+nx*(BODY_R+1.0), tz=f.pos.z+nz*(BODY_R+1.0), top=mGroundY(tx,tz,W.top); if(Math.abs(top-W.top)>1.2) return false; if(mvHead(tx,tz,top,.7)) return false;
   // mureta fina: passa direto para o outro lado
   let end=null; if(h<=VLOW+1.2){ for(let k=2.6;k<=5.2;k+=.5){ const x=f.pos.x+nx*(BODY_R+k), z=f.pos.z+nz*(BODY_R+k), g=mGroundY(x,z,W.top+.2); if(g<W.top-1.6){ const x2=x+nx*1.3, z2=z+nz*1.3; if(!mvHead(x2,z2,Math.max(g,W.top-2.4),BODY_R*.8)) end=[x2,z2,g]; break; } } }
