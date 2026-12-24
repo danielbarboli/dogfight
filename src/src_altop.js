@@ -18,3 +18,14 @@ function altoProps(){ if(!DYS.crates.length||!DYS.drums.length||altoProps.done) 
       else if(k<.82){ crate(x,z,3.0+r()*.6,r()<.4); nc++; }
       else { crate(x,z,3.2,false); nc++; const x2=x+(Hz?3.4:0), z2=z+(Hz?0:3.4); if(free(x2,z2,1.4)){ drum(x2,z2); nd++; } } } }
   altoProps.n=[nc,nd]; }
+/* nada nasce encaixado: caixa ou barril que caiu dentro da planta de uma casa sai para a calçada, e o que nasceu debaixo de um carro vai para o lado */
+function dynDeclutter(){ let n=0; const mv=(b,dx,dz)=>{ for(const p of [b.p,b.p0]){ p.x+=dx; p.z+=dz; } dynPut(b); dynCol(b); n++; };
+  for(const b of DYN){ if(b.car||b.gone) continue; const r=b.drum?1:b.sz/2;
+    for(let it=0;it<4;it++){ let hit=false; const L=mvNear(b.p.x,b.p.z)||[]; for(const o of L){ if(o.dyn||o.sub||o===b.col||o.house&&!o.house.alive||!o.house&&!o.ctn&&Math.max(o.hx,o.hz)>12) continue; if(b.p.y-r>o.y1-.4||b.p.y+r<o.y0+.2) continue; if(!mvBox(b.p.x,b.p.z,r*.92,o)) continue; const d=MHIT.d+.35; mv(b,MHIT.nx*d,MHIT.nz*d); hit=true; break; } if(!hit) break; } }
+  for(const c of DYN){ if(!c.car||c.gone) continue; for(const b of DYN){ if(b.car||b.gone||Math.abs(b.p.y-c.p.y)>3) continue; const dx=b.p.x-c.p.x, dz=b.p.z-c.p.z, d=Math.hypot(dx,dz), need=(b.drum?1:b.sz/2)+2.9; if(d<need){ const k=(need-d+.3)/(d||1); mv(b,(dx||1)*k,dz*k); } } }
+  /* carro que nasceu dentro de contêiner ou muro anda pela rua até um trecho livre */
+  const blocked=(x,z,y)=>{ const L=mvNear(x,z)||[]; for(const o of L){ if(o.dyn||o.tree||o.y1<y+.6||o.y0>y+2.5||!o.ctn&&!o.house&&Math.max(o.hx,o.hz)>12) continue; if(o.house&&!o.house.alive) continue; if(mvBox(x,z,2.6,o)) return true; } return false; };
+  for(const c of DYN){ if(!c.car||c.gone||!blocked(c.p.x,c.p.z,c.p.y-1.4)) continue; let ok=false; for(let d=4;d<=32&&!ok;d+=4) for(const [ux,uz] of [[1,0],[-1,0],[0,1],[0,-1]]){ const x=c.p.x+ux*d, z=c.p.z+uz*d; if(blocked(x,z,c.p.y-1.4)||DYN.some(q=>q!==c&&!q.gone&&Math.hypot(q.p.x-x,q.p.z-z)<(q.car?7:4))) continue; mv(c,ux*d,uz*d); ok=true; break; } }
+  for(let it=0;it<2;it++) for(let i=0;i<DYN.length;i++){ const a=DYN[i]; if(a.car||a.gone) continue; for(let j=i+1;j<DYN.length;j++){ const q=DYN[j]; if(q.car||q.gone||Math.abs(q.p.y-a.p.y)>1.2) continue; const dx=q.p.x-a.p.x, dz=q.p.z-a.p.z, d=Math.hypot(dx,dz), need=(a.drum?1:a.sz*.62)+(q.drum?1:q.sz*.62)+.05; if(d<need-.25){ const k=(need-d)/(d||1); mv(q,(dx||.7)*k,(dz||.7)*k); } } }
+  if(n){ CGR.n=MGR.n=PGRD.n=-1; } return n; }
+{ const m0=makeDyn; makeDyn=function(){ m0.apply(this,arguments); try{ dynDeclutter(); dynDeclutter(); dynDeclutter(); }catch(e){ console.error(e); } }; }
