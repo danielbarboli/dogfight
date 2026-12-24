@@ -877,7 +877,7 @@ function liveMoveInput(me,dt){
   if(mouse.down) TPC.fireT=time;
   const kx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0), kz=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);
   const aim=tpAiming(me), sy=Math.sin(TPC.yaw), cy=Math.cos(TPC.yaw);
-  me.pitch=clamp(TPC.p+.2,-1.2,1.2);
+  me.pitch=clamp(TPC.p+.06,-1.2,1.2); // o corpo aponta quase junto com a câmera
   if(meleePrep>0||LIVE.panel){ me.in.x=0; me.in.z=0; return; }
   // mirando/atirando: gira rápido (mas suave, não teleporta) até encarar exatamente a câmera, pra precisão
   if(aim){ me.yaw+=clamp(angTo(TPC.yaw-me.yaw),-20*dt,20*dt); me.in.z=kz; me.in.x=-kx; if(kx||kz){ const l=Math.hypot(kx,kz); me.in.wd=[(sy*kz-cy*kx)/l,(cy*kz+sy*kx)/l]; } return; }
@@ -910,9 +910,8 @@ function liveTPCamera(f,dt){
   // e fazia a mira tremer enquanto a câmera ainda estava alcançando seu lugar (ex.: andando/virando rápido)
   camera.lookAt(_tc3.set(TPC.pos.x+fx*40,TPC.pos.y+fy*40,TPC.pos.z+fz*40));
   camera.fov+=((f.scoped?36:62-6*k)-camera.fov)*Math.min(1,(f.scoped?9:7)*dt);
-  // mira: aponta onde o tiro vai de verdade (sai do olho do boneco), projetada na tela
-  const ch=$('xhair'); if(ch&&f===me&&me.alive){ me.eye(_tc1); const pp=me.pitch; _tc1.add(_tc2.set(Math.sin(me.yaw)*Math.cos(pp),Math.sin(pp),Math.cos(me.yaw)*Math.cos(pp)).multiplyScalar(70)); _tc1.project(camera);
-    ch.style.left=((_tc1.x*.5+.5)*innerWidth)+'px'; ch.style.top=((-_tc1.y*.5+.5)*innerHeight)+'px'; ch.style.opacity=aim?1:.55; }
+  // mira: no centro da tela, que é exatamente para onde camAim manda a bala
+  const ch=$('xhair'); if(ch&&f===me&&me.alive){ ch.style.left='50%'; ch.style.top='50%'; ch.style.opacity=aim||mouse.down?1:.75; }
   return f.pos; }
 /* câmera espremida contra a parede: o próprio boneco some da frente em vez de tapar a tela com o capacete (camada 5 = a câmera não desenha) */
 let CHF=null; function camLayer(f,n){ f.g.traverse(o=>o.layers.set(n)); }

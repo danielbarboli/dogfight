@@ -2598,11 +2598,11 @@ class Fighter{
     if(a.mag<=0){ this.reload(); if(this.isPlayer) tone(900,0,.04,'square',.03); this.fireT=.2; return false; }
     if(!this.canShoot()) return false;
     a.mag--; this.shotT=time; this.fireT=1/W.rate; this.shots++; this.kick=1;
-    this.eye(_ro); this.aimDir(_rd); if(this.isPlayer&&!this.botCtl&&R.stage==='live'&&!mcam.fp) camAim(_ro,_rd);
+    this.eye(_ro); this.aimDir(_rd); const tpv=this.isPlayer&&!this.botCtl&&R.stage==='live'&&!mcam.fp, mine=this.isPlayer&&!this.botCtl; if(tpv) camAim(_ro,_rd);
     // recuo: o tiro vai um pouco acima da mira conforme o spray
     const rp=this.recoil, sp=this.spreadNow(); const r1=rand(-1,1)*sp, r2=rand(-1,1)*sp;
-    _v4.set(Math.cos(this.yaw),0,-Math.sin(this.yaw)); _rd.y+=rp*1.2+r2; _rd.addScaledVector(_v4,r1+Math.sin(this.shots*.7)*rp*.35); _rd.normalize();
-    this.recoil=Math.min(.22,this.recoil+W.recoil*(this.isPlayer?.6:1)); if(this.isPlayer||this.botCtl){ this.pitch+=W.recoil*.3; this.yaw+=rand(-.2,.2)*W.recoil; }
+    _v4.set(Math.cos(this.yaw),0,-Math.sin(this.yaw)); _rd.y+=(tpv?0:mine?rp*.5:rp*1.2)+r2; // no jogador o recuo levanta a própria câmera, então a bala segue a mira _rd.addScaledVector(_v4,r1+(mine?0:Math.sin(this.shots*.7)*rp*.35)); _rd.normalize();
+    this.recoil=Math.min(.22,this.recoil+W.recoil*(this.isPlayer?.6:1)); if(this.isPlayer||this.botCtl){ this.pitch+=W.recoil*.3; this.yaw+=rand(-.2,.2)*W.recoil; if(tpv){ TPC.p=clamp(TPC.p+W.recoil*.16,-1.05,.75); TPC.yaw+=rand(-.12,.12)*W.recoil; } }
     if(this.isPlayer&&!this.botCtl){ let bt=null,ba=.045; for(const e of fighters){ if(!e.alive||e.team===this.team) continue; e.center(_kc); _kd.subVectors(_kc,_ro); const L=_kd.length(); if(L>W.range) continue; _kd.multiplyScalar(1/L); const an=Math.acos(clamp(_kd.dot(_rd),-1,1)); if(an<ba&&losClear(_ro,_kc)){ ba=an; bt=_v3.copy(_kd); } } if(bt) _rd.lerp(bt,.55).normalize(); }
     fireRay(this,_ro,_rd,W);
     shotSfx(this,W);
@@ -2725,9 +2725,9 @@ function hitHouseWall(house,end,k){
 }
 function boxNormal(b,p){ const dx=(p.x-b.x)/b.hx, dz=(p.z-b.z)/b.hz, dy=(p.y-(b.y0+b.y1)/2)/((b.y1-b.y0)/2); const ax=Math.abs(dx), az=Math.abs(dz), ay=Math.abs(dy); return ay>ax&&ay>az?_kb.set(0,Math.sign(dy),0):ax>az?_kb.set(Math.sign(dx),0,0):_kb.set(0,0,Math.sign(dz)); }
 /* em 3ª pessoa a câmera fica de lado: o tiro sai do cano e vai exatamente para o que está no centro da tela */
-const _qa=new V3(), _qb=new V3();
-function camAim(o,d){ camera.getWorldDirection(_qa); let t=rayWorld(camera.position,_qa,MWEAP.sniper.range).t; const c=camera.position; const chk=(p,r)=>{ _qb.subVectors(p,c); const al=_qb.dot(_qa); if(al<8||al>t) return; if(_qb.lengthSq()-al*al<r*r) t=al; };
-  for(const L of [fighters,GUARDS]) for(const f of L){ if(!f.alive||f.isPlayer||f.team===player.team) continue; f.center(_kc); chk(_kc,3); } for(const h of helis) if(h.alive&&h.team!==player.team) chk(h.pos,6); t=Math.max(t,14); _qb.copy(c).addScaledVector(_qa,t).sub(o); if(_qb.dot(_qa)>1) d.copy(_qb).normalize(); }
+const _qa=new V3(), _qb=new V3(), _qc=new V3();
+function camAim(o,d){ camera.getWorldDirection(_qa); const c=camera.position, s0=Math.max(0,_qb.subVectors(o,c).dot(_qa)); _qc.copy(c).addScaledVector(_qa,s0); let t=s0+rayWorld(_qc,_qa,MWEAP.sniper.range).t; const chk=(p,r)=>{ _qb.subVectors(p,c); const al=_qb.dot(_qa); if(al<8||al>t) return; if(_qb.lengthSq()-al*al<r*r) t=al; };
+  for(const L of [fighters,GUARDS]) for(const f of L){ if(!f.alive||f.isPlayer||f.team===player.team) continue; f.center(_kc); chk(_kc,3); } for(const h of helis) if(h.alive&&h.team!==player.team) chk(h.pos,6); t=Math.max(t,s0+3); _qb.copy(c).addScaledVector(_qa,t).sub(o); if(_qb.dot(_qa)>1) d.copy(_qb).normalize(); }
 let mspI=0; const MSP=[];
 function muzzleSpark(p,W){ // faísca bem visível na ponta do cano, sempre, não importa o ângulo da câmera
   let m=MSP[mspI]; if(!m){ m=new THREE.Sprite(new THREE.SpriteMaterial({map:blobSpriteTex(),color:0xffcf7a,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending})); m.frustumCulled=false; scene.add(m); MSP[mspI]=m; }
@@ -2990,7 +2990,7 @@ function meleeUpdate(dt){
   if(hitMarkT>0) hitMarkT-=dt; if(dmgDirT>0) dmgDirT-=dt;
   if(splat>0) splat=Math.max(0,splat-dt*.35); const bs=$('bsplat'); if(bs) bs.style.opacity=(splat*.9).toFixed(3);
   // mira dinâmica e indicador de dano
-  const ch=$('xhair'); if(ch){ const on=me.alive&&R.phase==='play'&&(mcam.fp||R.stage==='live'); ch.style.display=on?'block':'none'; if(on){ if(ch._ads!==me.scoped){ ch._ads=me.scoped; ch.classList.toggle('ads',!!me.scoped); } const gap=6+me.spreadNow()*900; if(ch.style.setProperty) ch.style.setProperty('--gap',Math.min(60,gap).toFixed(1)+'px'); ch.className=hitMarkT>0?(hitHead?'hit head':'hit'):''; } }
+  const ch=$('xhair'); if(ch){ const on=me.alive&&R.phase==='play'&&(mcam.fp||R.stage==='live'); ch.style.display=on?'block':'none'; if(on){ if(mcam.fp&&ch.style.left){ ch.style.left=''; ch.style.top=''; ch.style.opacity=1; } if(ch._ads!==me.scoped){ ch._ads=me.scoped; ch.classList.toggle('ads',!!me.scoped); } const gap=6+me.spreadNow()*900; if(ch.style.setProperty) ch.style.setProperty('--gap',Math.min(60,gap).toFixed(1)+'px'); ch.className=hitMarkT>0?(hitHead?'hit head':'hit'):''; } }
   const sc=$('scope2'); if(sc) sc.style.display='none';
   const dd=$('dmgdir'); if(dd){ dd.style.opacity=dmgDirT>0?Math.min(1,dmgDirT):0; dd.style.transform='translate(-50%,-50%) rotate('+(-dmgDirA)+'rad)'; }
   const mc=$('mcross'); if(mc) mc.style.display='none';
@@ -3488,8 +3488,12 @@ class Heli{
     for(const k in P){ const p=P[k]; if(!p.alive) continue; const r=p.hp/p.max; if(r<.5){ p.a1+=(.5-r)*40*dt; while(p.a1>=1){ p.a1-=1; p.group.children[0]&&p.group.children[0].getWorldPosition(_cc); pSmoke(_cc.x,_cc.y,_cc.z,r<.25,1.2); } } }
   }
 }
+/* o que está no centro da tela é para onde o cano aponta */
+const _hf=new V3(), _hp=new V3();
+function heliConverge(h,muz,dir){ if(!h.isPlayer||LIVE.auto) return; camera.getWorldDirection(_hf); if(_hf.dot(dir)<.8) return; const s0=Math.max(0,_hp.subVectors(muz,camera.position).dot(_hf))+6; _hp.copy(camera.position).addScaledVector(_hf,s0); let t=Math.min(520,rayWorld(_hp,_hf,700).t); _hp.addScaledVector(_hf,Math.max(20,t)); dir.subVectors(_hp,muz).normalize(); }
 function heliShoot(h){
   let muz=h.gun.localToWorld(new V3(0,0,-1.3)); const dir=h.aimDir(new V3()); if(h.items&&h.items.guns){ h.mn=(h.mn||0)+1; if(h.mn%3) muz=h.root.localToWorld(new V3(h.mn%3===1?1.62:-1.62,-.40,-2.45)); }
+  heliConverge(h,muz,dir);
   const sp=HW_GUN.spread*(h.isPlayer?1:2.5);
   if(h.isPlayer){ let best=null,bs=.07; for(const t of ALLU){ if(!t.alive||t.team===h.team) continue; _v3.subVectors(t.pos,muz); const d=_v3.length(); if(d>900) continue; const a=Math.acos(clamp(_v3.dot(dir)/d,-1,1)); if(a<bs){ bs=a; best=t; } } if(best){ _v3.subVectors(best.pos,muz); const d0=_v3.length(); _v3.addScaledVector(_v4.subVectors(best.vel,h.vel),d0/HW_GUN.speed); _v3.normalize(); dir.lerp(_v3,.5).normalize(); } }
   else if(h.aiTgt&&h.aiTgt.alive&&(h.aiTgt.flareT||0)<=0){ _v3.subVectors(h.aiTgt.pos,muz); const d0=_v3.length(); _v3.addScaledVector(_v4.subVectors(h.aiTgt.vel,h.vel),d0/HW_GUN.speed); _v3.normalize(); if(Math.acos(clamp(_v3.dot(dir),-1,1))<.3) dir.lerp(_v3,.85).normalize(); }
@@ -3502,7 +3506,7 @@ function heliShoot(h){
   pFire(muz.x,muz.y,muz.z,.9,1); sfx.gun(muz,false);
 }
 function heliRocket(h){
-  h.side=(h.side||1)*-1; const muz=h.root.localToWorld(new V3(h.side*2.25,-.6,-1)); const dir=h.aimDir(new V3());
+  h.side=(h.side||1)*-1; const muz=h.root.localToWorld(new V3(h.side*2.25,-.6,-1)); const dir=h.aimDir(new V3()); heliConverge(h,muz,dir);
   if(!h.isPlayer&&h.aiTgt&&h.aiTgt.alive){ _v3.subVectors(h.aiTgt.pos,muz).normalize(); if(Math.acos(clamp(_v3.dot(dir),-1,1))<.25) dir.lerp(_v3,.7).normalize(); }
   const s=.012; dir.x+=rand(-s,s); dir.y+=rand(-s,s); dir.normalize();
   const vel=dir.clone().multiplyScalar(HW_RKT.speed).add(h.vel);
@@ -4560,7 +4564,7 @@ function liveMoveInput(me,dt){
   if(mouse.down) TPC.fireT=time;
   const kx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0), kz=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);
   const aim=tpAiming(me), sy=Math.sin(TPC.yaw), cy=Math.cos(TPC.yaw);
-  me.pitch=clamp(TPC.p+.2,-1.2,1.2);
+  me.pitch=clamp(TPC.p+.06,-1.2,1.2); // o corpo aponta quase junto com a câmera
   if(meleePrep>0||LIVE.panel){ me.in.x=0; me.in.z=0; return; }
   // mirando/atirando: gira rápido (mas suave, não teleporta) até encarar exatamente a câmera, pra precisão
   if(aim){ me.yaw+=clamp(angTo(TPC.yaw-me.yaw),-20*dt,20*dt); me.in.z=kz; me.in.x=-kx; if(kx||kz){ const l=HYP(kx,kz); me.in.wd=[(sy*kz-cy*kx)/l,(cy*kz+sy*kx)/l]; } return; }
@@ -4593,9 +4597,8 @@ function liveTPCamera(f,dt){
   // e fazia a mira tremer enquanto a câmera ainda estava alcançando seu lugar (ex.: andando/virando rápido)
   camera.lookAt(_tc3.set(TPC.pos.x+fx*40,TPC.pos.y+fy*40,TPC.pos.z+fz*40));
   camera.fov+=((f.scoped?36:62-6*k)-camera.fov)*Math.min(1,(f.scoped?9:7)*dt);
-  // mira: aponta onde o tiro vai de verdade (sai do olho do boneco), projetada na tela
-  const ch=$('xhair'); if(ch&&f===me&&me.alive){ me.eye(_tc1); const pp=me.pitch; _tc1.add(_tc2.set(Math.sin(me.yaw)*Math.cos(pp),Math.sin(pp),Math.cos(me.yaw)*Math.cos(pp)).multiplyScalar(70)); _tc1.project(camera);
-    ch.style.left=((_tc1.x*.5+.5)*innerWidth)+'px'; ch.style.top=((-_tc1.y*.5+.5)*innerHeight)+'px'; ch.style.opacity=aim?1:.55; }
+  // mira: no centro da tela, que é exatamente para onde camAim manda a bala
+  const ch=$('xhair'); if(ch&&f===me&&me.alive){ ch.style.left='50%'; ch.style.top='50%'; ch.style.opacity=aim||mouse.down?1:.75; }
   return f.pos; }
 /* câmera espremida contra a parede: o próprio boneco some da frente em vez de tapar a tela com o capacete (camada 5 = a câmera não desenha) */
 let CHF=null; function camLayer(f,n){ f.g.traverse(o=>o.layers.set(n)); }
@@ -6075,7 +6078,7 @@ function shoulder(f){ for(const g of fighters){ if(g===f||!g.alive||g.dn||g.gu||
 
 /* ---------- tiro ---------- */
 const BSP={sniper:600,fuzil:430,smg:340,pistola:300}, METAL=o=>o&&(o.ctn||o.dyn&&(o.dyn.drum||o.dyn.car)); let TDEP=0;
-{ const f0=fireRay; fireRay=function(sh,o,d,W){ const me=sh.isPlayer&&!sh.botCtl&&sh instanceof Fighter; TSH=sh; if(TDEP>1){ f0(sh,o,d,W); return; } if(me&&R.stage==='live'){ const r=rayWorld(o,d,W.range), t=r.t/(BSP[sh.weapon]||420), dr=12*t*t; if(dr>.05&&r.t>30){ d=TV[8].copy(d).multiplyScalar(r.t); d.y-=dr; d=d.normalize().clone(); } }
+{ const f0=fireRay; fireRay=function(sh,o,d,W){ const me=sh.isPlayer&&!sh.botCtl&&sh instanceof Fighter; TSH=sh; if(TDEP>1){ f0(sh,o,d,W); return; } if(me&&R.stage==='live'){ const r=rayWorld(o,d,W.range), t=Math.max(0,r.t-170)/(BSP[sh.weapon]||420), dr=r.hit?12*t*t:0; if(dr>.05){ /* mira zerada a 170 m: até lá a bala vai na cruz */ d=TV[8].copy(d).multiplyScalar(r.t); d.y-=dr; d=d.normalize().clone(); } }
     const w=rayWorld(o,d,W.range), h=w.hit, t=w.t; f0(sh,o,d,W); if(R.stage!=='live'||!h||h==='ground'||!(sh instanceof Fighter)) return; const e=TV[9].copy(o).addScaledVector(d,t).clone(); if(h.dyn&&!h.dyn.drum&&!h.dyn.car||h.wl&&sh.weapon==='sniper'){ /* madeira (e muro, se for sniper): atravessa e sai mais fraca */ const th=h.wl?3.2:h.dyn.sz*1.1; TDEP++; try{ for(let i=0;i<4;i++) flake(e.x+d.x*th,e.y+d.y*th,e.z+d.z*th,d.x*9+rand(-4,4),rand(1,6),d.z*9+rand(-4,4),.1,.08,rand(.3,.8),h.wl?0xc9b48a:0xa87a48,3,0,false,.2); f0(sh,e.addScaledVector(d,th),d.clone(),Object.assign({},W,{dmg:W.dmg*.5,range:W.range-t})); } finally{ TDEP--; } }
     else if(METAL(h)){ const n=boxNormal(h,e); const c=-(d.x*n.x+d.y*n.y+d.z*n.z); if(c>0&&c<.5&&Math.random()<.8){ const q=d.clone().addScaledVector(n,2*c); q.x+=rand(-.05,.05); q.y+=rand(-.03,.06); q.z+=rand(-.05,.05); q.normalize(); if(AC&&!muted){ const a=Math.min(.12,att(e)*.4); if(a>.008) tone(rand(2600,3400),rand(900,1300),.22,'sine',a); } TDEP++; try{ f0(sh,e.addScaledVector(n,.2),q,Object.assign({},W,{dmg:W.dmg*.4,range:70})); } finally{ TDEP--; } } } };
   const s0=Fighter.prototype.shoot; Fighter.prototype.shoot=function(){ const r=s0.apply(this,arguments); if(r&&R.stage==='live'&&!this.deck){ const sn=this.weapon==='sniper', k=sn?(this.grounded2?15:22):this.grounded2?.35:1.5, cp=Math.cos(this.pitch||0); this.vel.x-=Math.sin(this.yaw)*cp*k; this.vel.z-=Math.cos(this.yaw)*cp*k; if(!this.grounded2&&(this.pitch||0)<-.25) this.vy+=-Math.sin(this.pitch)*k*.8; if(sn){ this.kbT=Math.max(this.kbT||0,.13); this.lvX=(this.lvX||0)-3; } } return r; }; }
@@ -6295,7 +6298,7 @@ MWEAP.bazuca={name:'BAZUCA',icon:ICO.target,see:150,dmg:0,rate:.7,mag:1,reserve:
     const tip=new THREE.Group(); const t1=new THREE.Mesh(new THREE.CylinderGeometry(.012,.078,.17,16).rotateX(Math.PI/2),rd), t2=new THREE.Mesh(new THREE.CylinderGeometry(.078,.045,.10,16).rotateX(Math.PI/2),ol); t1.position.z=.135; tip.add(t1,t2); tip.position.set(0,Y,.66); tip.name='ogiva'; B(0,-.07,.10,.032,.12,.045,gunPoly).rotation.x=.25; B(0,-.06,.36,.034,.10,.04,gunPoly); B(0,-.045,-.10,.05,.05,.22,gunWood); B(.055,Y+.075,.16,.02,.07,.12,gunPoly); B(.055,Y+.105,.16,.028,.03,.15); mergeStatic(g); g.add(tip); g.children.forEach(o=>{ o.position.x-=.24; o.position.y+=.22; o.position.z-=.12; }); g.userData.tip=.68; g.userData.rk=tip; return g; }; }
 function rktMesh(){ if(!rktMesh.g) rktMesh.g=vmerge([vpaint(new THREE.CylinderGeometry(.03,.26,.6,14).rotateX(Math.PI/2).translate(0,0,.75),0xc8402f),vpaint(new THREE.CylinderGeometry(.26,.15,.34,14).rotateX(Math.PI/2).translate(0,0,.28),0x5d6b3c),vpaint(new THREE.CylinderGeometry(.13,.13,1.1,10).rotateX(Math.PI/2).translate(0,0,-.4),0x3a4030),vbox(.9,.03,.34,0,0,-.85,0x8c949b),vbox(.03,.9,.34,0,0,-.85,0x8c949b)]); const m=new THREE.Mesh(rktMesh.g,rktMesh.m||(rktMesh.m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.3}))); m.castShadow=true; return m; }
 /* dispara: o foguete sai do tubo e acelera; o jato de trás empurra quem estiver atrás */
-function rktFire(f,d){ const o=f.eye(new V3()); d=(d||f.aimDir(new V3())).clone().normalize(); o.addScaledVector(d,2.2); const m=rktMesh(); m.position.copy(o); scene.add(m); RKT.push({m,p:m.position,d,v:42,by:f,t:0,a:0}); const bx=f.pos.x-d.x*3, bz=f.pos.z-d.z*3, by=f.pos.y+4.6; for(let i=0;i<14;i++) smokeS.add(bx,by,bz,-d.x*rand(12,34)+rand(-4,4),rand(-3,4),-d.z*rand(12,34)+rand(-4,4),rand(.7,1.5),1.4,6,SL0,SL1,.7,.4,1.5); for(let i=0;i<9;i++) fireS.add(bx,by,bz,-d.x*rand(16,40)+rand(-3,3),rand(-2,3),-d.z*rand(16,40)+rand(-3,3),rand(.12,.28),2.6,.6,FIRE0,FIRE1,.9,2,1.5);
+function rktFire(f,d){ const o=f.eye(new V3()); const own=!d; d=(d||f.aimDir(new V3())).clone().normalize(); if(own&&f.isPlayer&&!f.botCtl&&R.stage==='live'&&!mcam.fp) camAim(o,d); o.addScaledVector(d,2.2); const m=rktMesh(); m.position.copy(o); scene.add(m); RKT.push({m,p:m.position,d,v:42,by:f,t:0,a:0}); const bx=f.pos.x-d.x*3, bz=f.pos.z-d.z*3, by=f.pos.y+4.6; for(let i=0;i<14;i++) smokeS.add(bx,by,bz,-d.x*rand(12,34)+rand(-4,4),rand(-3,4),-d.z*rand(12,34)+rand(-4,4),rand(.7,1.5),1.4,6,SL0,SL1,.7,.4,1.5); for(let i=0;i<9;i++) fireS.add(bx,by,bz,-d.x*rand(16,40)+rand(-3,3),rand(-2,3),-d.z*rand(16,40)+rand(-3,3),rand(.12,.28),2.6,.6,FIRE0,FIRE1,.9,2,1.5);
   for(const L of [fighters,GUARDS]) for(const g of L){ if(g===f||!g.alive||g.jumping||g.deck||g.spawned===false) continue; const x=g.pos.x-f.pos.x, z=g.pos.z-f.pos.z, q=HYP(x,z); if(q<11&&Math.abs(g.pos.y-f.pos.y)<5&&(x*-d.x+z*-d.z)/(q||1)>.8) knock(g,-d.x*22,7,-d.z*22,f,.9,g.team===f.team?0:14); }
   const k=f.grounded2?9:17; f.vel.x-=d.x*k; f.vel.z-=d.z*k; if(!f.grounded2) f.vy-=d.y*k; f.kbT=Math.max(f.kbT||0,.16); f.kick=1; f.shotT=time; if(jMe(f)) shake+=.35; if(AC&&!muted){ const a=Math.min(.4,att(o)); if(a>.01){ noise(a,.5,500,.7,'lowpass',120); noise(a*.6,.9,1700,.8,'bandpass',500); } } }
 { const s0=Fighter.prototype.shoot; Fighter.prototype.shoot=function(){ if(this.weapon!=='bazuca') return s0.apply(this,arguments); const a=this.ammo.bazuca; if(this.reloadT>0||this.fireT>0) return false; if(a.mag<=0){ if(a.res>0) this.reload(); else { if(jMe(this)) alertMsg('SEM FOGUETES'); this.switchTo(this.primary||'pistola'); } this.fireT=.3; return false; } if(!this.canShoot()) return false; a.mag--; this.fireT=1/MWEAP.bazuca.rate; this.shots++; rktFire(this); if(a.res>0) this.reload(); return true; };

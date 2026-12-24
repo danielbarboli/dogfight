@@ -150,8 +150,12 @@ class Heli{
     for(const k in P){ const p=P[k]; if(!p.alive) continue; const r=p.hp/p.max; if(r<.5){ p.a1+=(.5-r)*40*dt; while(p.a1>=1){ p.a1-=1; p.group.children[0]&&p.group.children[0].getWorldPosition(_cc); pSmoke(_cc.x,_cc.y,_cc.z,r<.25,1.2); } } }
   }
 }
+/* o que está no centro da tela é para onde o cano aponta */
+const _hf=new V3(), _hp=new V3();
+function heliConverge(h,muz,dir){ if(!h.isPlayer||LIVE.auto) return; camera.getWorldDirection(_hf); if(_hf.dot(dir)<.8) return; const s0=Math.max(0,_hp.subVectors(muz,camera.position).dot(_hf))+6; _hp.copy(camera.position).addScaledVector(_hf,s0); let t=Math.min(520,rayWorld(_hp,_hf,700).t); _hp.addScaledVector(_hf,Math.max(20,t)); dir.subVectors(_hp,muz).normalize(); }
 function heliShoot(h){
   let muz=h.gun.localToWorld(new V3(0,0,-1.3)); const dir=h.aimDir(new V3()); if(h.items&&h.items.guns){ h.mn=(h.mn||0)+1; if(h.mn%3) muz=h.root.localToWorld(new V3(h.mn%3===1?1.62:-1.62,-.40,-2.45)); }
+  heliConverge(h,muz,dir);
   const sp=HW_GUN.spread*(h.isPlayer?1:2.5);
   if(h.isPlayer){ let best=null,bs=.07; for(const t of ALLU){ if(!t.alive||t.team===h.team) continue; _v3.subVectors(t.pos,muz); const d=_v3.length(); if(d>900) continue; const a=Math.acos(clamp(_v3.dot(dir)/d,-1,1)); if(a<bs){ bs=a; best=t; } } if(best){ _v3.subVectors(best.pos,muz); const d0=_v3.length(); _v3.addScaledVector(_v4.subVectors(best.vel,h.vel),d0/HW_GUN.speed); _v3.normalize(); dir.lerp(_v3,.5).normalize(); } }
   else if(h.aiTgt&&h.aiTgt.alive&&(h.aiTgt.flareT||0)<=0){ _v3.subVectors(h.aiTgt.pos,muz); const d0=_v3.length(); _v3.addScaledVector(_v4.subVectors(h.aiTgt.vel,h.vel),d0/HW_GUN.speed); _v3.normalize(); if(Math.acos(clamp(_v3.dot(dir),-1,1))<.3) dir.lerp(_v3,.85).normalize(); }
@@ -164,7 +168,7 @@ function heliShoot(h){
   pFire(muz.x,muz.y,muz.z,.9,1); sfx.gun(muz,false);
 }
 function heliRocket(h){
-  h.side=(h.side||1)*-1; const muz=h.root.localToWorld(new V3(h.side*2.25,-.6,-1)); const dir=h.aimDir(new V3());
+  h.side=(h.side||1)*-1; const muz=h.root.localToWorld(new V3(h.side*2.25,-.6,-1)); const dir=h.aimDir(new V3()); heliConverge(h,muz,dir);
   if(!h.isPlayer&&h.aiTgt&&h.aiTgt.alive){ _v3.subVectors(h.aiTgt.pos,muz).normalize(); if(Math.acos(clamp(_v3.dot(dir),-1,1))<.25) dir.lerp(_v3,.7).normalize(); }
   const s=.012; dir.x+=rand(-s,s); dir.y+=rand(-s,s); dir.normalize();
   const vel=dir.clone().multiplyScalar(HW_RKT.speed).add(h.vel);
