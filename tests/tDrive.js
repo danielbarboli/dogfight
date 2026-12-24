@@ -1,0 +1,27 @@
+// PAREDES INVISÍVEIS: todo colisor que barra o boneco precisa ter desenho na frente dele
+const MODE=process.env.MODE||'apg'; if(MODE==='apg') process.env.APG='1'; const {T,step,key}=require('./run_real.js'); const V=T.THREE.Vector3;
+T.newMatch('A',MODE==='apg'?undefined:'chao'); step(5); T.startRound(); step(20);
+const rnd=(()=>{let a=11;return()=>(a=(a*16807)%2147483647)/2147483647;})(); const F=T.fighters[0]; T.planes.forEach((p,i)=>{ if(i) T.LIVE.bd[i]=1e9; });
+const far=()=>T.fighters.forEach((f,i)=>{ if(i){ f.hp=100; if(T.LIVE.mode[i]==='chao') f.pos.set(2600,14,-240); } });
+T.setMode(0,'chao',{pos:new V(520,14.3,560)}); step(3);
+const cars=T.DYN.filter(b=>b.car&&!b.gone&&!b.drv); const b=cars[0]; const block=[]; let tried=0; const RUNS=+(process.env.RUNS||700);
+const Ro=T.ROAD.P; const zones= MODE==='apg'?[[1130,250,220],[-230,1130,200],[565,525,190]]:[[1130,250,300]];
+for(let n=0;n<RUNS;n++){ let x,z,y,yaw; if(MODE==='apg'&&n%2===0){ const i=8+((rnd()*(Ro.length-16))|0), p=Ro[i], q=Ro[i+4]; x=p.x; z=p.z; y=p.y; yaw=Math.atan2(q.x-p.x,q.z-p.z)+(rnd()-.5)*.1; if(rnd()<.5) yaw+=Math.PI; } else { const Z=zones[(rnd()*zones.length)|0], a=rnd()*6.283, r=Math.sqrt(rnd())*Z[2]; x=Z[0]+Math.cos(a)*r; z=Z[1]+Math.sin(a)*r; y=T.ZY(x); yaw=rnd()*6.283; }
+  if(F.car) T.carOut(F,{}); const g=T.mGroundY(x,z,y+1); b.p.set(x,g+1.7,z); b.q.setFromAxisAngle(new V(0,1,0),yaw+Math.PI); b.v.set(0,0,0); b.w.set(0,0,0); b.chp=100; b.gone=false; b.sleep=false; b.burnT=0; b.flat4=null; F.dn=F.gu=null; F.hp=100; F.alive=true; F.pos.copy(b.p); far(); if(!T.carIn(F,b)&&!F.car) continue; T.TPC.yaw=yaw;
+  for(let i=0;i<15;i++){ far(); step(1); } const sx=b.p.x, sz=b.p.z; if(Math.hypot(sx-x,sz-z)>6) continue; tried++; key('KeyW'); let prev=0, stop=null; for(let i=0;i<80;i++){ far(); b.chp=100; step(1); const sp=Math.hypot(b.v.x,b.v.z); if(!F.car) break; if(prev>8&&sp<prev*.55){ const l=prev; stop={x:b.p.x,y:b.p.y-1.7,z:b.p.z,yaw:Math.atan2(-2*(b.q.x*b.q.z+b.q.w*b.q.y),-(1-2*(b.q.x*b.q.x+b.q.y*b.q.y))),v:l}; break; } prev=sp; } key('KeyW',false); if(stop) block.push(stop); }
+const pts=[], G=new Map(), K=(x,z)=>Math.floor(x/8)*8192+Math.floor(z/8);
+for(const b of block){ b.pts=[]; for(const d of [2,3.5,5]) for(const side of [-1.6,0,1.6]) for(const h of [.6,1.8,3]){ const p={x:b.x+Math.sin(b.yaw)*d+Math.cos(b.yaw)*side,y:b.y+h,z:b.z+Math.cos(b.yaw)*d-Math.sin(b.yaw)*side,ok:false}; b.pts.push(p); pts.push(p); const k=K(p.x,p.z); let L=G.get(k); if(!L) G.set(k,L=[]); L.push(p); } }
+const TOL=+(process.env.TOL||1.3);
+function distTri(p,a,b,c){ const t=new T.THREE.Triangle(a,b,c), q=new V(); t.closestPointToPoint(p,q); return q.distanceTo(p); }
+const A=new V(), Bv=new V(), Cv=new V(), PV=new V(), tri=new T.THREE.Triangle(), Q=new V(), M=new T.THREE.Matrix4();
+T.scene.updateMatrixWorld(true);
+const skip=new Set(); for(const L of [T.fighters,T.civs,T.GUARDS]) for(const f of L) if(f.g) f.g.traverse(o=>skip.add(o));
+let nt=0; T.scene.traverse(m=>{ if(!m.isMesh||skip.has(m)) return; for(let q=m;q;q=q.parent) if(!q.visible) return; const mat=Array.isArray(m.material)?m.material[0]:m.material; if(!mat||mat.visible===false||mat.opacity<.15&&mat.transparent) return; const g=m.geometry, P=g.attributes.position; if(!P) return; const I=g.index; const n=(I?I.count:P.count)/3|0;
+  const inst=m.isInstancedMesh?m.count:1; for(let k=0;k<inst;k++){ if(m.isInstancedMesh){ m.getMatrixAt(k,M); M.premultiply(m.matrixWorld); } else M.copy(m.matrixWorld);
+    for(let i=0;i<n;i++){ const ia=I?I.getX(i*3):i*3, ib=I?I.getX(i*3+1):i*3+1, ic=I?I.getX(i*3+2):i*3+2; A.fromBufferAttribute(P,ia).applyMatrix4(M); Bv.fromBufferAttribute(P,ib).applyMatrix4(M); Cv.fromBufferAttribute(P,ic).applyMatrix4(M); nt++;
+      const x0=Math.min(A.x,Bv.x,Cv.x)-TOL, x1=Math.max(A.x,Bv.x,Cv.x)+TOL, z0=Math.min(A.z,Bv.z,Cv.z)-TOL, z1=Math.max(A.z,Bv.z,Cv.z)+TOL, y0=Math.min(A.y,Bv.y,Cv.y)-TOL, y1=Math.max(A.y,Bv.y,Cv.y)+TOL; if(x1-x0>400||z1-z0>400) continue;
+      for(let ix=Math.floor(x0/8);ix<=Math.floor(x1/8);ix++) for(let iz=Math.floor(z0/8);iz<=Math.floor(z1/8);iz++){ const L=G.get(ix*8192+iz); if(!L) continue; for(const p of L){ if(p.ok||p.x<x0||p.x>x1||p.z<z0||p.z>z1||p.y<y0||p.y>y1) continue; PV.set(p.x,p.y,p.z); tri.set(A,Bv,Cv); tri.closestPointToPoint(PV,Q); if(Q.distanceToSquared(PV)<TOL*TOL) p.ok=true; } } } } });
+const frac=(B,h)=>{ const L=B.pts.filter(p=>p.hi===h); return L.length?L.filter(p=>!p.ok).length/L.length:0; }; const inv=block.filter(b=>!b.pts.some(p=>p.ok)&&T.terrainH(b.x+Math.sin(b.yaw)*4,b.z+Math.cos(b.yaw)*4)<b.y+1.5);
+console.log(MODE,'corridas',tried,'travadas',block.length,'travadas sem nada na frente',inv.length);
+const C=new Map(); for(const b of inv){ const k=Math.round(b.x/12)+','+Math.round(b.z/12); if(!C.has(k)) C.set(k,[]); C.get(k).push(b); }
+for(const [k,L] of [...C].sort((a,b)=>b[1].length-a[1].length).slice(0,25)){ const b=L[0], ax=b.x+Math.sin(b.yaw)*1.6, az=b.z+Math.cos(b.yaw)*1.6; const hit=T.COL.filter(o=>Math.abs(ax-o.x)<o.hx+1.2&&Math.abs(az-o.z)<o.hz+1.2&&o.y1>b.y+2.4&&o.y0<b.y+6).map(o=>(o.house?'casa':o.dyn?'dinâmico':o.tree?'árvore':o.wl?'muro':o.rail?'rail':'fixo')+' '+o.hx.toFixed(1)+'x'+o.hz.toFixed(1)+' y'+(o.y0-b.y).toFixed(1)+'..'+(o.y1-b.y).toFixed(1)); console.log(L.length+'x',b.x.toFixed(0),b.y.toFixed(1),b.z.toFixed(0),'dir',b.yaw.toFixed(1),hit.slice(0,3).join(' | ')||'(sem colisor) chão à frente '+(T.terrainH(ax,az)-b.y).toFixed(1)); }
