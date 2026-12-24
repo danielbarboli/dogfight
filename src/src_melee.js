@@ -985,7 +985,7 @@ function buildArenaProps(){
     ramps.forEach(r=>ramp(cx+r[0],cz+r[1],r[2],r[3],r[4],r[5],0,top*(r[6]||1)));
     for(let i=0;i<14;i++){ const a=i/14*6.283, rr=tiers[0][0]*1.08; const s2=1.4+Math.random()*2.4; add(new THREE.IcosahedronGeometry(s2,0),rockM,cx+Math.cos(a)*rr+rand(-3,3),s2*.5,cz+Math.sin(a)*(tiers[0][1]*1.08)+rand(-3,3),rand(0,6)); }
   };
-  SITES.forEach((st,si)=>{ const X=CITY.x+st.x, Z=CITY.z+st.z, TOP=st.y;
+  SITES.forEach((st,si)=>{ if(LIVE.mission==='apg') return; /* na Operação Apagão não existem o morro de terraços nem a plataforma: no lugar do morro fica a usina */ const X=CITY.x+st.x, Z=CITY.z+st.z, TOP=st.y;
     if(si===0){
       hill(X,Z,TOP,[[34,30,.3],[27,24,.62],[20,17,1]],[[-46,6,'x',1,56,13],[46,-8,'x',-1,56,13],[4,40,'z',-1,50,11]]);
       stairs(X-4,Z-28,'z',1,10,TOP/10,2.4,9);
@@ -1018,7 +1018,7 @@ function buildArenaProps(){
   SITES.forEach((st,si)=>{ const X=CITY.x+st.x, Z=CITY.z+st.z, seed=si*17+3;
     for(let i=0;i<48;i++){ const a=(i/48)*6.283+seed, d=36+((i*37)%6)*9+((i*13)%7)*3;
       const x=X+Math.cos(a)*d, z=Z+Math.sin(a)*d;
-      if(Math.hypot(x-CITY.x,z-CITY.z)>240) continue;
+      if(Math.hypot(x-CITY.x,z-CITY.z)>240) continue; if(LIVE.mission==='apg'&&Math.abs(x-CITY.x-USINA.x+4)<52&&Math.abs(z-CITY.z-USINA.z-3)<43) continue; /* nada de saco de areia e caixa dentro do pátio da usina */
       if(COL.some(o=>o.y1>gy+2&&Math.abs(x-o.x)<o.hx+5&&Math.abs(z-o.z)<o.hz+5)) continue;
       if(RAMPS.some(r2=>Math.abs(x-r2.x)<r2.hx+7&&Math.abs(z-r2.z)<r2.hz+7)) continue;
       if(SITES.some(s2=>Math.hypot(x-CITY.x-s2.x,z-CITY.z-s2.z)<30)) continue;
@@ -1034,17 +1034,17 @@ function buildArenaProps(){
   // cidade mais fechada: segundo anel de contêineres e muros altos em volta de cada ponto e uma rua cheia de cobertura entre os dois
   const freeBig=(x,z,m)=>Math.hypot(x-CITY.x,z-CITY.z)<232&&!COL.some(o=>o.y1>gy+1.5&&Math.abs(x-o.x)<o.hx+m&&Math.abs(z-o.z)<o.hz+m)&&!RAMPS.some(r2=>Math.abs(x-r2.x)<r2.hx+10&&Math.abs(z-r2.z)<r2.hz+10)&&!SITES.some(s2=>Math.hypot(x-CITY.x-s2.x,z-CITY.z-s2.z)<40);
   if(R.stage==='live') SITES.forEach((st,si)=>{ const X=CITY.x+st.x, Z=CITY.z+st.z;
-    for(let i=0;i<26;i++){ const a=(i/26)*6.283+si*.7, d=72+(i%4)*13, x=X+Math.cos(a)*d, z=Z+Math.sin(a)*d; if(!freeBig(x,z,9)) continue;
+    for(let i=0;i<26;i++){ const a=(i/26)*6.283+si*.7, d=72+(i%4)*13, x=X+Math.cos(a)*d, z=Z+Math.sin(a)*d; if(!freeBig(x,z,9)) continue; if(LIVE.mission==='apg'&&Math.abs(x-CITY.x-USINA.x+4)<56&&Math.abs(z-CITY.z-USINA.z-3)<47) continue;
       if(i%2===0) container(x,z,a+1.57); else wall(x,z,22,Math.abs(Math.cos(a))>.5?'z':'x',6.8,i%4===1?6:0); } });
   if(R.stage==='live'){ const A=SITES[0], B=SITES[1]; for(let k=1;k<9;k++){ const t=k/9, x=CITY.x+A.x+(B.x-A.x)*t, z=CITY.z+A.z+(B.z-A.z)*t, nx=-(B.z-A.z), nz=(B.x-A.x), L=Math.hypot(nx,nz), side=(k%2?1:-1)*rand(12,22);
-      const px=x+nx/L*side, pz=z+nz/L*side; if(!freeBig(px,pz,7)) continue; if(k%3===0) container(px,pz,Math.atan2(B.x-A.x,B.z-A.z)); else if(k%3===1) wall(px,pz,14,Math.abs(nx)>Math.abs(nz)?'z':'x',5.6,0); else { crate(px,pz,3.6,rand(0,6),true); crate(px+4,pz+1,3.2,rand(0,6),false); } } }
+      const px=x+nx/L*side, pz=z+nz/L*side; if(!freeBig(px,pz,7)) continue; if(LIVE.mission==='apg'&&Math.abs(px-CITY.x-USINA.x+4)<56&&Math.abs(pz-CITY.z-USINA.z-3)<47) continue; if(k%3===0) container(px,pz,Math.atan2(B.x-A.x,B.z-A.z)); else if(k%3===1) wall(px,pz,14,Math.abs(nx)>Math.abs(nz)?'z':'x',5.6,0); else { crate(px,pz,3.6,rand(0,6),true); crate(px+4,pz+1,3.2,rand(0,6),false); } } }
   // trincheiras e muros no caminho entre os pontos
   const freeSpot=(x,z)=>!RAMPS.some(r2=>Math.abs(x-r2.x)<r2.hx+8&&Math.abs(z-r2.z)<r2.hz+8)&&!SITES.some(s2=>Math.hypot(x-CITY.x-s2.x,z-CITY.z-s2.z)<34);
   if(freeSpot(CITY.x+44,CITY.z-32)) wall(CITY.x+44,CITY.z-32,34,'z',6.5,8);
   if(freeSpot(CITY.x-26,CITY.z-44)) wall(CITY.x-26,CITY.z-44,30,'x',6.5,7);
   [[-60,16,.3],[96,-78,1.9],[20,54,-.6]].forEach(q=>{ if(freeSpot(CITY.x+q[0],CITY.z+q[1])) container(CITY.x+q[0],CITY.z+q[1],q[2]); });
   for(let i=0;i<12;i++){ const a=i/12*6.283+.4, d=108+Math.random()*68; const x=CITY.x+Math.cos(a)*d, z=CITY.z+Math.sin(a)*d; if(Math.abs(x-CITY.x)<14&&Math.abs(z-CITY.z)<14) continue;
-    if(RAMPS.some(r2=>Math.abs(x-r2.x)<r2.hx+7&&Math.abs(z-r2.z)<r2.hz+7)) continue; crate(x,z,3.4,rand(0,6),Math.random()<.5); if(Math.random()<.6){ drum(x+5,z+2); drum(x+6.6,z+4); } }
+    if(RAMPS.some(r2=>Math.abs(x-r2.x)<r2.hx+7&&Math.abs(z-r2.z)<r2.hz+7)) continue; if(LIVE.mission==='apg'&&Math.abs(x-CITY.x-USINA.x+4)<56&&Math.abs(z-CITY.z-USINA.z-3)<47) continue; crate(x,z,3.4,rand(0,6),Math.random()<.5); if(Math.random()<.6){ drum(x+5,z+2); drum(x+6.6,z+4); } }
   setTimeout(contactShade,0);
   // centenas de peças paradas viram poucas malhas (uma por material): muito menos chamadas de desenho
   arenaProps.updateMatrixWorld(true); mergeJointMeshes(arenaProps); wallBuild(WLIST,concM); sandBuild(sandM); contBuild(contM);

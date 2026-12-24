@@ -34,3 +34,11 @@ function dynThin(){ let n=0; const road=(x,z,m)=>STREETS.some(s=>Math.abs(x-CITY
   for(const e of all()){ if(kill.has(e)) continue; for(const k of kill) if(Math.hypot(k.x-e.x,k.z-e.z)<1.5&&e.y>k.y+.8){ kill.add(e); break; } } /* o que estava empilhado em cima sai junto */
   for(const L of [DYS.crates,DYS.drums]) for(let i=L.length-1;i>=0;i--){ const e=L[i]; if(!kill.has(e)||L.length<2) continue; L.splice(i,1); let k=COL.indexOf(e.col); if(k>=0) COL.splice(k,1); k=PLAT.indexOf(e.plat); if(k>=0) PLAT.splice(k,1); n++; } return n; }
 { const m0=makeDyn; makeDyn=function(){ try{ dynThin(); }catch(e){ console.error(e); } m0.apply(this,arguments); try{ dynDeclutter(); dynDeclutter(); dynDeclutter(); }catch(e){ console.error(e); } }; }
+
+/* ---------- entradas das casas: caminho de saibro de cada casa solta até a rua mais próxima (praia) ---------- */
+function cityPaths(){ if(city.paths) return; const L=[], N=4; for(const h of city.houses){ if(h.alto||h.bas||h.tower||!h.hx||h.hp!==5) continue; let best=null, bd=1e9; const C=STREETS.slice(0,8).map(s=>[s[0],s[1],s[2]/2,s[3]/2]).concat([[0,0,7.5,270],[0,0,270,7.5]]); for(const s of C){ const x=clamp(h.x,s[0]-s[2],s[0]+s[2]), z=clamp(h.z,s[1]-s[3],s[1]+s[3]), d=Math.hypot(x-h.x,z-h.z); if(d<bd){ bd=d; best=[x,z]; } }
+    if(!best||bd<h.hx+3||bd>95) continue; const dx=best[0]-h.x, dz=best[1]-h.z, l=Math.hypot(dx,dz), ux=dx/l, uz=dz/l, s0=Math.min(h.hx,h.hz)+.5, len=l-s0+1.5; if(len<3) continue; const mx=h.x+ux*(s0+len/2), mz=h.z+uz*(s0+len/2);
+    if(city.houses.some(o=>o!==h&&o.hx&&!o.alto&&Math.abs(o.x-mx)<o.hx+Math.abs(ux)*len/2+1.5&&Math.abs(o.z-mz)<o.hz+Math.abs(uz)*len/2+1.5)) continue;
+    const g=new THREE.PlaneGeometry(2.7,len,1,Math.max(1,Math.round(len/6))).rotateX(-Math.PI/2).rotateY(Math.atan2(ux,uz)).translate(mx,.31,mz); const k=.9+.1*Math.sin(h.x*.7+h.z); L.push(vpaint(g,new THREE.Color(.74*k,.66*k,.5*k).getHex())); }
+  if(!L.length) return; const m=new THREE.Mesh(vmerge(L),new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,polygonOffset:true,polygonOffsetFactor:-1})); m.receiveShadow=true; city.g.add(m); city.paths=m; }
+try{ cityPaths(); }catch(e){ console.error('caminhos',e); }

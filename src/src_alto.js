@@ -1,6 +1,6 @@
 /* ================= CIDADE DO ALTO: vila serrana de enxaimel, pedra e madeira, com a torre do radar ================= */
 const DX=ALTO.x-CITY.x, DZ0=ALTO.z-CITY.z;                 // deslocamento da vila na grade da cidade
-const RADAR={h:null,dish:null,x:-158,z:0}, USINA={h:null,x:-52,z:-268,ch:[]};
+const RADAR={h:null,dish:null,x:-158,z:0}, USINA={h:null,x:-118,z:48,ch:[]}; /* a usina fica dentro da cidade, entre os prédios (antes ficava sozinha ao norte) */
 /* [x, z, comprimento em x, comprimento em z] no sistema da vila */
 const ASTR=[[49,0,347,13],[0,-8,13,330],[2,-88,214,11],[2,88,214,11],[-98,0,11,187],[100,0,11,187]];
 const AMAT={};

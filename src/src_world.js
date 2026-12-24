@@ -225,7 +225,7 @@ function buildTowers(g){ const T=['HOTEL ATLÂNTICO','CINE BRASIL','BANCO DO MAR
     const dg=vmerge(L), de=new THREE.Mesh(dg,dm); de.castShadow=de.receiveShadow=true; H.add(de); g.add(H);
     const o={g:H,x:px,z:pz,alive:true,col:st===3?0xa3654a:0xd9d2c4,hx:w/2+.6,hz:d/2+.6,h,hp:22+fl%50,hpMax:22+fl%50,tower:true}; if(st===9) o.hp=o.hpMax=26; BLDS.push(o); city.houses.push(o); }); }
 // ruas transversais do centro: [x, z, comprimento em x, comprimento em z]
-const STREETS=[[36,91,172,13],[-46,-96,196,13],[56,92,10,150],[-56,-96,10,156]];
+const STREETS=[[0,91,407,13],[-96,-96,204,13],[56,99,10,198],[-56,-99,10,198], /* as quatro ruas internas agora vão até a avenida de contorno ou até a principal: nenhuma termina no nada */ /* avenida de contorno: dá endereço às casas de fora */ [0,-198,407,11],[0,198,407,11],[-198,0,11,385],[198,0,11,385]];
 const onStreet=(x,z,m)=>STREETS.some(s=>Math.abs(x-s[0])<s[2]/2+m&&Math.abs(z-s[1])<s[3]/2+m);
 const nearTower=(x,z,m)=>BLDS.some(b=>Math.abs(b.x-x)<b.hx+m&&Math.abs(b.z-z)<b.hz+m);
 function cowTex(){
@@ -322,8 +322,8 @@ function cowTex(){
   { const carC=[0xc8402f,0x2f6fb0,0xf0ead8,0xe0a828,0x3f8a5a,0x6b7780,0x8c3f6a,0x3aa0a8]; const spots=[[5.2,62,0],[-5.2,-66,0],[5.2,128,0],[-5.2,-140,0],[-5.2,104,0],[-66,5.2,1],[70,-5.2,1],[-148,-5.2,1],[152,5.2,1],[176,-5.2,1],[20,95.3,1],[74,86.8,1],[-80,-91.8,1],[-26,-100.2,1],[52.6,140,0],[-52.4,-140,0]]; spots.forEach((q,k)=>CARS.push({x:q[0]+(q[2]?(r()-.5)*8:0),z:q[1]+(q[2]?0:(r()-.5)*8),ry:(q[2]?Math.PI/2:0)+(r()<.5?Math.PI:0)+(r()-.5)*.06,c:carC[k%carC.length]})); }
   // pasto com cerca
   const postM=new THREE.MeshStandardMaterial({color:0x7a5a3a,roughness:.9});
-  for(let i=0;i<26;i++){ const a=i/26*Math.PI*2; const p=new THREE.Mesh(new THREE.BoxGeometry(.5,3.4,.5),postM); p.position.set(PASTURE.x+Math.cos(a)*PASTURE.r,1.7,PASTURE.z+Math.sin(a)*PASTURE.r); g.add(p); }
-  [1.6,2.9].forEach(y=>{ const rl=new THREE.Mesh(new THREE.TorusGeometry(PASTURE.r,.15,4,40),postM); rl.rotation.x=Math.PI/2; rl.position.set(PASTURE.x,y,PASTURE.z); g.add(rl); });
+  for(let i=0;i<0;i++){ const a=i/26*Math.PI*2; const p=new THREE.Mesh(new THREE.BoxGeometry(.5,3.4,.5),postM); p.position.set(PASTURE.x+Math.cos(a)*PASTURE.r,1.7,PASTURE.z+Math.sin(a)*PASTURE.r); g.add(p); }
+  [].forEach(y=>{ const rl=new THREE.Mesh(new THREE.TorusGeometry(PASTURE.r,.15,4,40),postM); rl.rotation.x=Math.PI/2; rl.position.set(PASTURE.x,y,PASTURE.z); g.add(rl); });
   const barn=new THREE.Group(); barn.position.set(PASTURE.x+28,0,PASTURE.z-30); const bw=new THREE.Mesh(box,new THREE.MeshStandardMaterial({color:0xa4161a,roughness:.8})); bw.scale.set(16,10,12); bw.castShadow=true; barn.add(bw); const brf=new THREE.Mesh(roof,roofMs[2*RVAR]); brf.scale.set(17,6,13); brf.position.y=10; barn.add(brf); g.add(barn); city.houses.push({g:barn,x:PASTURE.x+28,z:PASTURE.z-30,alive:true,col:0xa4161a});
   // moradores
   for(let i=0;i<0;i++){
@@ -363,7 +363,7 @@ function batchZone(G0,HS,CS){ G0.updateMatrixWorld(true); const by=new Map(), in
       e.h.segs.push({geo,mat,a:e.o*3,b:(e.o+c)*3,src:P.slice(e.o*3,(e.o+c)*3)}); });
     geo.setAttribute('position',new THREE.BufferAttribute(P,3)); geo.setAttribute('normal',new THREE.BufferAttribute(N,3)); if(U) geo.setAttribute('uv',new THREE.BufferAttribute(U,2)); if(C) geo.setAttribute('color',new THREE.BufferAttribute(C,3)); geo.boundingSphere=new THREE.Sphere(new V3(CS[0],CS[1],CS[2]),CS[3]); const me=new THREE.Mesh(geo,mat); me.castShadow=me.receiveShadow=true; G0.add(me); me.updateMatrixWorld(true); });
 }
-function houseBatch(h,on){ if(!h.segs||h.on===on) return; h.on=on; h.segs.forEach(s=>{ const p=s.geo.attributes.position; if(on) p.array.set(s.src,s.a); else p.array.fill(0,s.a,s.b); p.needsUpdate=true; }); }
+function houseBatch(h,on){ if(!h.segs||h.on===on) return; h.on=on; h.segs.forEach(s=>{ const p=s.geo.attributes.position; if(on) p.array.set(s.src,s.a); else p.array.fill(0,s.a,s.b); /* manda para a placa só o trecho desta casa (antes reenviava a cidade inteira a cada prédio atingido: era a travada da destruição) */ const f=typeof frameId==='number'?frameId:-1; if(p._fr===f&&f>=0){ p._lo=Math.min(p._lo,s.a); p._hi=Math.max(p._hi,s.b); } else { p._fr=f; p._lo=s.a; p._hi=s.b; } p.updateRange.offset=p._lo; p.updateRange.count=p._hi-p._lo; p.needsUpdate=true; }); }
 const BUB_PANIC=['AAAAAH!','SOCORRO!','MINHA VACA!!','CORRE, ZÉ!','O AVIÃO VERMELHO!','EU SÓ VIM COMPRAR PÃO!','ESCONDE O GATO!','NÃO NA MINHA HORTA!','MÃÃÃE!','CHAMA OS AZUIS!','AI MEU DEUS!','DEIXA EU TERMINAR O CAFÉ!','QUEM PEDIU ISSO?!','MEU CHINELO!','FOI O VIZINHO!','SALVEM O BOLO!','AAAAAAAAAH!','A NOVELA VAI COMEÇAR!','CADÊ MEU DOG?!'];
 const BUB_PARTY=['UHUUL!','VALEU, AZUL!','SALVOS!','É CAMPEÃO!','CHURRASCO HOJE!','EU SABIA!','VOLTA SEMPRE!','OLÊ OLÊ OLÊ!'];
 const BUB_DOWN=['ai...','minha casa...','tô bem!','alguém viu meu chinelo?','de novo não...','e agora?','vou processar!','meu bolo...'];
@@ -398,7 +398,7 @@ function damageHousesAt(wp,rad,dmg,by){
   for(const h of city.houses){ if(!h.alive||alto&&!h.tower) continue;
     if(h.hp===undefined){ h.hp=h.hpMax=10; } // torre d'água / celeiro não tinham hp: dá um padrão pra serem destrutíveis também
     const reach=rad+(h.hx||6)*.5, d=Math.hypot(h.x-lx,h.z-lz); if(d>reach) continue; const gun=dmg<2; h.wp=wp.clone?wp.clone():new V3(wp.x,wp.y,wp.z); if(by) h.by=by;
-    if(gun&&d>(h.hx||6)+(h.hz||6)) continue; h.hp-=gun?dmg*.05:dmg*(1-d/reach*.85); // bala só lasca o ponto atingido; explosão abala a casa toda
+    if(gun&&d>(h.hx||6)+(h.hz||6)) continue; h.hp-=gun?dmg*.05:dmg*(1-d/reach*.85)*(h.alto&&(h.hpMax||99)<=30?1.5:1); // bala só lasca o ponto atingido; explosão abala a casa toda
     if(h.hp>0) wreckHit(h,h.wp,gun?1.3:rad*.27,gun?dmg*.8:dmg*1.5,gun?5:9+rad*.35);
     if(h.hp<=0) collapseHouse(h);
   }

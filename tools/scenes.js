@@ -386,3 +386,9 @@ exports.ui1=`{ takePlane(0,0); keys.KeyR=true; }`+RUN(100)+`keys.KeyR=false;`+RU
 exports.ui2=`{ const p=player; p.tko=null; p.q.setFromAxisAngle(UPY,Math.PI); liftOff(p,BASES[p.team],'NO AR'); p.speed=75; p.vel.set(0,8,75); p.pos.y+=40; camQ.copy(p.q); syncAim(p); }`+RUN(150);
 exports.jp1=`{ const b=DYN.find(q=>q.car&&!q.gone&&q.p.x>330); window.__jb=b; cam(b.p.x+7,b.p.y+4.5,b.p.z+8,b.p.x,b.p.y+.3,b.p.z,50); }`;
 exports.jp2=`{ const b=window.__jb; cam(b.p.x-8,b.p.y+3,b.p.z-7,b.p.x,b.p.y+.3,b.p.z,50); }`;
+exports.hg1=`{ R.phase='play'; const H=HANG[1]; cam(H.x+70,CITY.y+26,H.z+38,H.x,CITY.y+8,H.z,55); hangHit(H,140,null); }`+RUN(60);
+exports.hg2=`{ const H=HANG[1]; hangHit(H,400,null); }`+RUN(50)+`{ const H=HANG[1]; cam(H.x+70,CITY.y+26,H.z+38,H.x,CITY.y+8,H.z,55); }`;
+exports.hg3=RUN(260)+`{ const H=HANG[1]; cam(H.x+60,CITY.y+18,H.z-30,H.x,CITY.y+4,H.z,55); }`;
+exports.top1=`cam(1150,520,251,1150,0,250,62);`; exports.top2=`cam(1150,300,560,1150,0,250,55);`;
+exports.fr1=ATT(1150,330,3.14,5)+`{ R.phase='play'; const f=fighters[0]; for(const o of [[-6,-22],[3,-26],[10,-20]]) fireAdd(f.pos.x+o[0],f.pos.z+o[1],3,0); }`+RUN(120)+ATT(1150,330,3.14,1);
+exports.us1=`cam(CITY.x+USINA.x+95,CITY.y+62,CITY.z+USINA.z+105,CITY.x+USINA.x-4,CITY.y+12,CITY.z+USINA.z,55);`; exports.us2=`cam(CITY.x+USINA.x-70,CITY.y+26,CITY.z+USINA.z+80,CITY.x+USINA.x-10,CITY.y+10,CITY.z+USINA.z+5,55);`;
