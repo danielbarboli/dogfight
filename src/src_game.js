@@ -380,7 +380,7 @@ addEventListener('keydown',e=>{
   if(R.phase==='buy'&&(e.code==='Enter'||e.code==='NumpadEnter')){ startRound(); return; }
   if(e.code==='KeyI') invert=!invert;
   if(e.code==='KeyL'&&inFlight()&&!mouse.aimMode){ player.assist=!player.assist; alertMsg(player.assist?'AUTO-NIVELAMENTO LIGADO':'AUTO-NIVELAMENTO DESLIGADO'); }
-  if(e.code==='KeyT'&&inFlight()){ mouse.aimMode=!mouse.aimMode; player.mouseAim=mouse.aimMode; player.assist=!mouse.aimMode; syncAim(player); if(!mouse.aimMode) unlockMouse(); alertMsg(mouse.aimMode?'CONTROLE: MOUSE (ESTILO WAR THUNDER)':'CONTROLE: SÓ TECLADO'); }
+  if(e.code==='KeyT'&&inFlight()&&!(R.stage==='live'&&pMode()==='melee')){ mouse.aimMode=!mouse.aimMode; player.mouseAim=mouse.aimMode; player.assist=!mouse.aimMode; syncAim(player); if(!mouse.aimMode) unlockMouse(); alertMsg(mouse.aimMode?'CONTROLE: MOUSE (ESTILO WAR THUNDER)':'CONTROLE: SÓ TECLADO'); }
   if(e.code==='BracketLeft'||e.code==='BracketRight'){ mouse.sens=clamp(Math.round((mouse.sens+(e.code==='BracketRight'?.1:-.1))*10)/10,.3,3); alertMsg('SENSIBILIDADE DO MOUSE: '+mouse.sens.toFixed(1)); }
   if(e.code==='KeyV'&&inFlight()&&pMode()==='plane'){ camMode=(camMode+1)%2; alertMsg(camMode?'CÂMERA: CABINE':'CÂMERA: PERSEGUIÇÃO'); }
   if(e.code==='KeyV'&&inFlight()&&pMode()==='heli'){ HCAM.fp=!HCAM.fp; alertMsg(HCAM.fp?'CÂMERA: CABINE':'CÂMERA: DE FORA'); }

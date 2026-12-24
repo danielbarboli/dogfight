@@ -768,12 +768,12 @@ function smokeUpdate(dt){
     if(s.t<=0){ SMOKES.splice(i,1); continue; }
     const n=camera.position.distanceTo(s.p)<420?7:2;
     for(let k=0;k<n;k++){ const a=Math.random()*6.283, rr=Math.sqrt(Math.random())*s.r*Math.min(1,s.up);
-      smokeS.add(s.p.x+Math.cos(a)*rr,s.p.y+rand(-6.5,5.5),s.p.z+Math.sin(a)*rr,rand(-1.2,1.2),rand(-.4,.9),rand(-1.2,1.2),rand(1.1,1.9),rand(9,15),rand(13,20),[.82,.83,.85],[.66,.67,.7],.62,.4,.9); }
+      smokeS.add(s.p.x+Math.cos(a)*rr,s.p.y+rand(-6.5,5.5),s.p.z+Math.sin(a)*rr,rand(-1.2,1.2),rand(-.4,.9),rand(-1.2,1.2),rand(1.1,1.9),rand(9,15),rand(13,20),s.c?s.c[0]:[.82,.83,.85],s.c?s.c[1]:[.66,.67,.7],.62,.4,.9); }
   }
 }
 function nadeUpdate(dt){ for(let i=NADES.length-1;i>=0;i--){ const n=NADES[i], p=n.o.position; n.t-=dt; n.v.y-=38*dt; const ox=p.x, oz=p.z; p.addScaledVector(n.v,dt); n.o.rotation.x+=dt*9; n.o.rotation.z+=dt*6;
     const ngy=mGroundY(p.x,p.z,p.y)+.4; if(p.y<ngy){ p.y=ngy; n.v.y*=-.38; n.v.x*=.6; n.v.z*=.6; if(Math.abs(n.v.y)>3&&AC&&!muted) noise(Math.min(.15,att(p)*.5),.04,1800,.8,'bandpass'); }
-    for(const b of COL){ if(p.y<b.y1&&Math.abs(p.x-b.x)<b.hx+.4&&Math.abs(p.z-b.z)<b.hz+.4){ if(Math.abs(ox-b.x)>=b.hx+.4){ n.v.x*=-.45; p.x=ox; } else { n.v.z*=-.45; p.z=oz; } } }
+    { const b=boxAt(p,.3); if(b){ const y=p.y, x1=p.x, z1=p.z; p.set(ox,y,z1); const zx=!boxAt(p,.3); p.set(x1,y,oz); const xx=!boxAt(p,.3); if(zx){ n.v.x*=-.45; p.set(ox,y,z1); } else if(xx){ n.v.z*=-.45; p.set(x1,y,oz); } else { n.v.x*=-.45; n.v.z*=-.45; p.set(ox,y,oz); } } }
     if(n.t<=0&&n.smoke){ scene.remove(n.o); NADES.splice(i,1); SMOKES.push({p:p.clone().setY(mGroundY(p.x,p.z,p.y)+7),r:17,t:15,up:0}); if(AC&&!muted) noise(Math.min(.2,att(p)*.8),.9,700,.6,'lowpass',400); continue; }
     if(n.t<=0){ scene.remove(n.o); NADES.splice(i,1); explode(p.clone().setY(p.y+2),1.1); shake+=Math.max(0,.9-camera.position.distanceTo(p)/90);
       for(const f of fighters){ if(!f.alive) continue; const d=f.pos.distanceTo(p); if(d>30) continue; f.center(_cc); if(d>6&&!losClear(_ka.copy(p).setY(p.y+2),_cc)) continue; f.hitDirV.subVectors(f.pos,p).setY(0).normalize(); const dmg=(f.team===n.by.team&&f!==n.by?.35:1)*130*Math.pow(1-d/30,1.4); f.hit(f.parts.torso,dmg/((f.items.armor?.6:1)),n.by,_cc.clone(),f.hitDirV); f.vel.addScaledVector(f.hitDirV,26*(1-d/30)); } } } }
