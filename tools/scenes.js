@@ -353,3 +353,9 @@ exports.ls2=RUN(120)+`{ const el=document.getElementById('lvsteps'); console.log
 exports.mt1=`cam(-700,300,560,-330,240,1000,50);`; exports.mt2=`cam(1500,160,900,1900,60,1500,55);`; exports.mt3=`cam(250,180,760,-60,170,1000,45);`;
 exports.ae1=`cam(1150,150,400,1150,10,250,55);`; exports.ae2=`cam(-230,330,1290,-230,190,1130,55);`; exports.ae3=`cam(1230,70,330,1150,10,250,55);`;
 exports.ae4=`cam(-150,300,1200,-230,190,1130,55);`; exports.ae5=`cam(-230,420,1131,-230,190,1130,50);`;
+exports.chr1=ATT(1150,310,3.1,10)+`{ const F=fighters[0], p=F.pos; cam(p.x+2.2,p.y+2.2,p.z+3.4,p.x,p.y+1.5,p.z,42); }`;
+exports.chr2=ATT(1150,310,3.1,10)+`{ const F=fighters[0], p=F.pos; cam(p.x-6,p.y+2.4,p.z-1,p.x,p.y+1.3,p.z,40); }`;
+exports.chr3=ATT(1150,310,3.1,10)+`{ const F=fighters[0], p=F.pos; cam(p.x+3,p.y+4.2,p.z+9,p.x,p.y+3,p.z,42); }`;
+exports.chr4=ATT(1150,310,3.1,10)+`{ const F=fighters[0], p=F.pos; cam(p.x-8,p.y+4,p.z-4,p.x,p.y+3,p.z,42); }`;
+exports.bch1=`cam(1290,6,120,1150,14,250,60);`; exports.bch2=`cam(1040,5,60,1150,20,250,60);`; exports.sea1=`cam(1500,4,-100,1150,30,250,60);`;
+exports.al1=ATT(-230+63,1130+40,3.1,10); exports.al2=ATT(-230+38,1130-46,0,10); exports.al3=ATT(-230+106,1130+40,1.6,10); exports.al4=ATT(-230-66,1130+88,1.6,10);
