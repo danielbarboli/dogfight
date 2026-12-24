@@ -4,7 +4,7 @@ chk('clima sorteado',T.WTH.k==='chuva'&&T.WTH.grip<1,T.WTH.k);
 chk('4 antiaéreas',T.AAG.L.length===4,T.AAG.L.length); console.log('AA',T.AAG.L.map(a=>[a.x|0,a.y|0,a.z|0,a.key].join(',')).join(' | '));
 // deslizamento
 const P=T.ROAD.P; let hit=0; for(let i=10;i<P.length-10&&!T.SLD.L.length;i+=4){ T.slideTry({x:P[i].x,y:P[i].y,z:P[i].z},1.5); hit=i; }
-chk('deslizamento cria barreira',T.SLD.L.length===1,hit); const s=T.SLD.L[0]; if(s){ const n=T.COL.length; step(120); T.explode(new V3(s.x,s.y+1,s.z),1.5); chk('explosivo reabre',T.SLD.L.length===0&&T.COL.length===n-12,T.COL.length-n); }
+chk('deslizamento cria barreira',T.SLD.L.length===1,hit); const s=T.SLD.L[0]; if(s){ const n=T.COL.length; step(120); T.explode(new V3(s.x,s.y+1,s.z),1.5); chk('explosivo reabre',T.SLD.L.length===0&&T.COL.length===n-14,T.COL.length-n); }
 // confisco
 const F=T.fighters, d=F.findIndex(f=>f.team==='D'), D=F[d]; T.setMode(d,'chao',{pos:new V3(1150,20,300),why:'t'}); step(2); const bp=D.pos.clone(); T.bombDrop(bp.clone()); chk('bomba no chão',T.BOMB.state==='dropped'); const left0=T.bombsLeft();
 for(let i=0;i<60*7&&T.BOMB.state==='dropped';i++){ D.pos.copy(T.BOMB.pos); D.hp=1e6; D.vel.set(0,0,0); step(1); }

@@ -373,3 +373,6 @@ exports.aa1=`WTH.k='limpo'; { const a=AAG.L[0]; cam(a.x+9,a.y+5,a.z+10,a.x,a.y+1
 exports.aa2=`{ const a=AAG.L[2]; cam(a.x+26,a.y+14,a.z+30,a.x,a.y+1.5,a.z,50); }`;
 exports.fl1=`{ const f=fighters[0]; FLR.cd.A=FLR.cd.D=0; flareCall(f,new V3(f.pos.x+10,f.pos.y,f.pos.z-45)); }`+RUN(150)+ATT(1150,310,3.1,2);
 exports.sl1=`{ const P=ROAD.P; for(let i=10;i<P.length-10&&!SLD.L.length;i+=4) slideTry(new V3(P[i].x,P[i].y,P[i].z),1.5); const s=SLD.L[0]; console.log('#sld '+SLD.L.length); const q=roadNear(s.x,s.z), p=ROAD.P[q.i]; cam(s.x+p.tx*34+p.tz*4,s.y+12,s.z+p.tz*34-p.tx*4,s.x,s.y+1,s.z,55); }`;
+/* câmera: de costas para a parede, de lado, num beco */
+const CAMW=(i,dx,dz,yaw)=>`{ const h=city.houses.filter(h=>h.alive&&h.tower&&!h.alto&&Math.hypot(h.x,h.z)<160)[${i}], cx=CITY.x+h.x, cz=CITY.z+h.z; window.__cw=[cx+${dx}*(h.hx+2.2),cz+${dz}*(h.hz+2.2)]; }`+'{ const q=window.__cw; '+ATT('q[0]','q[1]',yaw,25)+' }';
+exports.cw1=`LIVE.forceAuto=false;`+CAMW(3,1,0,1.57); exports.cw2=CAMW(3,1,0,0); exports.cw3=CAMW(5,0,1,3.14); exports.cw4=CAMW(5,0,1,0);

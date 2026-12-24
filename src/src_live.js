@@ -903,7 +903,8 @@ function liveTPCamera(f,dt){
   // seguimento um pouco mais suave: absorve o tremidinho da posição do personagem (colisão/passo) em vez de copiar
   // cada micro-movimento, deixando a câmera mais estável/"profissional", sem ficar lenta a ponto de desgrudar
   /* encostou em parede: a câmera chega perto na hora; livre de novo: volta devagar, sem pulo */
-  { const wd=want.distanceTo(piv); if(TPC.d===undefined||TPC.dF!==f) { TPC.d=wd; TPC.dF=f; } TPC.d=wd<TPC.d?wd:Math.min(wd,TPC.d+dt*(9+TPC.d*.5)); if(TPC.d<wd-.01){ _tc4.subVectors(want,piv).multiplyScalar(1/wd); want.copy(piv).addScaledVector(_tc4,TPC.d); const g2=Math.max(mGroundY(want.x,want.z,want.y+2),f.deck?f.deck.deckY:-99); if(want.y<g2+1.6) want.y=g2+1.6; } }
+  { const wd=want.distanceTo(piv); if(TPC.d===undefined||TPC.dF!==f) { TPC.d=wd; TPC.dF=f; } TPC.d=wd<TPC.d?wd:Math.min(wd,TPC.d+dt*(9+TPC.d*.5)); if(TPC.d<wd-.01){ _tc4.subVectors(want,piv).multiplyScalar(1/wd); want.copy(piv).addScaledVector(_tc4,TPC.d); const g2=Math.max(mGroundY(want.x,want.z,want.y+2),f.deck?f.deck.deckY:-99); if(want.y<g2+1.6) want.y=g2+1.6; }
+    /* espremida: sobe um pouco para olhar por cima da cabeça em vez de colar no capacete */ const sq=clamp(1-TPC.d/Math.max(1,dist),0,1); if(sq>.18&&!f.car&&!f.deck) want.y+=(sq-.18)*2.8; }
   if(!TPC.pos||TPC.pos.distanceTo(want)>40) TPC.pos=want.clone(); TPC.pos.lerp(want,1-Math.exp(-14*dt));
   if(!f.deck){ _tc4.subVectors(TPC.pos,piv); const L=_tc4.length(); if(L>.3){ _tc4.multiplyScalar(1/L); CAMR=true; const w=rayWorld(piv,_tc4,L+.3); CAMR=false; if(w.hit&&w.hit!=='ground'&&w.t-.45<L) TPC.pos.copy(piv).addScaledVector(_tc4,Math.max(.2,w.t-.45)); } } // nem no meio do movimento suave ela atravessa
   camera.position.copy(TPC.pos); camHide(f,Math.hypot(TPC.pos.x-f.pos.x,TPC.pos.y-f.pos.y-4.3,TPC.pos.z-f.pos.z));
