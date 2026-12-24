@@ -646,7 +646,7 @@ class Plane{
     else if(part.name==='cockpit'&&st===1){ this.detachSub(SB.canopy,false); if(this.isPlayer) feed('Calota da cabine estilhaçada','e'); }
     if(st===2&&part.name==='engine'){ this.onFire=true; this.detachProp(); }
     if(st===2&&part.name==='body') this.onFire=true;
-    if(this.isPlayer){ alertMsg(LBL[part.name]+(st===1?' DANIFICADA':' CRÍTICA!')); shake+=.15*st; vigT=Math.max(vigT,.7); }
+    if(this.isPlayer){ { const ms=part.name==='engine'; alertMsg(LBL[part.name]+(st===1?(ms?' DANIFICADO':' DANIFICADA'):(ms?' CRÍTICO!':' CRÍTICA!'))); } shake+=.15*st; vigT=Math.max(vigT,.7); }
     else if(by&&by.isPlayer) addScore(st===1?5:10,LBL[part.name]+(st===1?'!':' CRÍTICA!'),wp);
   }
   detachSub(m,burn){

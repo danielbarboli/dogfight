@@ -394,7 +394,7 @@ function collapseHouse(h){
 function damageHousesAt(wp,rad,dmg,by){
   if(_houseBoom||typeof city==='undefined'||!city.alive||(typeof R!=='undefined'&&R.phase==='buy')) return;
   const alto=wp.y>ZY(wp.x)+30; if(wp.y>ZY(wp.x)+66) return;                                  // só explosões perto do chão derrubam casa
-  const lx=wp.x-CITY.x, lz=wp.z-CITY.z; if(Math.hypot(lx,lz)>300) return; // fora da cidade
+  const lx=wp.x-CITY.x, lz=wp.z-CITY.z; if(Math.hypot(lx,lz)>300&&Math.hypot(wp.x-ALTO.x,wp.z-ALTO.z)>300) return; // fora das duas cidades
   for(const h of city.houses){ if(!h.alive||alto&&!h.tower) continue;
     if(h.hp===undefined){ h.hp=h.hpMax=10; } // torre d'água / celeiro não tinham hp: dá um padrão pra serem destrutíveis também
     const reach=rad+(h.hx||6)*.5, d=Math.hypot(h.x-lx,h.z-lz); if(d>reach) continue; const gun=dmg<2; h.wp=wp.clone?wp.clone():new V3(wp.x,wp.y,wp.z); if(by) h.by=by;
