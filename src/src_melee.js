@@ -792,7 +792,7 @@ function meleeUpdate(dt){
   for(let i=me.botCtl?0:1;i<fighters.length;i++){ const f=fighters[i]; if(f.alive&&!f.jumping) meleeAI(f,dt); }
   for(const f of fighters){ if(!f.spawned||f.jumping||!f.j) continue; f.update(dt); }
   guardsUpdate(dt);
-  for(let i=0;i<fighters.length;i++) for(let k=i+1;k<fighters.length;k++){ const a=fighters[i], b=fighters[k]; if(!a.alive||!b.alive||a.jumping||b.jumping||a.dn||b.dn||a.gu||b.gu) continue; _v1.subVectors(a.pos,b.pos); _v1.y=0; const d=_v1.length(), m=(R.stage==='live'?.92:.66)*FS*(a.sz||1); if(d<m&&d>1e-3&&Math.abs(a.pos.y-b.pos.y)<6){ const fa=time-(a.brT||-9)<.3, fb=time-(b.brT||-9)<.3, w=fa===fb?.5:fa?0:1; _v1.multiplyScalar((m-d)/d); a.pos.addScaledVector(_v1,w); b.pos.addScaledVector(_v1,w-1); /* quem mexe na bomba não é empurrado pelos outros */ } }
+  for(let i=0;i<fighters.length;i++) for(let k=i+1;k<fighters.length;k++){ const a=fighters[i], b=fighters[k]; if(!a.alive||!b.alive||a.jumping||b.jumping||a.dn||b.dn||a.gu||b.gu) continue; _v1.subVectors(a.pos,b.pos); _v1.y=0; const d=_v1.length(), m=(R.stage==='live'?.92:.66)*FS*(a.sz||1); if(d<m&&d>1e-3&&Math.abs(a.pos.y-b.pos.y)<(R.stage==='live'?4.4:6)){ const fa=time-(a.brT||-9)<.3, fb=time-(b.brT||-9)<.3, w=fa===fb?.5:fa?0:1; _v1.multiplyScalar((m-d)/d); a.pos.addScaledVector(_v1,w); b.pos.addScaledVector(_v1,w-1); /* quem mexe na bomba não é empurrado pelos outros */ } }
   if(R.phase==='play'&&meleePrep<=0) c4Update(dt);
   nadeUpdate(dt); smokeUpdate(dt); if(me.alive&&!me.jumping&&(frameN++%3===0)) meleeRadar(me);
   if(C4.mesh&&C4.mesh.visible&&C4.state!=='armed'&&C4.state!=='defused'&&C4.state!=='dropped') C4.mesh.visible=false;
@@ -938,6 +938,7 @@ function buildArenaProps(){
   const stairs=(x,z,ax,sgn,n,rise,run,wid)=>{ for(let i=0;i<n;i++){ const h=(i+1)*rise, off=(i-(n-1)/2)*run*sgn;
       const px=ax==='x'?x+off:x, pz=ax==='x'?z:z+off, hx=ax==='x'?run/2:wid/2, hz=ax==='x'?wid/2:run/2;
       add(new THREE.BoxGeometry(hx*2,h,hz*2),concM,px,h/2,pz); COL.push({x:px,z:pz,hx,hz,y0:gy,y1:gy+h}); PLAT.push({x:px,z:pz,hx,hz,y1:gy+h}); } };
+  const sandB=(x,y,z,ry)=>sandAdd(x,gy+y,z,ry||0);
   // caixas e tambores soltos viram corpos físicos (src_phys): tombam, rolam e voam com explosão
   const dyn=(L,x,y,z,ry,mat,sz,hx,h)=>{ col(x,z,hx,hx,h,true); L.push({x,y:gy+y,z,ry,mat,sz,col:COL[COL.length-1],plat:PLAT[PLAT.length-1]}); };
   const crate=(x,z,sz,ry,stack)=>{ dyn(DYS.crates,x,sz/2,z,ry,woodM,sz,sz/2+.1,sz); if(stack){ const s2=sz*.85; dyn(DYS.crates,x+rand(-.3,.3),sz+s2/2,z+rand(-.3,.3),ry+rand(-.4,.4),woodM,s2,s2/2+.1,sz+s2); } };
@@ -947,10 +948,8 @@ function buildArenaProps(){
     [[-2.2,3],[2.2,3],[-2.2,-3],[2.2,-3]].forEach(w=>{ const wh=new THREE.Mesh(new THREE.CylinderGeometry(.85,.85,.6,12).rotateZ(Math.PI/2),rust); wh.position.set(w[0],.85,w[1]); g3.add(wh); });
     g3.traverse(o=>{ if(o.isMesh){ o.castShadow=o.receiveShadow=true; } }); arenaProps.add(g3); colR(x,z,2.35,4.75,ry,0,2.25); colR(x-Math.sin(ry)*.5,z-Math.cos(ry)*.5,2.05,2.35,ry,0,3.45); };
   const container=(x,z,ry,up)=>{ const L=24,W=7.4,H=7.2, m2=contM[Math.floor(Math.random()*contM.length)];
-    const o=add(new THREE.BoxGeometry(L,H,W),m2,x,H/2+(up||0),z,ry);
-    for(let i=-5;i<=5;i++){ const rb=add(new THREE.BoxGeometry(.45,H*.92,.2),m2,x+Math.cos(ry)*i*2.1,H/2+(up||0),z-Math.sin(ry)*i*2.1,ry); rb.material=m2; }
     const c=Math.abs(Math.cos(ry)), s=Math.abs(Math.sin(ry));
-    void c; void s; colR(x,z,L/2,W/2,ry,up||0,H+(up||0)); return H+(up||0); };
+    void c; void s; colR(x,z,L/2,W/2,ry,up||0,H+(up||0)); contAdd(x,gy+H/2+(up||0),z,ry,contM.indexOf(m2),COL[COL.length-1],PLAT[PLAT.length-1]); return H+(up||0); };
   const wall=(x,z,len,ax,h,gap)=>{ const n=gap?2:1;
     for(let i=0;i<n;i++){ const sub=gap?(len-gap)/2:len, off=gap?(i?1:-1)*(gap+sub)/2:0;
       const px=ax==='x'?x+off:x, pz=ax==='x'?z:z+off, hx=ax==='x'?sub/2:1.1, hz=ax==='x'?1.1:sub/2;
@@ -962,7 +961,7 @@ function buildArenaProps(){
     stairs(x+8.5,z,'x',-1,11,1.32,2.1,6); };
   const sandAt=(x,z,len,rot,rows)=>{ const yy=mGroundY(x,z,CITY.y+80)-gy, c=Math.cos(rot), s=Math.sin(rot), n=Math.max(2,Math.round(len/1.9));
     for(let row=0;row<(rows||2);row++) for(let i=0;i<n-(row%2);i++){ const t=(i-(n-1)/2+(row%2)*.5)*1.9; const px=x+c*t, pz=z-s*t;
-      const b=add(new THREE.SphereGeometry(1,12,8),sandM,px,mGroundY(px,pz,CITY.y+80)-gy+.45+row*.82,pz,rot+rand(-.1,.1)); b.scale.set(1.05,.42,.62); }
+      sandB(px,mGroundY(px,pz,CITY.y+80)-gy+.45+row*.82,pz,rot+rand(-.1,.1)); }
     COL.push({x,z,hx:Math.abs(c)*len/2+Math.abs(s)*.9,hz:Math.abs(s)*len/2+Math.abs(c)*.9,y0:gy+yy,y1:gy+yy+.82*(rows||2)}); };
   const crateAt=(x,z,sz)=>{ const yy=mGroundY(x,z,CITY.y+80)-gy; add(new THREE.BoxGeometry(sz,sz,sz),woodM,x,yy+sz/2,z,rand(0,6)); COL.push({x,z,hx:sz/2+.1,hz:sz/2+.1,y0:gy+yy,y1:gy+yy+sz}); PLAT.push({x,z,hx:sz/2,hz:sz/2,y1:gy+yy+sz}); };
   // ---------------- o morro: terraços, rampas e escada ----------------
@@ -979,7 +978,7 @@ function buildArenaProps(){
       [[-28,12],[-14,2],[30,-14],[18,-2],[6,30],[4,18]].forEach((q,qi)=>sandAt(X+q[0],Z+q[1],qi%2?8:11,qi%2?0:Math.PI/2,2));
       [[-24,-4],[26,8],[-6,26]].forEach(q=>crateAt(X+q[0],Z+q[1],3.4));
       [[13,2,9,Math.PI/2],[-12,-6,8,Math.PI/2+.3],[2,13,10,0]].forEach(q=>{ const bx=X+q[0], bz=Z+q[1]; const c=Math.cos(q[3]), s=Math.sin(q[3]);
-        for(let row=0;row<2;row++) for(let i=0;i<Math.round(q[2]/1.9)-(row%2);i++){ const t=(i-(Math.round(q[2]/1.9)-1)/2+(row%2)*.5)*1.9; const b=add(new THREE.SphereGeometry(1,12,8),sandM,bx+c*t,TOP+.45+row*.82,bz-s*t,q[3]+rand(-.1,.1)); b.scale.set(1.05,.42,.62); }
+        for(let row=0;row<2;row++) for(let i=0;i<Math.round(q[2]/1.9)-(row%2);i++){ const t=(i-(Math.round(q[2]/1.9)-1)/2+(row%2)*.5)*1.9; sandB(bx+c*t,TOP+.45+row*.82,bz-s*t,q[3]+rand(-.1,.1)); }
         COL.push({x:bx,z:bz,hx:Math.abs(c)*q[2]/2+Math.abs(s)*.8,hz:Math.abs(s)*q[2]/2+Math.abs(c)*.8,y0:gy+TOP,y1:gy+TOP+1.64}); });
       [[-9,9],[10,-11]].forEach(q=>{ add(new THREE.BoxGeometry(3.4,3.4,3.4),woodM,X+q[0],TOP+1.7,Z+q[1],rand(-.3,.3)); col(X+q[0],Z+q[1],1.8,1.8,TOP+3.4,true); });
       container(X+30,Z+26,.5); container(X+30,Z+26,.5,7.2);
@@ -991,7 +990,7 @@ function buildArenaProps(){
       [[-16,10],[-26,4],[22,-7]].forEach((q,qi)=>sandAt(X+q[0],Z+q[1],qi===1?9:8,qi?Math.PI/2:0,2));
       crateAt(X-12,Z+4,3.2);
       [[0,12,16,0],[-15,0,12,Math.PI/2]].forEach(q=>{ const bx=X+q[0], bz=Z+q[1], c=Math.cos(q[3]), s=Math.sin(q[3]);
-        for(let i=0;i<Math.round(q[2]/1.9);i++){ const t=(i-(Math.round(q[2]/1.9)-1)/2)*1.9; const b=add(new THREE.SphereGeometry(1,12,8),sandM,bx+c*t,TOP+.45,bz-s*t,q[3]); b.scale.set(1.05,.42,.62); }
+        for(let i=0;i<Math.round(q[2]/1.9);i++){ const t=(i-(Math.round(q[2]/1.9)-1)/2)*1.9; sandB(bx+c*t,TOP+.45,bz-s*t,q[3]); }
         COL.push({x:bx,z:bz,hx:Math.abs(c)*q[2]/2+Math.abs(s)*.8,hz:Math.abs(s)*q[2]/2+Math.abs(c)*.8,y0:gy+TOP,y1:gy+TOP+.82}); });
       crate(X+6,Z-8,3.4,.2,false); crate(X-7,Z-9,3.4,-.3,false);
       tower(X-34,Z-20); container(X+26,Z+22,1.2); wall(X+4,Z+30,44,'x',6.5,10);
@@ -1009,7 +1008,7 @@ function buildArenaProps(){
       if(RAMPS.some(r2=>Math.abs(x-r2.x)<r2.hx+7&&Math.abs(z-r2.z)<r2.hz+7)) continue;
       if(SITES.some(s2=>Math.hypot(x-CITY.x-s2.x,z-CITY.z-s2.z)<30)) continue;
       const kind=i%4;
-      if(kind===0){ for(let row=0;row<2;row++) for(let k=0;k<5-(row%2);k++){ const t=(k-2+(row%2)*.5)*1.9; const b=add(new THREE.SphereGeometry(1,12,8),sandM,x+Math.cos(a+1.57)*t,.45+row*.82,z-Math.sin(a+1.57)*t,a+1.57); b.scale.set(1.05,.42,.62); } col(x,z,4.8,4.8,1.64); }
+      if(kind===0){ for(let row=0;row<2;row++) for(let k=0;k<5-(row%2);k++){ const t=(k-2+(row%2)*.5)*1.9; sandB(x+Math.cos(a+1.57)*t,.45+row*.82,z-Math.sin(a+1.57)*t,a+1.57); } col(x,z,4.8,4.8,1.64); }
       else if(kind===1) crate(x,z,3.4,a,i%3===0);
       else if(kind===2){ drum(x,z); drum(x+2.2,z+1.4); drum(x+1,z+3); }
       else wall(x,z,16,Math.abs(Math.cos(a))>.5?'z':'x',5.2,0);
@@ -1033,7 +1032,7 @@ function buildArenaProps(){
     if(RAMPS.some(r2=>Math.abs(x-r2.x)<r2.hx+7&&Math.abs(z-r2.z)<r2.hz+7)) continue; crate(x,z,3.4,rand(0,6),Math.random()<.5); if(Math.random()<.6){ drum(x+5,z+2); drum(x+6.6,z+4); } }
   setTimeout(contactShade,0);
   // centenas de peças paradas viram poucas malhas (uma por material): muito menos chamadas de desenho
-  arenaProps.updateMatrixWorld(true); mergeJointMeshes(arenaProps); wallBuild(WLIST,concM);
+  arenaProps.updateMatrixWorld(true); mergeJointMeshes(arenaProps); wallBuild(WLIST,concM); sandBuild(sandM); contBuild(contM);
 }
 
 /* ---------- capim e flores no chão da cidade: tufos instanciados por célula, balançam com o vento e somem suavemente de longe ---------- */
