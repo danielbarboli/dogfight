@@ -17,3 +17,18 @@ function perfHud(){ if(!PERF.on) return; const now=performance.now(); if(PERF.la
     else { const a=L.length>0, out=BOMB.state==='carried'||BOMB.state==='dropped'; st=[['Decole do porta-aviões',off],['Defenda as bombas na BASE AÉREA · '+D(BASEA.x,BASEA.z)+' m',false],['Bomba fora da base: derrube quem leva',false],[a?'Desarme na '+nm(L[0].site)+': segure E na bomba · '+D(L[0].pos.x,L[0].pos.z)+' m':'Bomba armada: desarme (segure E)',false]]; cur=!off?0:a?3:out?2:1; win='Vitória: salvar uma cidade até o tempo acabar ou eliminar os invasores'; }
     if(cur<0) cur=st.length-1; const html='<div style="color:#ffc83a;font-size:11px;margin-bottom:2px">MISSÃO · '+(T?'INVASORES':'POLÍCIA')+'</div>'+st.map((x,k)=>{ const ok=T?x[1]:(k===0&&off); return '<div style="opacity:'+(k===cur?'1':ok?'.45':'.62')+';'+(k===cur?'color:#fff;font-weight:800':'')+'">'+(k===cur?'▸ ':ok?'✓ ':'· ')+x[0]+'</div>'; }).join('')+'<div style="margin-top:4px;padding-top:4px;border-top:1px solid rgba(255,255,255,.14);font-size:10.5px;opacity:.75">'+win+'</div>';
     if(el._h!==html){ el._h=html; el.innerHTML=html; } el.style.display='block'; }; }
+
+
+/* ---------- menos conta de matriz por quadro ----------
+   Cada robô tem ~125 objetos (ossos + peças soltas guardadas para quando perde um membro). O three refaz a matriz de todos, todo quadro.
+   · as peças soltas, escondidas enquanto o robô está inteiro, saem da árvore e voltam quando ele perde um membro;
+   · boneco invisível (reserva, morador que entrou em casa) não é recalculado;
+   · boneco longe da câmera é recalculado um quadro em cada três. */
+const MXS={t:0,P:THREE.Object3D.prototype.updateMatrixWorld,far:0,det:0};
+scene.updateMatrixWorld=function(force){ MXS.inR=true; try{ MXS.P.call(this,force); } finally { MXS.inR=false; } }; /* só a passada do desenho pula; chamada direta do jogo sempre calcula */
+function mxGroup(force){ if(MXS.inR){ if(!this.visible) return; const f=this.userData.mxF; if(f&&f.mxFar&&(frameId+f.mxK)%3) return; } MXS.P.call(this,force); }
+function mxTick(){ if(frameId<MXS.t) return; MXS.t=frameId+20; let k=0, far=0, det=0; const me=fighters[0], L=[fighters,GUARDS,civs,typeof MOR!=='undefined'?MOR.L:[],typeof CVR!=='undefined'?CVR.in:[]];
+  for(const A of L) for(const f of A){ const g=f.g; if(!g) continue; k++; if(g.updateMatrixWorld!==mxGroup){ g.updateMatrixWorld=mxGroup; g.userData.mxF=f; f.mxK=k; } f.mxFar=f!==me&&f.alive!==false&&!f.jumping&&g.position.distanceToSquared(camera.position)>330*330; if(f.mxFar) far++;
+    const o=f.robot&&f.robot.userData.one; if(o&&o.s.visible&&!o.det){ o.det=[]; for(const p of o.parts){ if(p.parent&&!p.children.length&&!p.visible){ o.det.push([p,p.parent]); p.parent.remove(p); } } } if(o&&o.det) det+=o.det.length; } MXS.far=far; MXS.det=det; }
+{ const r0=robotOne; robotOne=function(m,on){ const o=m&&m.userData.one; if(o&&o.det&&!on){ for(const q of o.det) q[1].add(q[0]); o.det=null; r0(m,on); m.updateMatrixWorld(true); return; } r0(m,on); };
+  const u1=updateCamera; updateCamera=function(dt){ u1.apply(this,arguments); try{ mxTick(); }catch(e){ if(!MXS.err){ MXS.err=1; console.error('matrizes',e); } } }; }
