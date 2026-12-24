@@ -42,10 +42,10 @@ function rbSub(b,h){
   p.addScaledVector(v,h);
   if(wl>1e-4){ PQ.setFromAxisAngle(t.copy(w).multiplyScalar(1/w.length()),w.length()*h); b.q.premultiply(PQ).normalize(); }
   const g0=pGround(p.x,p.z,p.y+b.r*.3), terr=PGx.terr;
-  if(g0<0&&p.y<b.r*.5){ // água: empuxo proporcional ao afundamento, arrasto forte, depois faz água e afunda
-    const dep=clamp((b.r*.4-p.y)/(b.r*.8),0,1); if(dep>0){ if(!b.wet){ b.wet=true; b.wt=0; b.imp=sp; pSplash(p.x,p.z,clamp(b.r*.35+sp*.012,.4,3.4)); if(b.onWater) b.onWater(sp); }
-      b.wt+=h; const buoy=b.wt<b.fl?1.9:Math.max(.55,1.9-(b.wt-b.fl)*.7); v.y+=GR*buoy*dep*h; const k=Math.max(0,1-(2.4+sp*.03)*dep*h); v.multiplyScalar(k); w.multiplyScalar(k); b.air=0; if(p.y<-8) b.gone=true; }
-    return; }
+  if(g0<0){ const wv=Math.sin(p.x*.06+time*1.3)*.55+Math.sin(p.z*.09-time*1.7)*.35; if(p.y<b.r*.5+wv){ // água: empuxo proporcional ao afundamento, arrasto forte, depois faz água e afunda
+    const dep=clamp((b.r*.4+wv-p.y)/(b.r*.8),0,1); if(dep>0){ if(!b.wet){ b.wet=true; b.wt=0; b.imp=sp; pSplash(p.x,p.z,clamp(b.r*.35+sp*.012,.4,3.4)); if(b.onWater) b.onWater(sp); }
+      b.wt+=h; const buoy=b.wt<b.fl?1.9:Math.max(.55,1.9-(b.wt-b.fl)*.7); v.y+=GR*buoy*dep*h; const k=Math.max(0,1-(2.4+sp*.03)*dep*h); v.multiplyScalar(k); w.multiplyScalar(k); w.x+=Math.cos(p.z*.09-time*1.7)*.5*h; w.z+=Math.cos(p.x*.06+time*1.3)*.5*h; b.air=0; if(p.y<-8) b.gone=true; }
+    return; } return; }
   // parede (casa, muro, contêiner, navio): sai pela face mais próxima e perde velocidade nela
   if(b.sph) rbBoxes(b,h); const L=b.sph?null:colNear(p.x,p.z); if(L) for(let i=0;i<L.length;i++){ const o=L[i], rr=b.r*.55; if(o.house&&(!o.house.alive||o.house===b.own)) continue; if(p.y>=o.y1-.05||p.y<o.y0-2) continue; const dx=p.x-o.x, dz=p.z-o.z, px=o.hx+rr-Math.abs(dx), pz=o.hz+rr-Math.abs(dz); if(px<=0||pz<=0) continue;
     const pt=o.y1-p.y; if(pt<Math.min(px,pz)&&pt<b.r*.6) continue; // quase no topo: o contato de piso resolve
