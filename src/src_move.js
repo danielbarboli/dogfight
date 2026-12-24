@@ -35,8 +35,8 @@ function vaultArms(F){ const V=F.vt, A=F.arms; const lx=V.nz, lz=-V.nx, y=V.top+
 /* um quadro de deslocamento no chão/ar */
 function mvStep(f,wx,wz,sp,dt){ const live=R.stage==='live', gr=f.grounded2||f.grounded(), tx=wx*sp, tz=wz*sp, dx=tx-f.vel.x, dz=tz-f.vel.z, l=Math.hypot(dx,dz); if(f.kbT>0) f.kbT-=dt;
   // aceleração constante: arranca e freia firme, vira sem patinar; no ar controla pouco
-  const mov=Math.abs(wx)+Math.abs(wz)>.05, a=f.kbT>0?18:!gr?46:mov?(live?150:90):170, k=l>1e-4?Math.min(1,a*dt/l):0; f.vel.x+=dx*k; f.vel.z+=dz*k;
-  f.vy-=42*dt; const sv=Math.hypot(f.vel.x,f.vel.z), n=Math.max(1,Math.ceil(sv*dt/.8)), h=dt/n; MWALL.o=null; let hit=false;
+  const mov=Math.abs(wx)+Math.abs(wz)>.05, a=f.kbT>0?18:f.mvA||(!gr?46:mov?(live?150:90):170), k=l>1e-4?Math.min(1,a*dt/l):0; f.vel.x+=dx*k; f.vel.z+=dz*k;
+  f.vy-=(f.mvG||42)*dt; const sv=Math.hypot(f.vel.x,f.vel.z), n=Math.max(1,Math.ceil(sv*dt/.8)), h=dt/n; MWALL.o=null; let hit=false;
   for(let i=0;i<n;i++){ f.pos.x+=f.vel.x*h; f.pos.z+=f.vel.z*h; if(COL.length&&!f.deck&&!f.sea) hit=mvPush(f,f.civ?1.2:BODY_R)||hit; }
   f.pos.y+=f.vy*dt; const gy=f.sea?-99:mGroundY(f.pos.x,f.pos.z,f.pos.y), was=f.grounded2;
   if(f.pos.y<gy){ if(f.vy<-26&&!f.civ){ const d=Math.min(42,(-f.vy-26)*1.4); f.hp-=d; if(f.isPlayer&&d>4){ shake+=.3; alertMsg('QUEDA!'); } if(f.hp<=0){ f.die(null,'queda'); return false; } }

@@ -56,6 +56,7 @@ function robotTick(F,dt){ if(!F.robo||!F.rmix) return; if(F.gear){ dressRobot(F)
   // simplesmente para numa pose parada de pulo, bem melhor que pernas correndo no ar, mesmo não sendo uma
   // pose de voo "de verdade" (o modelo não tem uma).
   else if(F.brdClip){ robotPlay(F,F.brdClip,.12); const a=F.ract[F.brdClip]; if(a) a.setEffectiveTimeScale(F.brdClip==='Running'?1.25:F.brdClip==='Walking'?1.5:1); }
+  else if(F.mvClip){ robotPlay(F,F.mvClip,.1); }
   else if(F.pose){ robotPlay(F,F.pose,.2); }
   else if(F.vt){ robotPlay(F,'Jump',.08); }
   else if(F.jumping){ robotPlay(F,'Jump',.15); }

@@ -243,3 +243,14 @@ const HVD=(land)=>`{ const W=WLS.w.filter(W=>W.C.length>4&&W.C.every(K=>K.B[0].o
 const HVC=`{ const q=__Q, p=__H.alive?__H.pos:(debris.find(d=>d.big&&d.owner===__H)||{obj:{position:new V3(q.x,q.gy,q.z)}}).obj.position; cam(p.x+(q.ax==='x'?8:24),q.gy+13,p.z+(q.ax==='x'?24:8),(p.x+q.x)/2,q.gy+4,(p.z+q.z)/2,58); }`;
 exports.hv0=HVD(true)+HVC; exports.hv1=`debris.length=0;`+HVD(false)+HVC;
 exports.hv2=`{ const d=debris.find(d=>d.big&&d.owner===__H), p=d.rb.p, f=fighters[0]; f.alive=true; f.pos.set(p.x+9,CITY.y+.3,p.z); obsTick(); if(obsMan(f)) 0; TPC.pos=null; TPC.yaw=f.yaw=Math.PI/2; TPC.p=-.12; for(let i=0;i<40;i++){ obsTick(); obsMan(f); liveTPCamera(f,1/60); } camera.updateMatrixWorld(true); renderScene(); }`;
+const MVF=`window.__fr=window.__fr||(()=>{ for(let x=-200;x<200;x+=9) for(let z=-200;z<200;z+=9){ let g=true; for(let a=0;a<6.28&&g;a+=.4) for(let d=0;d<24;d+=3) if(COL.some(o=>Math.abs(CITY.x+x+Math.cos(a)*d-o.x)<o.hx+3&&Math.abs(CITY.z+z+Math.sin(a)*d-o.z)<o.hz+3)){ g=false; break; } if(g) return [CITY.x+x,CITY.z+z]; } })();`;
+const MVS=(init,n,cx,cy,cz,fov)=>`{ R.phase='play'; ${MVF} const f=fighters[0], E=fighters[planes.findIndex((p,i)=>i&&p.team!==f.team)]; f.alive=true; f.hp=100; f.dn=f.gu=f.dv=f.sl=f.rl=f.vt=f.rag=null; f.dnI=0; f.weapon!=='fuzil'&&f.setWeapon('fuzil'); f.pos.set(__fr[0],mGroundY(__fr[0],__fr[1],CITY.y+3),__fr[1]); f.yaw=0; f.vel.set(0,0,0); f.vy=0; f.grounded2=true; f.in={x:0,z:0,walk:false}; ${init} for(let i=0;i<${n};i++){ time+=1/60; f.update(1/60); f.g.updateMatrixWorld(true); robotTick(f,1/60); if(window.__E){ __E.update(1/60); __E.g.updateMatrixWorld(true); robotTick(__E,1/60); } starTick(1/60); } window.__E=null; cam(f.pos.x+${cx},f.pos.y+${cy},f.pos.z+${cz},f.pos.x,f.pos.y+2.6,f.pos.z,${fov||40}); }`;
+exports.jv0=MVS('f.in.wd=[0,1]; f.in.z=1; f.vel.set(0,0,21); jJump(f);',7,15,4,6)+'0;';
+exports.jv1=MVS('f.vel.set(0,0,21); f.vy=6; f.pos.y+=2; jDive(f);',14,16,3,4);
+exports.jv2=MVS('f.vel.set(0,0,28); f.rl={x:0,z:1,t:0};',11,16,3,4);
+exports.jv3=MVS('f.vel.set(0,0,22); jSlide(f);',16,16,3,6);
+exports.jv4=MVS('knock(f,4,9,18,null,1);',26,15,4,4);
+exports.jv5=MVS('knock(f,2,6,10,null,.8);',110,13,5,8);
+exports.jv6=MVS('f.pos.y+=40; f.vy=-24; f.grounded2=false;',20,15,1,8);
+exports.jv7=MVS(`spawnGround(planes.indexOf(planes.find((p,i)=>i&&p.team!==f.team)),new V3(__fr[0],0,__fr[1]+4.4),3.1,100); window.__E=E; E.pos.set(__fr[0],f.pos.y,__fr[1]+4.4); E.in={x:0,z:0}; shove(f);`,12,17,4,4);
+exports.jv8=MVS('f.in.wd=[0,1]; f.in.z=1; f.vel.set(21,0,0);',5,-10,4,14);

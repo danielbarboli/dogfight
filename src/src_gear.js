@@ -60,7 +60,7 @@ function reachArm(A,T,pole){ const U=A.up,Lo=A.lo,E=A.end; U.updateWorldMatrix(t
 function robotArms(m){ const g=n=>robotBone(m,n), a={R:{up:g('UpperArmR'),lo:g('LowerArmR'),end:g('Palm2R')},L:{up:g('UpperArmL'),lo:g('LowerArmL'),end:g('Palm2L')},torso:g('Torso_1')}; return a.R.up&&a.L.up&&a.R.end&&a.L.end?a:null; }
 const GRIP={pistola:{r:[0,-.05,-.03],l:[.03,-.055,.0],s:1.5},smg:{r:[0,-.07,-.03],l:[0,-.06,.17],s:1.35},fuzil:{r:[0,-.07,-.06],l:[0,-.02,.26],s:1.25},sniper:{r:[0,-.06,-.06],l:[0,-.03,.24],s:1.25}};
 const _g1=new V3(),_g2=new V3(),_g3=new V3(),_ge=new THREE.Euler(0,0,0,'YXZ');
-function holdGun(F,dt){ const G=F.gunG, A=F.arms; if(!G||!A||!G.visible||!F.alive||F.jumping||F.brdClip||F.vt) return;
+function holdGun(F,dt){ const G=F.gunG, A=F.arms; if(!G||!A||!G.visible||!F.alive||F.jumping||F.brdClip||F.vt||F.carry) return;
   const w=F.weapon, g=GRIP[w]||GRIP.fuzil, pist=w==='pistola', hot=F.trig||F.scoped||(F.ai&&F.ai.see&&!F.isPlayer)||(F.isPlayer&&!F.botCtl&&(mouse.right||mouse.down))||time-(F.shotT||-9)<1;
   F.aimW=(F.aimW||0)+((hot?1:0)-(F.aimW||0))*Math.min(1,dt*(hot?16:6)); const k=F.aimW, rl=F.reloadT>0?Math.sin(Math.min(1,(MWEAP[w].reload-F.reloadT)/MWEAP[w].reload)*Math.PI):0;
   const run=Math.min(1,Math.hypot(F.vel.x,F.vel.z)/RUN), ph=F.walk||0, by=Math.abs(Math.sin(ph))*.03*run, bx=Math.sin(ph)*.02*run, kk=F.kick||0;

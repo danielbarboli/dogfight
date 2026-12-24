@@ -22,14 +22,14 @@ hold('KeyJ',45); chk('saltou',T.LIVE.mode[0]==='saltando');
 t=untilT(()=>T.LIVE.mode[0]==='chao',120); chk('pousou na cidade',T.LIVE.mode[0]==='chao'&&Math.hypot(F.pos.x-C.x,F.pos.z-C.z)<260,'em '+t.toFixed(0)+' s');
 chk('ainda com a bomba',T.BOMB.holder===0&&T.BOMB.state==='carried');
 for(const g of T.GUARDS) g.hp=1e9;
-const s1=T.LIVE.site; F.pos.set(C.x+s1.x,C.y+s1.y+1,C.z+s1.z); F.vel.set(0,0,0); step(10); hold('KeyE',290);
+const s1=T.LIVE.site; F.dn=F.gu=F.rag=null; F.pos.set(C.x+s1.x,C.y+s1.y+1,C.z+s1.z); F.vel.set(0,0,0); step(10); hold('KeyE',290);
 chk('plantou no ponto '+s1.name,T.C4.state==='armed'&&T.LIVE.jour.plantou);
 T.C4.t=.3; F.pos.x+=210; step(120);
 chk('explodiu e destruiu o ponto',T.LIVE.boom.length===1&&T.R.phase==='play');
 chk('ganhou a 2ª bomba',T.BOMB.holder===0&&T.BOMB.state==='carried','holder '+T.BOMB.holder);
 const s2=T.LIVE.site; chk('alvo passou para o outro ponto',s2!==s1,s2.name);
 if(T.BOMB.holder!==0){ T.BOMB.holder=0; }
-F.pos.set(C.x+s2.x,C.y+s2.y+1,C.z+s2.z); F.vel.set(0,0,0); F.hp=1e9; step(10); F.hp=1e9; hold('KeyE',290); chk('plantou no 2º ponto',T.C4.state==='armed');
+F.dn=F.gu=F.rag=null; F.pos.set(C.x+s2.x,C.y+s2.y+1,C.z+s2.z); F.vel.set(0,0,0); F.hp=1e9; step(10); F.hp=1e9; hold('KeyE',290); chk('plantou no 2º ponto',T.C4.state==='armed');
 T.C4.t=.3; F.pos.x+=210; step(150);
 chk('cidade destruída e round vencido',T.R.phase==='end'&&/CIDADE DESTRU/.test(T.R.reason),T.R.reason);
 chk('placar de abates no fim',/Mais abates no round/.test(T.podiumHtml()));

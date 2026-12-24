@@ -2,15 +2,9 @@
 const civs=[];
 const CIV_SHIRTS=[0xd9d4c7,0x8a2b2b,0x2d4a6b,0xc9a227,0x3f6b3a,0x6b4a8a,0xe8e2d0,0x9a5a2a,0x2a2a2a,0xb85c7a,0x4f8fbf,0xd96f32];
 const VOZ={
-  panic:['Socorro! Tem uns malucos se matando no campinho!','Puta que pariu, cortaram o braço do cara!','Corre, Zé, corre!','Eu só vim comprar pão, caralho!','Alguém chama a polícia, porra!','Mãe! Tem sangue na minha havaiana!','Larga essa espada, seu desgraçado!','Ai meu Deus, ai meu Deus, ai meu Deus!','Minha pressão! Minha pressão!','Quem foi o animal que trouxe machado pra pelada?','Vai pra puta que pariu com essa faca!','Não olha, não olha! Ai, olhei!','Eu tenho três filhos e um cachorro!','Sai da frente, velho!','Aaaaaaaaah!','Isso não é jeito de resolver o placar, cacete!','Meu Deus do céu, a cabeça saiu rolando!'],
-  fight:['Dá-lhe! Arranca a perna dele!','Ih, rapaz, esse aí não volta mais!','Eu aposto dez conto no vermelho!','Porra, que golpe!','Filma, filma, filma!','Ô juiz, cadê o cartão vermelho?','Caralho, esse sangue não sai da roupa nunca mais!','Isso aqui tá melhor que a novela!'],
-  bomb:['Que avião é esse, caralho?!','Vai cair bomba! Vai cair bomba!','Esconde o gato!','Salva a televisão!','É o fim do mundo, porra!','Ô piloto filho da mãe!','Eu nem terminei de pagar o carnê!','Minha casa não, desgraçado!','Abaixa todo mundo!'],
-  hurt:['Ai! Tá maluco?!','Porra, eu sou morador!','Eu nem tô no jogo, caralho!','Ai, meu braço!','Vou te processar, seu desgraçado!','Filho da mãe! Isso dói!','Olha onde passa essa espada, cacete!'],
-  die:['Aaaargh!','Diz pra minha mãe que eu...','Morri e nem comi o churrasco.','Puta merda...','Isso que dá sair de casa.'],
-  idle:['Bom dia, vizinho!','Esse calor tá de matar.','Alguém viu meu chinelo?','Vai ter churrasco hoje?','O meu time perdeu de novo, porra.','Essa cidade é muito tranquila.'],
-  cry:['Pra cima deles!','Vem, seu covarde!','Hoje alguém perde a cabeça!','Por Deus e pelo time!','Aaaaaaah, vem!','Segura essa, desgraçado!'],
-  kill:['Morre, desgraçado!','Próximo!','Volta pro banco, perna de pau!','Essa cabeça é minha!','Chora agora, porra!','Mais um pro cemitério!'],
-  party:['Uhuu! É campeão!','Valeu, azul!','Churrasco hoje!','Chupa, vermelho!','A gente tá vivo, porra!']
+  panic:['Socorro!','Corre, Zé, corre!','Eu só vim comprar pão!','Minha pressão! Minha pressão!','Sai da frente!'], fight:['Que golpe!','Filma, filma!','Isso aqui tá melhor que a novela!'],
+  bomb:['Vai cair bomba!','Esconde o gato!','Salva a televisão!','Eu nem terminei de pagar o carnê!'], hurt:['Ai! Tá maluco?!','Eu sou morador!','Eu nem tô no jogo!'], die:['Aaaargh!','Isso que dá sair de casa.'],
+  idle:['Bom dia, vizinho!','Alguém viu meu chinelo?','Vai ter churrasco hoje?'], cry:['Pra cima deles!','Aaaaaaah, vem!'], kill:['Próximo!','Volta pro banco, perna de pau!'], party:['Uhuu! É campeão!','Churrasco hoje!']
 };
 let civVoices=[], talkT=0;
 function loadVoices(){ try{ const all=window.speechSynthesis.getVoices(); civVoices=all.filter(v=>/^pt/i.test(v.lang)); if(!civVoices.length) civVoices=all.filter(v=>/pt|bra/i.test(v.lang+v.name)); }catch(e){} }

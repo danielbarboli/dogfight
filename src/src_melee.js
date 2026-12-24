@@ -390,7 +390,7 @@ class Fighter{
     const wasAir=!this.grounded2, landV=this.vy||0, dir=this.in.wd; // a direção vem da tecla (mundo), não de para onde o corpo está virado
     if(this.vt){ mvVaultStep(this,dt); this.sprinting=false; this.g.rotation.set(this.vt?.30:0,this.yaw,0); this.animate(dt); return; }
     if(!mvStep(this,dir?dir[0]:wx,dir?dir[1]:wz,sp,dt)) return;
-    if(R.stage==='live'&&this.grounded2){ this.lastG=time; if(this.jumpBuf&&time-this.jumpBuf<.16){ this.jumpBuf=0; this.vy=14.5; this.lastG=-9; liveJumpFx(this); } else if(wasAir&&landV<-9) liveLandFx(this,landV); }
+    if(R.stage==='live'&&this.grounded2){ this.lastG=time; if(this.jumpBuf&&time-this.jumpBuf<.16){ this.jumpBuf=0; jJump(this); } else if(wasAir&&landV<-9) liveLandFx(this,landV); }
     if(this.deck) deckClamp(this); else { const lx=this.pos.x-CITY.x, lz=this.pos.z-CITY.z, dc=Math.hypot(lx,lz); if(dc>250){ this.pos.x=CITY.x+lx*250/dc; this.pos.z=CITY.z+lz*250/dc; } }
     this.sprinting=!this.in.walk&&!this.in.crouch&&Math.hypot(this.vel.x,this.vel.z)>RUN*.7;
     if(!this.civ&&this.sprinting&&this.grounded()){ const st=Math.floor(this.walk/Math.PI); if(st!==this.stepN){ this.stepN=st; if(AC&&!muted){ const a=this.isPlayer?.1:Math.min(.22,att(this.pos)*.9); if(a>.015) noise(a,.07,this.isPlayer?420:520,.9,'lowpass',160); } } }
@@ -792,7 +792,7 @@ function meleeUpdate(dt){
   for(let i=me.botCtl?0:1;i<fighters.length;i++){ const f=fighters[i]; if(f.alive&&!f.jumping) meleeAI(f,dt); }
   for(const f of fighters){ if(!f.spawned||f.jumping||!f.j) continue; f.update(dt); }
   guardsUpdate(dt);
-  for(let i=0;i<fighters.length;i++) for(let k=i+1;k<fighters.length;k++){ const a=fighters[i], b=fighters[k]; if(!a.alive||!b.alive||a.jumping||b.jumping) continue; _v1.subVectors(a.pos,b.pos); _v1.y=0; const d=_v1.length(), m=(R.stage==='live'?.92:.66)*FS*(a.sz||1); if(d<m&&d>1e-3&&Math.abs(a.pos.y-b.pos.y)<6){ const fa=time-(a.brT||-9)<.3, fb=time-(b.brT||-9)<.3, w=fa===fb?.5:fa?0:1; _v1.multiplyScalar((m-d)/d); a.pos.addScaledVector(_v1,w); b.pos.addScaledVector(_v1,w-1); /* quem mexe na bomba não é empurrado pelos outros */ } }
+  for(let i=0;i<fighters.length;i++) for(let k=i+1;k<fighters.length;k++){ const a=fighters[i], b=fighters[k]; if(!a.alive||!b.alive||a.jumping||b.jumping||a.dn||b.dn||a.gu||b.gu) continue; _v1.subVectors(a.pos,b.pos); _v1.y=0; const d=_v1.length(), m=(R.stage==='live'?.92:.66)*FS*(a.sz||1); if(d<m&&d>1e-3&&Math.abs(a.pos.y-b.pos.y)<6){ const fa=time-(a.brT||-9)<.3, fb=time-(b.brT||-9)<.3, w=fa===fb?.5:fa?0:1; _v1.multiplyScalar((m-d)/d); a.pos.addScaledVector(_v1,w); b.pos.addScaledVector(_v1,w-1); /* quem mexe na bomba não é empurrado pelos outros */ } }
   if(R.phase==='play'&&meleePrep<=0) c4Update(dt);
   nadeUpdate(dt); smokeUpdate(dt); if(me.alive&&!me.jumping&&(frameN++%3===0)) meleeRadar(me);
   if(C4.mesh&&C4.mesh.visible&&C4.state!=='armed'&&C4.state!=='defused'&&C4.state!=='dropped') C4.mesh.visible=false;
