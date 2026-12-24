@@ -56,7 +56,7 @@ function civUpdate(dt){
   for(const c of civs){
     c.g.visible=near||!!c.fly;
     if(c.fly){ const F=c.fly; F.vy-=30*dt; c.pos.x+=F.vx*dt; c.pos.z+=F.vz*dt; c.pos.y+=F.vy*dt; c.g.rotation.x+=F.sx*dt; c.g.rotation.z+=F.sz*dt; c.panic=true; c.animate(dt,2);
-      if(c.pos.y<=CITY.y+GROUND_OFF&&F.vy<0){ c.pos.y=CITY.y+GROUND_OFF; c.fly=null; c.hitDirV.set(F.vx,0,F.vz).normalize(); c.vel.set(F.vx*.3,0,F.vz*.3); blood(c.center(_cc),30,10); pool(c.pos,2); c.die(null,'bomba'); } continue; }
+      if(c.pos.y<=ZY(c.pos.x)+GROUND_OFF&&F.vy<0){ c.pos.y=ZY(c.pos.x)+GROUND_OFF; c.fly=null; c.hitDirV.set(F.vx,0,F.vz).normalize(); c.vel.set(F.vx*.3,0,F.vz*.3); blood(c.center(_cc),30,10); pool(c.pos,2); c.die(null,'bomba'); } continue; }
     if(!near) continue;
     if(!c.alive){ c.update(dt); continue; }
     // de onde vem o perigo

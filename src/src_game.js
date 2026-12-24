@@ -33,7 +33,7 @@ function updateBombs(dt){
 }
 function armTick(p,dt){
   if(!p.hasBomb||R.stage==='live'){ p.arm=0; return; }
-  const inZ=Math.hypot(p.pos.x-CITY.x,p.pos.z-CITY.z)<ARM_R&&p.pos.y<CITY.y+700, a0=p.arm||0;
+  const inZ=Math.hypot(p.pos.x-CITY.x,p.pos.z-CITY.z)<ARM_R&&p.pos.y<ZY(p.pos.x)+700, a0=p.arm||0;
   p.arm=inZ?Math.min(1,a0+dt/ARM_T):Math.max(0,a0-dt/3);
   if(a0===0&&p.arm>0){ if(p.isPlayer) alertMsg('ARMANDO A BOMBA... FIQUE PERTO DA CIDADE'); else if(p.team!==player.team) feed(''+ICO.warn+' '+p.name+' está armando a bomba!','e'); else feed(p.name+' está armando a bomba','p'); }
   if(a0<1&&p.arm>=1){ if(p.isPlayer){ alertMsg('BOMBA ARMADA! SOLTE COM [B] SOBRE A CIDADE'); sfx.buy(); } else if(p.team!==player.team) feed(''+ICO.warn+' BOMBA ARMADA — derrube '+p.name+'!','e'); }
@@ -294,7 +294,7 @@ function ai(b,dt){
   }
   else if(b.hasBomb){
     to.set(CITY.x-b.pos.x,0,CITY.z-b.pos.z); travelAlt(b,to,CITY.y+170); wantThr=.72;
-    const y0=b.pos.y-CITY.y, vy=b.vel.y-4, tt=(vy+Math.sqrt(vy*vy+2*BOMBG*Math.max(0,y0)))/BOMBG;
+    const y0=b.pos.y-ZY(b.pos.x), vy=b.vel.y-4, tt=(vy+Math.sqrt(vy*vy+2*BOMBG*Math.max(0,y0)))/BOMBG;
     if(b.arm>=1&&Math.hypot(b.pos.x+b.vel.x*tt-CITY.x,b.pos.z+b.vel.z*tt-CITY.z)<70) dropBomb(b);
   } else {
     tgt=huntPick(b,nearestEnemy(b));

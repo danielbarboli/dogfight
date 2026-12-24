@@ -135,7 +135,8 @@ buildBase('A',RED_BASE); buildBase('D',BLUE_BASE);
 
 /* ================= a cidade e seus moradores ================= */
 const CARS=[];
-const city={g:new THREE.Group(),houses:[],people:[],alive:true,queue:[],burn:[]};
+const cityG=h=>CITY.x+h.x<330?city.g2:city.g;
+const city={g:new THREE.Group(),g2:new THREE.Group(),houses:[],people:[],alive:true,queue:[],burn:[]};
 const PASTURE={x:195,z:175,r:52};
 function houseTex(hex,variant){ // fachada mediterrânea: reboco claro, venezianas, floreiras, barrado de pedra
   const S=512,c=document.createElement('canvas'); c.width=c.height=S; const x=c.getContext('2d'), r=mulberry((hex+(variant||0)*104729)%99991);
@@ -233,7 +234,7 @@ function cowTex(){
   const t=new THREE.CanvasTexture(c); t.encoding=THREE.sRGBEncoding; return t;
 }
 (function(){
-  const r=mulberry(1971), g=city.g; g.position.copy(CITY); scene.add(g);
+  const r=mulberry(1971), g=city.g; g.position.copy(CITY); scene.add(g); city.g2.position.set(CITY.x,ALTO.y,CITY.z); scene.add(city.g2);
   const wallC=[0xf3ead8,0xf0d3a2,0xe8b193,0xb9d6d4,0xf6f2ea,0xe6c3b2,0xd8e2c6,0xf0c079], WVAR=2, wm=[];
   wallC.forEach(c=>{ for(let v=0;v<WVAR;v++){ const t=houseTex(c,v); wm.push(new THREE.MeshStandardMaterial({color:0xffffff,map:t,roughness:.88})); wm[wm.length-1].userData.win=1; } });
   const roofC=[0xc65a3a,0xb34a30,0xd07048,0xa24a38], RVAR=2, roofMs=[];
@@ -353,12 +354,13 @@ function resetCity(){
   city.people.forEach(q=>{ q.x=q.hx; q.z=q.hz; q.y=.3; q.vx=q.vz=q.vy=0; q.mode='walk'; q.g.rotation.set(0,0,0); q.g.position.set(q.x,q.y,q.z); });
 }
 /* casas inteiras moram em malhas únicas por material; quando uma cai, o pedaço dela some do lote e a casa solta assume a queda */
-function batchCity(){ const by=new Map(), inv=new THREE.Matrix4().copy(city.g.matrixWorld).invert(), M=new THREE.Matrix4(), nm=new THREE.Matrix3(), v=new V3();
-  city.houses.forEach(h=>{ h.segs=[]; h.g.updateMatrixWorld(true); h.g.traverse(o=>{ if(!o.isMesh||!o.visible||!o.geometry.attributes.position||Array.isArray(o.material)) return; let b=by.get(o.material); if(!b) by.set(o.material,b={L:[],n:0}); const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry; b.L.push({h,g,m:M.multiplyMatrices(inv,o.matrixWorld).clone(),o:b.n}); b.n+=g.attributes.position.count; }); });
+function batchCity(){ for(const [G,F,C] of [[city.g,h=>cityG(h)===city.g&&!h.bas,[0,20,0,310]],[city.g,h=>cityG(h)===city.g&&h.bas,[BASEA.x-CITY.x,15,BASEA.z-CITY.z,260]],[city.g2,h=>cityG(h)===city.g2,[ALTO.x-CITY.x,20,ALTO.z-CITY.z,260]]]) batchZone(G,city.houses.filter(F),C); city.houses.forEach(h=>{ h.on=true; h.g.visible=false; }); houseTight(); }
+function batchZone(G0,HS,CS){ G0.updateMatrixWorld(true); const by=new Map(), inv=new THREE.Matrix4().copy(G0.matrixWorld).invert(), M=new THREE.Matrix4(), nm=new THREE.Matrix3(), v=new V3();
+  HS.forEach(h=>{ h.segs=[]; h.g.updateMatrixWorld(true); h.g.traverse(o=>{ if(!o.isMesh||!o.visible||!o.geometry.attributes.position||Array.isArray(o.material)) return; let b=by.get(o.material); if(!b) by.set(o.material,b={L:[],n:0}); const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry; b.L.push({h,g,m:M.multiplyMatrices(inv,o.matrixWorld).clone(),o:b.n}); b.n+=g.attributes.position.count; }); });
   by.forEach((b,mat)=>{ const n=b.n, P=new Float32Array(n*3), N=new Float32Array(n*3), U=mat.map?new Float32Array(n*2):null, C=mat.vertexColors?new Float32Array(n*3).fill(1):null, geo=new THREE.BufferGeometry(); b.L.forEach(e=>{ const a=e.g.attributes, c=a.position.count; nm.getNormalMatrix(e.m); for(let i=0;i<c;i++){ const d=(e.o+i)*3; v.fromBufferAttribute(a.position,i).applyMatrix4(e.m); P[d]=v.x; P[d+1]=v.y; P[d+2]=v.z; v.fromBufferAttribute(a.normal,i).applyMatrix3(nm).normalize(); N[d]=v.x; N[d+1]=v.y; N[d+2]=v.z; } if(U&&a.uv) for(let i=0;i<c;i++){ U[(e.o+i)*2]=a.uv.getX(i); U[(e.o+i)*2+1]=a.uv.getY(i); } if(C&&a.color) for(let i=0;i<c;i++){ C[(e.o+i)*3]=a.color.getX(i); C[(e.o+i)*3+1]=a.color.getY(i); C[(e.o+i)*3+2]=a.color.getZ(i); }
       e.h.segs.push({geo,mat,a:e.o*3,b:(e.o+c)*3,src:P.slice(e.o*3,(e.o+c)*3)}); });
-    geo.setAttribute('position',new THREE.BufferAttribute(P,3)); geo.setAttribute('normal',new THREE.BufferAttribute(N,3)); if(U) geo.setAttribute('uv',new THREE.BufferAttribute(U,2)); if(C) geo.setAttribute('color',new THREE.BufferAttribute(C,3)); geo.boundingSphere=new THREE.Sphere(new V3(0,20,0),310); const me=new THREE.Mesh(geo,mat); me.castShadow=me.receiveShadow=true; city.g.add(me); me.updateMatrixWorld(true); });
-  city.houses.forEach(h=>{ h.on=true; h.g.visible=false; }); houseTight(); }
+    geo.setAttribute('position',new THREE.BufferAttribute(P,3)); geo.setAttribute('normal',new THREE.BufferAttribute(N,3)); if(U) geo.setAttribute('uv',new THREE.BufferAttribute(U,2)); if(C) geo.setAttribute('color',new THREE.BufferAttribute(C,3)); geo.boundingSphere=new THREE.Sphere(new V3(CS[0],CS[1],CS[2]),CS[3]); const me=new THREE.Mesh(geo,mat); me.castShadow=me.receiveShadow=true; G0.add(me); me.updateMatrixWorld(true); });
+}
 function houseBatch(h,on){ if(!h.segs||h.on===on) return; h.on=on; h.segs.forEach(s=>{ const p=s.geo.attributes.position; if(on) p.array.set(s.src,s.a); else p.array.fill(0,s.a,s.b); p.needsUpdate=true; }); }
 const BUB_PANIC=['AAAAAH!','SOCORRO!','MINHA VACA!!','CORRE, ZÉ!','O AVIÃO VERMELHO!','EU SÓ VIM COMPRAR PÃO!','ESCONDE O GATO!','NÃO NA MINHA HORTA!','MÃÃÃE!','CHAMA OS AZUIS!','AI MEU DEUS!','DEIXA EU TERMINAR O CAFÉ!','QUEM PEDIU ISSO?!','MEU CHINELO!','FOI O VIZINHO!','SALVEM O BOLO!','AAAAAAAAAH!','A NOVELA VAI COMEÇAR!','CADÊ MEU DOG?!'];
 const BUB_PARTY=['UHUUL!','VALEU, AZUL!','SALVOS!','É CAMPEÃO!','CHURRASCO HOJE!','EU SABIA!','VOLTA SEMPRE!','OLÊ OLÊ OLÊ!'];
@@ -373,7 +375,7 @@ function cityDanger(){
 function destroyCity(p){
   if(!city.alive) return; city.alive=false;
   const lx=p.x-CITY.x, lz=p.z-CITY.z;
-  explode(new V3(p.x,CITY.y+12,p.z),3); explode(new V3(p.x+30,CITY.y+8,p.z-20),2);
+  explode(new V3(p.x,ZY(p.x)+12,p.z),3); explode(new V3(p.x+30,ZY(p.x+30)+8,p.z-20),2);
   city.houses.forEach(h=>{ const d=Math.hypot(h.x-lx,h.z-lz); city.queue.push({t:d/240+rand(0,.25),h}); });
   city.people.forEach(q=>{ const dx=q.x-lx, dz=q.z-lz, d=Math.hypot(dx,dz)||1; const k=clamp(1.3-d/320,.35,1.3); q.mode='fly'; q.vx=dx/d*rand(18,40)*k; q.vz=dz/d*rand(18,40)*k; q.vy=rand(26,55)*k; q.sx=rand(-9,9); q.sz=rand(-9,9); });
   civFlyAll(p);
@@ -385,11 +387,11 @@ function destroyCity(p){
 let _houseBoom=false; // trava: a explosão de uma casa caindo não derruba as vizinhas em cascata descontrolada
 function collapseHouse(h){
   if(!h.alive) return; h.alive=false; houseFall(h);
-  if(city.burn.length<9&&Math.random()<.4) city.burn.push(new V3(CITY.x+h.x,CITY.y+1.5,CITY.z+h.z));
+  if(city.burn.length<9&&Math.random()<.4) city.burn.push(new V3(CITY.x+h.x,ZY(CITY.x+h.x)+1.5,CITY.z+h.z));
 }
 function damageHousesAt(wp,rad,dmg,by){
   if(_houseBoom||typeof city==='undefined'||!city.alive||(typeof R!=='undefined'&&R.phase==='buy')) return;
-  const alto=wp.y>CITY.y+30; if(wp.y>CITY.y+66) return;                                  // só explosões perto do chão derrubam casa
+  const alto=wp.y>ZY(wp.x)+30; if(wp.y>ZY(wp.x)+66) return;                                  // só explosões perto do chão derrubam casa
   const lx=wp.x-CITY.x, lz=wp.z-CITY.z; if(Math.hypot(lx,lz)>300) return; // fora da cidade
   for(const h of city.houses){ if(!h.alive||alto&&!h.tower) continue;
     if(h.hp===undefined){ h.hp=h.hpMax=10; } // torre d'água / celeiro não tinham hp: dá um padrão pra serem destrutíveis também
@@ -402,7 +404,7 @@ function damageHousesAt(wp,rad,dmg,by){
 function cityUpdate(dt){
   civUpdate(dt);
   // explosões em cadeia
-  for(let i=city.queue.length-1;i>=0;i--){ const e=city.queue[i]; e.t-=dt; if(e.t<=0){ city.queue.splice(i,1); const h=e.h; if(!h.alive) continue; h.alive=false; houseFall(h,true); const wp=new V3(CITY.x+h.x,CITY.y+5,CITY.z+h.z); if(i%3===0) explode(wp,.7); else { for(let n=0;n<4;n++) pFire(wp.x,wp.y,wp.z,2.4,6); } city.burn.push(wp); } }
+  for(let i=city.queue.length-1;i>=0;i--){ const e=city.queue[i]; e.t-=dt; if(e.t<=0){ city.queue.splice(i,1); const h=e.h; if(!h.alive) continue; h.alive=false; houseFall(h,true); const wp=new V3(CITY.x+h.x,ZY(CITY.x+h.x)+5,CITY.z+h.z); if(i%3===0) explode(wp,.7); else { for(let n=0;n<4;n++) pFire(wp.x,wp.y,wp.z,2.4,6); } city.burn.push(wp); } }
   if(city.burn.length){ for(let i=0;i<city.burn.length;i+=2){ const b=city.burn[i]; if(Math.random()<dt*6) pSmoke(b.x+rand(-4,4),b.y+4,b.z+rand(-4,4),true,2.4); if(Math.random()<dt*8) pFire(b.x+rand(-5,5),b.y+1,b.z+rand(-5,5),2,3); } }
   const camD=camera.position.distanceTo(CITY); if(camD>2600) { hideBubbles(); return; }
   const danger=cityDanger(), party=R.phase==='end'&&R.lastWin==='D'&&city.alive;
@@ -447,7 +449,7 @@ function cityUpdate(dt){
   }
   for(let i=0;i<bubEls.length;i++){
     const b=bubEls[i];
-    if(b.t>0&&b.q){ b.t-=dt; _v1.set(CITY.x+b.q.x,CITY.y+b.q.y+(b.q.mode==='down'?3:b.q.cow?6.5:8.5),CITY.z+b.q.z); toScreen(_v1,_sc);
+    if(b.t>0&&b.q){ b.t-=dt; _v1.set(CITY.x+b.q.x,ZY(CITY.x+b.q.x)+b.q.y+(b.q.mode==='down'?3:b.q.cow?6.5:8.5),CITY.z+b.q.z); toScreen(_v1,_sc);
       if(true){ b.el.style.opacity=0; } else { b.el.style.opacity=Math.min(1,b.t*2); b.el.style.transform='translate('+_sc.x+'px,'+_sc.y+'px) translate(-50%,-100%)'; } }
     else b.el.style.opacity=0;
   }

@@ -14,10 +14,15 @@ function personAlive(i){ const m=LIVE.mode[i]; return !!m&&m!=='morto'; }
 function bodyOf(i){ const m=LIVE.mode[i]; if(m==='passageiro') return hostBody(i)||fighters[i]; return m==='aviao'?planes[i]:m==='heli'?helis[i]:fighters[i]; }
 function personIdx(b){ let i=planes.indexOf(b); if(i<0) i=fighters.indexOf(b); if(i<0) i=helis.indexOf(b); return i; }
 function giveMoney(b,n){ const i=personIdx(b); if(i>=0) planes[i].money=Math.min(16000,(planes[i].money||0)+n); }
-function clampCity(p,r){ const dx=p.x-CITY.x, dz=p.z-CITY.z, d=Math.hypot(dx,dz); if(d>(r||CITY_R)){ const k=(r||CITY_R)/d; p.x=CITY.x+dx*k; p.z=CITY.z+dz*k; } return p; }
-function cityDist(p){ return Math.hypot(p.x-CITY.x,p.z-CITY.z); }
+function clampCity(p,r){ if(APG.on) return apgClamp(p); const dx=p.x-CITY.x, dz=p.z-CITY.z, d=Math.hypot(dx,dz); if(d>(r||CITY_R)){ const k=(r||CITY_R)/d; p.x=CITY.x+dx*k; p.z=CITY.z+dz*k; } return p; }
+/* modo "Operação Apagão": ilha inteira em jogo */
+const APG={on:false};
+const inIsle=(x,z)=>gridH(x,z)>.5;
+function apgClamp(p){ return p; }
+/* distância até a cidade; com a ilha inteira em jogo, até o lugar mais perto (238 = borda) */
+function cityDist(p){ const d=Math.hypot(p.x-CITY.x,p.z-CITY.z); if(p.x>800||d<330) return d; const a=Math.hypot(p.x-ALTO.x,p.z-ALTO.z)+18, b=238+Math.max(Math.abs(p.x-BASEA.x)-BASEA.hx,Math.abs(p.z-BASEA.z)-BASEA.hz); return Math.min(d,APG.on||a<330?a:1e9,APG.on||b<330?b:1e9); }
 function groundBelow(p){ return Math.max(0,terrainH(p.x,p.z)); }
-function sitePos(s){ return new V3(CITY.x+s.x,CITY.y+(s.y||0)+.3,CITY.z+s.z); }
+function sitePos(s){ return new V3(CITY.x+s.x,ZY(CITY.x+s.x)+(s.y||0)+.3,CITY.z+s.z); }
 function lvLog(i,a,b,why){ LIVE.log.push(time.toFixed(1)+' '+planes[i].name+': '+(a||'—')+' → '+b+(why?' ('+why+')':'')); if(LIVE.log.length>50) LIVE.log.shift(); }
 function countMode(t,m){ let n=0; for(let i=0;i<planes.length;i++) if(planes[i].team===t&&LIVE.mode[i]===m) n++; return n; }
 function teamAlive(t){ let n=0; for(let i=0;i<planes.length;i++) if(planes[i].team===t&&personAlive(i)) n++; return n; }
@@ -243,7 +248,7 @@ function jumpUpdate(i,dt){
   const bp=wing?1.38+clamp(((J.ga||.3)-.34)*.75,-.4,.6):.06; F.g.rotation.set(bp,F.yaw,J.roll); jumpPose(F,dt);
   if(J.gear&&!wing){ J.gear.can.rotation.z=-J.roll*.6; J.gear.can.scale.setScalar(.4+.6*Math.min(1,J.open*2.5)); }
   if(wing&&Math.random()<dt*8&&camera.position.distanceTo(F.pos)<220){ F.g.localToWorld(LV3.set(1.5,.76,0)); smokeS.add(LV3.x,LV3.y,LV3.z,0,0,0,.5,.25,.9,[1,1,1],[1,1,1],.35,0,0); F.g.localToWorld(LV3.set(-1.5,.76,0)); smokeS.add(LV3.x,LV3.y,LV3.z,0,0,0,.5,.25,.9,[1,1,1],[1,1,1],.35,0,0); }
-  if(F.cshadow){ F.cshadow.visible=alt<120; F.cshadow.position.set(F.pos.x,Math.max(CITY.y+.66,gy+.35),F.pos.z); }
+  if(F.cshadow){ F.cshadow.visible=alt<120; F.cshadow.position.set(F.pos.x,Math.max(ZY(F.pos.x)+.66,gy+.35),F.pos.z); }
   if(F.pos.y<=gy+.05) landJump(i);
 }
 function landJump(i){ const F=fighters[i]; endJumpFx(F); F.jumping=null;
@@ -260,7 +265,7 @@ function jumpCamera(dt,F){ setNear(.5); if(VM.g) VM.g.visible=false; const J=F.j
 /* ---------- bomba ---------- */
 /* nunca deixa a bomba dentro ou em cima de prédio, casa ou muro: vai para o ponto de caminhada mais perto */
 function freeSpotNear(p){ let b=null,bd=1e9; const bad=COL.some(o=>!o.dyn&&!(o.house&&!o.house.alive)&&o.y1-o.y0>STEPUP&&Math.abs(p.x-o.x)<o.hx+2.2&&Math.abs(p.z-o.z)<o.hz+2.2); if(!bad&&NAV.some(n=>Math.hypot(n.x-p.x,n.z-p.z)<13&&n.n.length>1)) return p; for(const n of NAV){ if(n.n.length<2) continue; const d=(n.x-p.x)*(n.x-p.x)+(n.z-p.z)*(n.z-p.z); if(d<bd){ bd=d; b=n; } } if(b){ p.x=b.x; p.z=b.z; } return p; }
-function bombDrop(p){ BOMB.state='dropped'; BOMB.holder=-1; BOMB.prog=0; clampCity(p,195); freeSpotNear(p); p.y=mGroundY(p.x,p.z,CITY.y+22)+.45; BOMB.pos.copy(p);
+function bombDrop(p){ BOMB.state='dropped'; BOMB.holder=-1; BOMB.prog=0; clampCity(p,195); freeSpotNear(p); p.y=mGroundY(p.x,p.z,ZY(p.x)+22)+.45; BOMB.pos.copy(p);
   const m=c4Mesh(); m.visible=true; m.position.copy(BOMB.pos); C4.state='dropped'; C4.on=false; if(C4.led) C4.led.material.color.setHex(0x331000);
   feed(ICO.bomb+' A bomba caiu no chão!',player.team==='A'?'e':'p'); }
 function bombPick(i){ BOMB.state='carried'; BOMB.holder=i; BOMB.prog=0; C4.state=''; if(C4.mesh) C4.mesh.visible=false;
@@ -276,7 +281,7 @@ function siteDone(s){ return !!(LIVE.boom&&LIVE.boom.indexOf(s)>=0); }
 function nearSiteOK(F){ for(const s of SITES){ if(siteDone(s)) continue; const sp=sitePos(s); if(Math.hypot(F.pos.x-sp.x,F.pos.z-sp.z)<SITE_R&&Math.abs(F.pos.y-sp.y)<5) return s; } return null; }
 /* ---------- helicópteros pousados ---------- */
 function setupPads(){
-  if(!PADS.length){ [[-212,4,'A'],[212,-4,'D']].forEach(q=>{ const h=new Heli('',false,q[2]); h.build(); h.root.scale.setScalar(HELI_SC); h.tiltP=0; h.tiltR=0; h.spin=0; PADS.push({h,home:new V3(CITY.x+q[0],CITY.y+2.15*HELI_SC+.2,CITY.z+q[1]),yaw:q[0]<0?-Math.PI/2:Math.PI/2,taken:-1,gone:false}); }); }
+  if(!PADS.length){ [[-212,4,'A'],[212,-4,'D']].forEach(q=>{ const h=new Heli('',false,q[2]); h.build(); h.root.scale.setScalar(HELI_SC); h.tiltP=0; h.tiltR=0; h.spin=0; PADS.push({h,home:new V3(CITY.x+q[0],ZY(CITY.x+q[0])+2.15*HELI_SC+.2,CITY.z+q[1]),yaw:q[0]<0?-Math.PI/2:Math.PI/2,taken:-1,gone:false}); }); }
   PADS.forEach(P=>{ P.taken=-1; P.gone=false; P.h.pos.copy(P.home); P.h.yaw=P.yaw; P.h.updateQ(); P.h.root.visible=true; P.h.root.updateMatrixWorld(true); }); }
 function enterHeli(i,k,deck){ const H=helis[i];
   if(deck&&H.deckPos){ H.team=planes[i].team; H.sc=HELI_SC; H.spawn(H.deckPos.clone(),H.deckYaw); H.root.scale.setScalar(HELI_SC); H.landed=true; H.grace=2; H.pad=-1; H.unmanned=false; H.rotW=0; H.fromDeck=true;
@@ -319,7 +324,7 @@ function liveSetupRound(){
       else { const a=(t==='A'?Math.PI*.15:Math.PI*1.15)+(k-(n-1)/2)*.22, r=st==='heli'?190:175; const pos=new V3(CITY.x+Math.cos(a)*r,0,CITY.z+Math.sin(a)*r);
         LIVE.mode[i]='chao'; spawnGround(i,pos,Math.atan2(CITY.x-pos.x,CITY.z-pos.z)); }
     }); });
-  if(st==='heli'){ const F=fighters[0], P=PADS[player.team==='A'?0:1]; LV1.set(P.h.pos.x+(P.h.pos.x<CITY.x?16:-16),0,P.h.pos.z+12); F.pos.set(LV1.x,mGroundY(LV1.x,LV1.z,CITY.y+80),LV1.z); F.yaw=Math.atan2(P.h.pos.x-F.pos.x,P.h.pos.z-F.pos.z); }
+  if(st==='heli'){ const F=fighters[0], P=PADS[player.team==='A'?0:1]; LV1.set(P.h.pos.x+(P.h.pos.x<CITY.x?16:-16),0,P.h.pos.z+12); F.pos.set(LV1.x,mGroundY(LV1.x,LV1.z,ZY(LV1.x)+80),LV1.z); F.yaw=Math.atan2(P.h.pos.x-F.pos.x,P.h.pos.z-F.pos.z); }
   const trs=planes.map((p,i)=>i).filter(i=>planes[i].team==='A');
   { const pl=trs.filter(i=>i!==0&&LIVE.role[i]==='assalto').concat(trs.filter(i=>i!==0&&LIVE.veh[i]==='aviao')); BOMB.holder=(player.team==='A'&&!LIVE.auto)?0:(pl.length?pl[0]:pick(trs)); } BOMB.state='carried'; LIVE.bd[BOMB.holder]=0;
   LIVE.site=pick(SITES);
@@ -610,7 +615,7 @@ function guardPosts(){ const out=[];
   SITES.forEach((st,k)=>{ const sp=sitePos(st);
     const angs=[0.3,2.4,4.4,1.4]; let n=0;
     for(const a0 of angs){ if(n>=3) break; for(let tr=0;tr<10;tr++){ const a=a0+tr*.35, r=44+tr*3, x=sp.x+Math.cos(a)*r, z=sp.z+Math.sin(a)*r;
-      if(Math.hypot(x-CITY.x,z-CITY.z)>232) continue; const gy=mGroundY(x,z,CITY.y+3);
+      if(Math.hypot(x-CITY.x,z-CITY.z)>232) continue; const gy=mGroundY(x,z,ZY(x)+3);
       if(COL.some(o=>!(o.house&&!o.house.alive)&&o.y1>gy+1.5&&Math.abs(x-o.x)<o.hx+3&&Math.abs(z-o.z)<o.hz+3)) continue;
       out.push({x,z}); n++; break; } } });
   // dois na rua principal, entre os pontos
@@ -620,7 +625,7 @@ function spawnGuards(){ const posts=guardPosts();
   while(GUARDS.length<posts.length){ const g=new Fighter('GUARDA',false,'D'); g.guard=true; GUARDS.push(g); }
   GUARDS.forEach((g,k)=>{ const P=posts[k]; if(!P){ g.alive=false; g.g.visible=false; return; }
     g.team='D'; g.weapon=k%3===2?'smg':'fuzil'; g.items={armor:true}; const sp=sitePos(SITES[k<3?0:k<6?1:0]);
-    g.spawn(P.x,P.z,Math.atan2(sp.x-P.x,sp.z-P.z)+Math.PI); if(P.top){ g.pos.y=mGroundY(P.x,P.z,CITY.y+80); }
+    g.spawn(P.x,P.z,Math.atan2(sp.x-P.x,sp.z-P.z)+Math.PI); if(P.top){ g.pos.y=mGroundY(P.x,P.z,ZY(P.x)+80); }
     g.hp=70; g.post=new V3(P.x,g.pos.y,P.z); g.gai={t:rand(0,.3),tgt:null,seeT:0,bt:0,fire:false,err:new V3(),scan:rand(0,6)}; }); }
 function guardAI(g,dt){ const A=g.gai; g.in.x=0; g.in.z=0; g.in.walk=true; g.in.crouch=false; g.trig=false; g.defusing=false;
   if(R.phase!=='play'||!g.alive) return;
