@@ -392,3 +392,5 @@ exports.hg3=RUN(260)+`{ const H=HANG[1]; cam(H.x+60,CITY.y+18,H.z-30,H.x,CITY.y+
 exports.top1=`cam(1150,520,251,1150,0,250,62);`; exports.top2=`cam(1150,300,560,1150,0,250,55);`;
 exports.fr1=ATT(1150,330,3.14,5)+`{ R.phase='play'; const f=fighters[0]; for(const o of [[-6,-22],[3,-26],[10,-20]]) fireAdd(f.pos.x+o[0],f.pos.z+o[1],3,0); }`+RUN(120)+ATT(1150,330,3.14,1);
 exports.us1=`cam(CITY.x+USINA.x+95,CITY.y+62,CITY.z+USINA.z+105,CITY.x+USINA.x-4,CITY.y+12,CITY.z+USINA.z,55);`; exports.us2=`cam(CITY.x+USINA.x-70,CITY.y+26,CITY.z+USINA.z+80,CITY.x+USINA.x-10,CITY.y+10,CITY.z+USINA.z+5,55);`;
+exports.cb1=ATT(1150,330,3.14,5)+`{ R.phase='play'; const f=fighters[0]; const b=DYN.filter(q=>q.car&&!q.gone).sort((a,c)=>a.p.distanceTo(f.pos)-c.p.distanceTo(f.pos))[0]; window.__cb=b; b.chp=0; b.boomT=.05; }`+RUN(45)+`{ const b=window.__cb; cam(b.p.x+9,b.p.y+5,b.p.z+10,b.p.x,b.p.y+1,b.p.z,55); console.log('#carro exd '+b.exd+' burn '+b.burn+' rodas '+JSON.stringify(b.lw)); }`;
+exports.cb2=RUN(200)+`{ const b=window.__cb; cam(b.p.x+9,b.p.y+5,b.p.z+10,b.p.x,b.p.y+1,b.p.z,55); }`;
