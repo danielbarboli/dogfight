@@ -109,14 +109,14 @@ class Heli{
     this.cruT=(this.cruT||0)-dt; if(this.cruT<=0){ this.cruT=.5; let near=false; if(R.stage==='live'&&cityDist(this.pos)>650){ for(const t of ALLU){ if(t.alive&&t.team!==this.team&&t.pos.distanceTo(this.pos)<550){ near=true; break; } } this.cruise=!near; } else this.cruise=false; }
     const cz=this.cruise&&I.fwd>.6?1.9:1;
     const eg=this.items&&this.items.engine?1.12:1, tf=I.fwd*(I.fwd>0?(R.stage==='live'?74:58):22)*lift*cz*eg, ts=I.side*26*lift;
-    const tvx=fx*tf+rx*ts, tvz=fz*tf+rz*ts, k=Math.min(1,(this.landed?3:1.5)*dt);
+    const tvx=fx*tf+rx*ts, tvz=fz*tf+rz*ts, k=Math.min(1,(this.landed?3:I.fwd||I.side?1.9:2.4)*dt); /* responde mais rápido e freia sozinho quando solta */
     // o rotor só empurra para onde o disco inclina: a aceleração tem limite, então a máquina tem peso, embala e precisa frear
-    let ax=(tvx-this.vel.x)*k, az=(tvz-this.vel.z)*k; { const am=(this.landed?60:this.cruise?46:38)*dt, l=Math.hypot(ax,az); if(l>am){ ax*=am/l; az*=am/l; } } this.vel.x+=ax; this.vel.z+=az;
+    let ax=(tvx-this.vel.x)*k, az=(tvz-this.vel.z)*k; { const am=(this.landed?60:this.cruise?52:46)*dt, l=Math.hypot(ax,az); if(l>am){ ax*=am/l; az*=am/l; } } this.vel.x+=ax; this.vel.z+=az;
     const af=dt>0?(ax*fx+az*fz)/dt:0, as=dt>0?(ax*rx+az*rz)/dt:0; this.kr=(this.kr||0)*Math.max(0,1-2.4*dt); this.kp=(this.kp||0)*Math.max(0,1-2.4*dt);
     const agl=this.pos.y-heliFloor(this)-2.15*(this.sc||1); let tvy=(I.up*15*eg)*lift-(1-lift)*14; if(!rot) tvy=-60;
     if(rot&&!this.landed){ const tk=Math.min(1,Math.hypot(this.tiltP,this.tiltR)); tvy-=tk*tk*7*lift; // inclinado, sobra menos força para segurar o peso
       if(agl<11&&tvy<0) tvy*=.45+.55*clamp(agl/11,0,1); tvy+=Math.sin(time*1.3+this.pos.x*.01)*.35; } // efeito solo: o colchão de ar amortece a descida
-    this.vel.y+=(tvy-this.vel.y)*Math.min(1,(rot?2.2:.6)*dt);
+    this.vel.y+=(tvy-this.vel.y)*Math.min(1,(rot?3:.6)*dt);
     if(this.onFire&&Math.random()<dt*30){ this.root.localToWorld(_cc.set(0,1.2,1.5)); pFire(_cc.x,_cc.y,_cc.z,1.6,3); pSmoke(_cc.x,_cc.y+1,_cc.z,true,1.6); }
     this.pos.addScaledVector(this.vel,dt);
     const lvz=this.vel.x*fx+this.vel.z*fz, lvx=this.vel.x*rx+this.vel.z*rz;

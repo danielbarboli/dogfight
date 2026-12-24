@@ -24,6 +24,6 @@ T.mouse.right=false;
 // helicóptero visto de fora: o cano converge para o centro da tela
 { T.setMode(0,'heli',{pad:0}); const h=T.helis[0]; h.pos.set(560,70,480); if(h.vel) h.vel.set(0,0,0); for(let i=0;i<90;i++){ quiet(); h.pos.set(560,70,480); h.vel.set(0,0,0); h.hp=100; step(1); }
   const dir=cam.getWorldDirection(new V()), st=cam.position.clone().addScaledVector(dir,20), tgt=st.clone().addScaledVector(dir,T.rayWorld(st,dir,700).t);
-  globalThis.__RAY=null; const n=T.bullets.length; T.mouse.down=true; for(let i=0;i<8;i++){ quiet(); h.pos.set(560,70,480); h.vel.set(0,0,0); step(1); } T.mouse.down=false; const b=T.bullets.slice(n).find(b=>b.owner===h&&!b.rk);
+  globalThis.__RAY=null; const n=T.bullets.length; T.mouse.down=true; Math.random=()=>.5; for(let i=0;i<8;i++){ quiet(); h.pos.set(560,70,480); h.vel.set(0,0,0); step(1); } Math.random=rnd; T.mouse.down=false; const b=T.bullets.slice(n).find(b=>b.owner===h&&!b.rk);
   if(!b) chk('helicóptero atira',false,T.LIVE.mode[0]+' alive '+h.alive+' fire '+(h.in&&h.in.fire)+' n '+(T.bullets.length-n)+' '+T.R.phase); else { const d=b.vel.clone().sub(h.vel).normalize(), to=tgt.clone().sub(b.pos); const al=to.dot(d), miss=Math.sqrt(Math.max(0,to.lengthSq()-al*al)); chk('metralhadora do helicóptero passa na mira',Math.atan2(miss,al)<.012,(Math.atan2(miss,al)*57.3).toFixed(2)+'° a '+al.toFixed(0)+' m'); } }
 console.log('OK',ok,'· falhas',bad,'· erros',errs.length,JSON.stringify([...new Set(errs)].slice(0,3)));
