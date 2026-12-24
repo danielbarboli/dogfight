@@ -7078,7 +7078,7 @@ function playUpdate(dt){
 let last=performance.now();
 const DQ={ema:1/60,t:0,good:0,L:[],cpu:0,wait:6,cap:0,pr:0};
 // nitidez: sempre um pouco acima do pixel de tela, mesmo com o zoom do navegador reduzido
-DQ.cap=DQ.pr=clamp((window.devicePixelRatio||1)*1.25,.88,1.5); renderer.setPixelRatio(DQ.cap);
+/* teto de pixels: janela larga não pode custar mais que a placa aguenta a 60 */ const dqCap=()=>Math.max(.55,Math.min(clamp((window.devicePixelRatio||1)*1.25,.88,1.5),Math.sqrt(1.8e6/Math.max(1,innerWidth*innerHeight)))); DQ.cap=DQ.pr=dqCap(); renderer.setPixelRatio(DQ.cap);
 /* qualidade automática: mede a MEDIANA dos quadros (engasgo de carregamento não conta), nunca tira o antisserrilhado e só mexe na nitidez
    se a placa de vídeo for mesmo o gargalo. Antes, o engasgo da abertura derrubava a imagem para o pior nível e ela ficava serrilhada */
 const QPR=[1,1,.94,.89,.84,.78,.7];
@@ -7132,7 +7132,7 @@ function frame(now){
   STK.c=performance.now()-now0; try{ renderScene(); DQ.cpu+=((performance.now()-now0)/1000-DQ.cpu)*.05; }catch(e){ if(_frErr<12){ _frErr++; console.error('render error',e); } }
 }
 function resize(){ const w=innerWidth,h=innerHeight; try{ document.documentElement.style.setProperty('--ui',clamp(Math.min(h/800,w/1300),.8,2).toFixed(2)); }catch(e){} renderer.setSize(w,h); camera.aspect=w/h; camera.updateProjectionMatrix(); FX.resize(); }
-addEventListener('resize',resize); resize();
+addEventListener('resize',()=>{ const c=dqCap(); if(Math.abs(c-DQ.cap)>.02){ DQ.cap=c; dqLevel(DQ.lv||0); DQ.L.length=0; DQ.t=0; DQ.wait=Math.max(DQ.wait,1); } resize(); }); resize();
 menuReset(); camera.position.set(MENU_POS.x,MENU_POS.y+5,MENU_POS.z+22); camera.lookAt(player.pos);
 BOOT.end=performance.now();
 /* primeira abertura: a placa compila os materiais. Fazemos em fatias, com barra de progresso, em vez de travar numa tela cinza */
