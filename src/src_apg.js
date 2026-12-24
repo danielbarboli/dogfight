@@ -14,15 +14,15 @@ const armedS=()=>{ if(C4CUR) c4Save(); return APG.slots.filter(s=>s.on&&s.state=
 const siteNear=p=>p.x<330?APGS[1]:APGS[0];
 /* de quem é cada bomba */
 function slotFor(f){ const L=armedS(); if(!L.length) return null; const i=fighters.indexOf(f), d=s=>Math.hypot(s.pos.x-f.pos.x,s.pos.z-f.pos.z); let b=L[0]; for(const s of L) if(d(s)<d(b)) b=s; if(f===fighters[0]&&!LIVE.auto) return b; const more=BOMB.state!=='none', k=APG.sq[i]||0;
-  if(f.team==='D'){ if(L.length>1){ const o=L[0]===b?L[1]:L[0]; return k%2&&d(o)<d(b)*2.2?o:b; } if(d(b)<260||b.t<95||!more) return b; return k%5<3?b:null; }
-  if(L.length>1) return b; if(!more||BOMB.holder===i) return BOMB.holder===i?null:b; return d(b)<300&&k%5<2?b:null; }
+  if(f.team==='D'){ if(L.length>1){ const o=L[0]===b?L[1]:L[0]; return k%2&&d(o)<d(b)*2.2?o:b; } if(d(b)<260||b.t<95||!more) return b; return k%2?b:null; }
+  if(L.length>1) return b; if(!more||BOMB.holder===i) return BOMB.holder===i?null:b; return d(b)<300&&k%5<3?b:null; }
 
 /* ---------- entrada e saída do modo ---------- */
-{ const n0=newMatch; newMatch=function(side,si){ APG.on=LIVE.mission==='apg'&&si===undefined; apgSites(); return n0.apply(this,arguments); };
+{ const n0=newMatch; newMatch=function(side,si){ if(!COL.length||!NAV.length||!LIVE.merged){ APG.on=false; apgSites(); const st=R.stage; R.stage='live'; cityPrep(); R.stage=st; } APG.on=LIVE.mission==='apg'&&si===undefined; apgSites(); return n0.apply(this,arguments); };
   const s0=liveSetupRound; liveSetupRound=function(){ if(APG.on) apgSites(); s0.apply(this,arguments); if(APG.on) apgSetup(); else { C4CUR=null; } try{ basePlanes(); }catch(e){ console.error('aviões da base',e); } apgWorldReset(); };
   const r0=startRound; startRound=function(){ const was=R.phase; r0.apply(this,arguments); if(was==='buy'&&apgLive()&&R.phase==='play'){ R.timer=APG.TIME; const T=player.team==='A'; alertMsg('<span class="bigcall">OPERAÇÃO APAGÃO</span><br>'+(T?'VOE ATÉ A BASE AÉREA E ROUBE AS BOMBAS':'DEFENDA A BASE AÉREA: AS BOMBAS ESTÃO LÁ')+'<br><small>UMA VIDA SÓ</small>'); alertT=6; } };
   const e0=afterEnd; afterEnd=function(){ if(apgLive()&&R.phase==='end'){ const won=R.lastWin===player.team; R.mA=won?1:0; R.mE=won?0:1; gameOver(); $('ovTag').textContent=R.reason; $('ovTitle').textContent=won?'VITÓRIA!':'DERROTA'; $('ovText').textContent=(LIVE.auto?'':won?'Missão cumprida. ':'Não foi dessa vez. ')+'Praia '+(siteDone(APGS[0])?'destruída':'de pé')+' · Alto '+(siteDone(APGS[1])?'destruído':'de pé')+'.'; APG.on=false; apgSites(); apgWorldReset(); return; } return e0.apply(this,arguments); }; }
-function apgSites(){ DEF_LIVE=APG.on?12:9; DEF_KIT=APG.on?8:5; const want=APG.on?APGS:OLDS; if(SITES.length===want.length&&SITES[0]===want[0]) return; SITES.splice(0,SITES.length,...want); if(LIVE.siteDeco){ LIVE.siteDeco.forEach(d=>scene.remove(d.g)); LIVE.siteDeco=null; } if(LIVE.siteMk){ LIVE.siteMk.forEach(e=>e.remove&&e.remove()); if(LIVE.bombMk&&LIVE.bombMk.remove) LIVE.bombMk.remove(); if(LIVE.planeMk&&LIVE.planeMk.remove) LIVE.planeMk.remove(); LIVE.siteMk=null; } }
+function apgSites(){ DEF_LIVE=APG.on?14:9; DEF_KIT=APG.on?10:5; const want=APG.on?APGS:OLDS; if(SITES.length===want.length&&SITES[0]===want[0]) return; SITES.splice(0,SITES.length,...want); if(LIVE.siteDeco){ LIVE.siteDeco.forEach(d=>scene.remove(d.g)); LIVE.siteDeco=null; } if(LIVE.siteMk){ LIVE.siteMk.forEach(e=>e.remove&&e.remove()); if(LIVE.bombMk&&LIVE.bombMk.remove) LIVE.bombMk.remove(); if(LIVE.planeMk&&LIVE.planeMk.remove) LIVE.planeMk.remove(); LIVE.siteMk=null; } }
 function apgSetup(){ C4CUR=null; APG.slots.forEach(s=>{ if(s.mesh) s.mesh.visible=false; }); if(!APG.slots.length) APG.slots=[c4Blank(),c4Blank()]; else APG.slots=APG.slots.map(s=>Object.assign(c4Blank(),{mesh:s.mesh,led:s.led})); if(C4.mesh&&!APG.slots.some(s=>s.mesh===C4.mesh)) APG.slots[0].mesh=C4.mesh,APG.slots[0].led=C4.led; for(const k of C4K) C4[k]=C4OFF[k];
   BOMB.state='base'; BOMB.holder=-1; BOMB.prog=0; APG.left=3; APG.off=APG.rad=false; APG.bk=0; APG.slot=-1; APG.first=-1; APG.phase=0; APG.say={}; APG.dropT=0; APG.lost=0; LIVE.site=pick(APGS); LIVE.boom=[]; const cnt={A:0,D:0}; planes.forEach((p,i)=>{ APG.sq[i]=cnt[p.team]++; }); APG.taken=BSLOT.map(()=>-1); APG.used={A:0,D:0};
   [...DYN].forEach(b=>{ if(b.car) b.flat4=null; }); apgBombs(); }
@@ -72,7 +72,7 @@ function c4HideDrop(){ if(APG.dm) APG.dm.visible=false; if(LIVE.beam) LIVE.beam.
 function apgView(){ const L=armedS(); if(!L.length) return null; const p=personAlive(0)&&bodyOf(0)?bodyOf(0).pos:camera.position; let b=L[0]; for(const s of L) if(s.t<b.t) b=s; for(const s of L) if(Math.hypot(s.pos.x-p.x,s.pos.z-p.z)<340) b=s; return b; }
 
 /* terroristas começam em desvantagem (precisam das duas): aguentam um pouco mais */
-{ const h0=Fighter.prototype.hit; Fighter.prototype.hit=function(part,dmg,by){ const a=arguments; if(apgLive()&&this.team==='A'&&by&&by!==fighters[0]&&!this.isPlayer){ a[1]=dmg*APG.edge; if(part&&part===this.parts.head&&Math.random()<.6) a[0]=this.parts.torso; } return h0.apply(this,a); }; APG.edge=.55; }
+{ const h0=Fighter.prototype.hit; Fighter.prototype.hit=function(part,dmg,by){ const a=arguments; if(apgLive()&&this.team==='A'&&by&&by!==fighters[0]&&!this.isPlayer){ a[1]=dmg*APG.edge; if(part&&part===this.parts.head&&Math.random()<.6) a[0]=this.parts.torso; } return h0.apply(this,a); }; APG.edge=.45; }
 /* ---------- fim de jogo ---------- */
 { const c0=roundCheck; roundCheck=function(){ if(!apgLive()) return c0(); if(C4CUR) c4Save(); C4CUR=null;
     for(const s of APG.slots){ if(s.state==='exploded'&&!s.handled){ s.handled=true; s.on=false; if(s.mesh) s.mesh.visible=false; apgBoom(s.site); if(R.phase!=='play') return; }
