@@ -323,3 +323,4 @@ const NT=v=>`{ LIVE.boom=[{name:"x x"}]; NIGHT.v=${v}; NIGHT.to=1; nightApply();
 exports.n0=NT(.40)+IW(300,260,800,-40,190,1000,66); exports.n1=NT(1)+IW(300,260,800,-40,190,1000,66); exports.n2=NT(1)+AE(-4,40,7,30,12,-20,66); exports.n3=NT(1)+IW(700,90,300,480,10,540,60);
 exports.n4=NT(1)+`APG.on=true; APG.off=true; for(let i=0;i<240;i++) blackTick(1/20);`+IW(700,160,300,1150,20,250,60);
 exports.dbg=`console.log('# BPM',BPM&&BPM.length,BPM&&BPM.map(m=>m.geometry.attributes.position.count+':'+m.material.name).join(' '),'BPH',BPH,'mode',APG.on,JSON.stringify(APG.taken)); cam(620,40,430,520,16,480,60);`;
+exports.k0=AE(-150,-230,60,60,10,60,64);exports.k1=IW(-900,330,700,-230,240,1130,62);
