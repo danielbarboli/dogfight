@@ -312,3 +312,4 @@ const AE=(x,z,y,a,b,c,f)=>`cam(ALTO.x+(${x}),ALTO.y+${y},ALTO.z+(${z}),ALTO.x+($
 exports.a0=AE(150,150,95,-10,0,-10,58); exports.a1=AE(100,4,6,20,9,-2); exports.a2=AE(-4,34,6,30,12,-20,66); exports.a3=AE(20,92,6,-60,9,80); exports.a4=AE(100,60,7,118,12,20,60); exports.a5=AE(-150,40,8,-60,10,-10);
 const IW=(x,y,z,a,b,c,f)=>`cam(${x},${y},${z},${a},${b},${c},${f||60});`;
 exports.r0=IW(560,190,230,-60,120,1000,64); exports.r1=IW(900,70,300,100,120,900,62); exports.r2=IW(330,300,1500,0,170,900,60); exports.r3=IW(80,330,700,900,0,300,66);
+exports.wf=AE(-8,150,6,-10,30,240,66); exports.r4=IW(330,120,1330,90,150,1150,60); exports.r5=`{ const p=ROAD.P[330], q=ROAD.P[352]; cam(p.x,p.y+7,p.z,q.x,q.y+4,q.z,66); }`; exports.r6=IW(300,260,800,-40,190,1000,66);

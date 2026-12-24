@@ -149,6 +149,7 @@ function buildCol(){
   { const c=(r,h)=>{ const o={x:CITY.x,z:CITY.z,hx:r,hz:r,r,y0:CITY.y,y1:CITY.y+h}; COL.push(o); PLAT.push({x:o.x,z:o.z,hx:r,hz:r,r,y1:o.y1}); }; c(7.7,2.3); c(1.3,6.2); }
   buildArenaProps(); mergeStatic(arenaProps); COL.slice().forEach(o=>{ if(!o.house&&!o.dyn&&!PLAT.some(p=>p.x===o.x&&p.z===o.z&&Math.abs(p.y1-o.y1)<.01)) PLAT.push({x:o.x,z:o.z,hx:o.hx,hz:o.hz,y1:o.y1,ob:o.ob,r:o.r}); });
   (city.trunks||[]).forEach(t=>COL.push(t.col={x:CITY.x+t[0],z:CITY.z+t[1],hx:t[2],hz:t[2],r:t[2],y0:ZY(CITY.x+t[0]),y1:ZY(CITY.x+t[0])+t[3],tree:t}));
+  XCOL.forEach(o=>{ COL.push(o); if(o.plat) PLAT.push({x:o.x,z:o.z,hx:o.hx,hz:o.hz,y1:o.y1,ob:o.ob,r:o.r}); });
   makeDyn(); OBST.forEach(o=>COL.push({x:o.x,z:o.z,hx:o.hx,hz:o.hz,y0:ZY(o.x),y1:ZY(o.x)+(o.h||4)})); cityGrass();
 }
 function colPush(f,rad){ mvPush(f,rad); return; for(const o of COL){ if(o.house&&!o.house.alive) continue; if(o.y1<=f.pos.y+STEPUP) continue; const dx=f.pos.x-o.x, dz=f.pos.z-o.z, px=o.hx+rad-Math.abs(dx), pz=o.hz+rad-Math.abs(dz); if(px>0&&pz>0&&f.pos.y<o.y1){ if(px<pz){ f.pos.x+=Math.sign(dx||1)*px; f.vel.x*=.2; } else { f.pos.z+=Math.sign(dz||1)*pz; f.vel.z*=.2; } } } }
