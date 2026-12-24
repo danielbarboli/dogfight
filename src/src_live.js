@@ -1,6 +1,6 @@
 /* ================= PARTIDA CONTÍNUA 6 TR × 5 CT: cada pessoa tem um modo (navio, avião, salto, chão, helicóptero, morto) ================= */
 const LIVE={veh:[],vPaid:[],ace:{A:-1,D:-1},boom:[],mode:[],last:[],log:[],spec:-1,t:0,start:'navio',jHold:0,eHold:0,nextLaunch:{A:0,D:0},landT:[],bd:[],heliBot:{A:-1,D:-1},heliPlan:{A:false,D:false},site:null,tab:'veiculo',auto:false,deadKind:'melee',camKind:'plane',jc:null,beam:null,siteMk:null,hbT:0,ePrompt:''};
-const ROUND_LIVE=390, C4_LIVE=60, PLANT_T=4, DEF_LIVE=9, DEF_KIT=5, SITE_R=12, HELI_SC=2.3, CITY_R=238;
+let DEF_LIVE=9, DEF_KIT=5; const ROUND_LIVE=390, C4_LIVE=60, PLANT_T=4, SITE_R=12, HELI_SC=2.3, CITY_R=238;
 const BOMB={state:'none',holder:-1,pos:new V3(),prog:0,hp0:0};
 const LV1=new V3(), LV2=new V3(), LV3=new V3(), LV4=new V3();
 const PADS=[];
@@ -222,7 +222,7 @@ function jumpUpdate(i,dt){
   if(!bot){ steer=(keys.KeyA?1:0)-(keys.KeyD?1:0); dive=(keys.KeyW?1:0)-(keys.KeyS?1:0);
     if(!mouse.locked&&mouse.px!==undefined){ const nx=mouse.px/innerWidth*2-1; if(Math.abs(nx)>.12) steer-=Math.sign(nx)*(Math.abs(nx)-.12)*1.3; }
     if(keys.Space&&J.kind==='wing'&&J.t>.7) openChute(F);
-    if(J.kind==='wing'&&J.t>1&&(F.pos.y-gy<42+Math.max(0,-F.vel.y)*.72||(J.rv&&cityDist(F.pos)<150))) openChute(F); }
+    if(J.kind==='wing'&&J.t>1&&(F.pos.y-gy<9+Math.max(0,-F.vel.y)*1.05||(J.rv&&cityDist(F.pos)<150))) openChute(F); }
   else { const G=J.goal||CITY; const dg=Math.hypot(G.x-F.pos.x,G.z-F.pos.z), alt=F.pos.y-gy;
     F.yaw=angTo(F.yaw); const want=Math.atan2(G.x-F.pos.x,G.z-F.pos.z), dA=angTo(want-F.yaw); if(Math.abs(dA)>2.4){ if(!J.turn) J.turn=dA>0?1:-1; steer=J.turn; } else { J.turn=0; steer=clamp(dA*2,-1,1); }
     if(J.kind==='wing'){ dive=alt>dg*.22+60?1:alt<dg*.1?-1:0; if((dg<170&&alt<100)||alt<45+Math.max(0,-F.vel.y)*.72) openChute(F); }
@@ -234,13 +234,13 @@ function jumpUpdate(i,dt){
   if(J.torn){ fall=46; spd=14; }
   if(wing){ // energia: mergulhar troca altura por velocidade, puxar troca velocidade por altura; devagar demais, perde sustentação
     if(!J.sp){ J.sp=clamp(F.vel.length(),58,120); J.ga=.2; } let g=dive>0?1.0:dive<0?-.16:.34; if(J.sp<48) g=Math.max(g,.7); J.ga+=(g-J.ga)*Math.min(1,dt*(dive?2.4:1.5));
-    J.sp=Math.max(38,J.sp+(36*Math.sin(J.ga)-.00115*J.sp*J.sp-Math.abs(steer)*7)*dt); spd=J.sp*Math.cos(J.ga); fall=J.sp*Math.sin(J.ga); if(bot) spd=J.sp=108; }
+    { const lo=!bot&&alt<30&&J.sp>58&&J.t>1.5; J.sk=lo?(J.sk||0)+dt:0; /* rasante: o colchão de ar empurra */ J.sp=Math.max(38,J.sp+(41*Math.sin(J.ga)-.00100*J.sp*J.sp-Math.abs(steer)*6+(lo?17*(1-alt/40):0))*dt); if(lo){ shake=Math.max(shake,.05+J.sp*.0006); if(J.sk>.8&&!J.skd){ J.skd=true; popup('RASANTE!',F.pos.clone()); } if(Math.random()<dt*22){ const g=terrainH(F.pos.x,F.pos.z); smokeS.add(F.pos.x+rand(-4,4),Math.max(.3,g+.6),F.pos.z+rand(-4,4),F.vel.x*.2,rand(2,5),F.vel.z*.2,rand(.6,1.1),1.4,5,g<1?[.9,.95,1]:[.62,.55,.42],g<1?[.8,.88,.95]:[.6,.55,.45],.42,-.3,.8); } } else if(alt>60) J.skd=false; } spd=J.sp*Math.cos(J.ga); fall=J.sp*Math.sin(J.ga); if(bot) spd=J.sp=APG.on?122:108; }
   if(wing&&bot&&J.goal){ const dg=Math.hypot(J.goal.x-F.pos.x,J.goal.z-F.pos.z); fall=clamp((alt-95)/Math.max(4,dg/(spd*.85)),4,78); }
   // sempre dá para chegar na cidade: quanto mais longe, menos cai
   if(hd>150&&alt>8&&!J.torn&&!(wing&&!bot&&dive>0)){ const need=(hd-120)/spd; fall=Math.min(fall,Math.max(wing?.8:1.2,(alt-15)/Math.max(1,need))); if(!wing) spd=Math.max(spd,Math.min(30,(hd-120)/Math.max(1,(alt-10)/fall))); }
   // perto da borda e baixo: curva automática de volta para a cidade
   const pland=LV4.set(F.pos.x+Math.sin(F.yaw)*spd*alt/fall,0,F.pos.z+Math.cos(F.yaw)*spd*alt/fall);
-  if(!bot&&cityDist(pland)>CITY_R&&alt<(wing?220:140)){ const want=Math.atan2(CITY.x-F.pos.x,CITY.z-F.pos.z); F.yaw+=clamp(angTo(want-F.yaw),-1,1)*(bot?1.5:.9)*dt; }
+  if(!bot&&!APG.on&&cityDist(pland)>CITY_R&&alt<(wing?220:140)){ const want=Math.atan2(CITY.x-F.pos.x,CITY.z-F.pos.z); F.yaw+=clamp(angTo(want-F.yaw),-1,1)*(bot?1.5:.9)*dt; }
   const kk=Math.min(1,dt*(J.open<1?1.6:1.2)); J.open=Math.min(1,(J.open||0)+dt);
   F.vel.x+=(Math.sin(F.yaw)*spd-F.vel.x)*kk; F.vel.z+=(Math.cos(F.yaw)*spd-F.vel.z)*kk; F.vel.y+=(-fall-F.vel.y)*Math.min(1,dt*(wing?2.6:2.2));
   F.pos.addScaledVector(F.vel,dt);
@@ -615,11 +615,11 @@ function guardPosts(){ const out=[];
   SITES.forEach((st,k)=>{ const sp=sitePos(st);
     const angs=[0.3,2.4,4.4,1.4]; let n=0;
     for(const a0 of angs){ if(n>=3) break; for(let tr=0;tr<10;tr++){ const a=a0+tr*.35, r=44+tr*3, x=sp.x+Math.cos(a)*r, z=sp.z+Math.sin(a)*r;
-      if(Math.hypot(x-CITY.x,z-CITY.z)>232) continue; const gy=mGroundY(x,z,ZY(x)+3);
+      if(!APG.on&&Math.hypot(x-CITY.x,z-CITY.z)>232) continue; const gy=mGroundY(x,z,ZY(x)+3);
       if(COL.some(o=>!(o.house&&!o.house.alive)&&o.y1>gy+1.5&&Math.abs(x-o.x)<o.hx+3&&Math.abs(z-o.z)<o.hz+3)) continue;
       out.push({x,z}); n++; break; } } });
   // dois na rua principal, entre os pontos
-  [[-20,10],[30,-12]].forEach(q=>{ const x=CITY.x+q[0], z=CITY.z+q[1]; out.push({x,z}); });
+  (APG.on?[]:[[-20,10],[30,-12]]).forEach(q=>{ const x=CITY.x+q[0], z=CITY.z+q[1]; out.push({x,z}); });
   return out; }
 function spawnGuards(){ const posts=guardPosts();
   while(GUARDS.length<posts.length){ const g=new Fighter('GUARDA',false,'D'); g.guard=true; GUARDS.push(g); }
