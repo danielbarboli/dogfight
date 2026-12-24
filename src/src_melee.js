@@ -404,7 +404,7 @@ class Fighter{
     if(this.vt){ mvVaultStep(this,dt); this.sprinting=false; this.g.rotation.set(this.vt?.30:0,this.yaw,0); this.animate(dt); return; }
     if(!mvStep(this,dir?dir[0]:wx,dir?dir[1]:wz,sp,dt)) return;
     if(R.stage==='live'&&this.grounded2){ this.lastG=time; if(this.jumpBuf&&time-this.jumpBuf<.16){ this.jumpBuf=0; jJump(this); } else if(wasAir&&landV<-9) liveLandFx(this,landV); }
-    if(this.deck) deckClamp(this); else { const lx=this.pos.x-CITY.x, lz=this.pos.z-CITY.z, dc=Math.hypot(lx,lz); if(dc>250){ this.pos.x=CITY.x+lx*250/dc; this.pos.z=CITY.z+lz*250/dc; } }
+    if(this.deck) deckClamp(this); else { const lx=this.pos.x-CITY.x, lz=this.pos.z-CITY.z, dc=Math.hypot(lx,lz); if(dc>250&&!APG.on){ this.pos.x=CITY.x+lx*250/dc; this.pos.z=CITY.z+lz*250/dc; } }
     this.sprinting=!this.in.walk&&!this.in.crouch&&Math.hypot(this.vel.x,this.vel.z)>RUN*.7;
     if(!this.civ&&this.sprinting&&this.grounded()){ const st=Math.floor(this.walk/Math.PI); if(st!==this.stepN){ this.stepN=st; if(AC&&!muted){ const a=this.isPlayer?.1:Math.min(.22,att(this.pos)*.9); if(a>.015) noise(a,.07,this.isPlayer?420:520,.9,'lowpass',160); } } }
     this.g.rotation.set(0,this.yaw,0);
