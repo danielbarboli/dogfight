@@ -644,15 +644,15 @@ function pathWP(f,goal,dt){
   let wp=A.path[A.pi];
   while(wp&&Math.hypot(wp.x-f.pos.x,wp.z-f.pos.z)<6&&Math.abs(wp.y-f.pos.y)<4&&A.pi<A.path.length-1){ A.pi++; wp=A.path[A.pi]; }
   // atalho: segue direto para o ponto mais adiantado do caminho que dá para alcançar em linha reta
-  A.scT=(A.scT||0)-dt; if(A.scT<=0&&A.path.length){ A.scT=.25; for(let k=Math.min(A.path.length-1,A.pi+10);k>A.pi;k--){ const n=A.path[k]; if(Math.abs(n.y-f.pos.y)<2.2&&!segBlocked(f.pos,n,2.6,f.pos.y)){ A.pi=k; wp=n; break; } } }
+  A.scT=(A.scT||0)-dt; if(A.scT<=0&&A.path.length){ A.scT=.25; for(let k=Math.min(A.path.length-1,A.pi+10);k>A.pi;k--){ const n=A.path[k]; if(Math.hypot(n.x-f.pos.x,n.z-f.pos.z)<(APG.on?44:140)&&Math.abs(n.y-f.pos.y)<2.2&&!segBlocked(f.pos,n,2.6,f.pos.y)){ A.pi=k; wp=n; break; } } }
   // sem chegar mais perto do objetivo há 6 s: avança até o próximo trecho do caminho (destrava borda de rampa, escada e quina)
   { const dg=f.pos.distanceTo(goal); if(dg<(A.bestD||1e9)-3){ A.bestD=dg; A.bestAt=time; }
-    else if(time-(A.bestAt||time)>4&&A.path.length&&!(f.isPlayer&&!f.botCtl)&&A.path[Math.min(A.path.length-1,A.pi+2)].distanceTo(f.pos)<32){ const k=Math.min(A.path.length-1,A.pi+2), n=A.path[k]; f.pos.set(n.x,mGroundY(n.x,n.z,n.y+3),n.z); f.vy=0; f.vel.set(0,0,0); A.pi=k; wp=A.path[Math.min(A.path.length-1,k+1)]; A.bestAt=time; A.bestD=f.pos.distanceTo(goal); A.jink=0; A.stT=0; } }
+    else if(time-(A.bestAt||time)>4&&!(APG.on&&Math.hypot(f.vel.x,f.vel.z)>7)&&A.path.length&&!(f.isPlayer&&!f.botCtl)&&A.path[Math.min(A.path.length-1,A.pi+2)].distanceTo(f.pos)<32){ const k=Math.min(A.path.length-1,A.pi+2), n=A.path[k]; f.pos.set(n.x,mGroundY(n.x,n.z,n.y+3),n.z); f.vy=0; f.vel.set(0,0,0); A.pi=k; wp=A.path[Math.min(A.path.length-1,k+1)]; A.bestAt=time; A.bestD=f.pos.distanceTo(goal); A.jink=0; A.stT=0; } }
   return wp||null;
 }
 function unstick(f,dt){ const A=f.ai; A.stT=(A.stT||0)+dt;
   if(A.stT>1.6){ A.stT=0; if(A.stP&&f.pos.distanceTo(A.stP)<2.5){ A.repath=0; A.jink=rand(.5,1.1)*(Math.random()<.5?1:-1); if(f.grounded()&&Math.random()<.4) f.vy=12; } if(!A.stP) A.stP=f.pos.clone(); else A.stP.copy(f.pos); }
-  if(A.jink>0){ A.jink-=dt; f.in.x=Math.sign(A.jink)*.9; f.in.z=.5; return true; } if(A.jink<0){ A.jink+=dt; f.in.x=-.9; f.in.z=.5; return true; } return false; }
+  if(A.jink>0){ A.jink=Math.max(0,A.jink-dt); f.in.x=Math.sign(A.jink)*.9; f.in.z=.5; return true; } if(A.jink<0){ A.jink=Math.min(0,A.jink+dt); f.in.x=-.9; f.in.z=.5; return true; } return false; }
 function moveTo(f,wp,run){
   if(!wp) return; let dw=angTo(Math.atan2(wp.x-f.pos.x,wp.z-f.pos.z)-f.yaw);
   // sem inimigo à vista: vira o corpo para onde vai e anda reto (nada de andar de lado)

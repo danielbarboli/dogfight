@@ -72,7 +72,7 @@ function c4HideDrop(){ if(APG.dm) APG.dm.visible=false; if(LIVE.beam) LIVE.beam.
 function apgView(){ const L=armedS(); if(!L.length) return null; const p=personAlive(0)&&bodyOf(0)?bodyOf(0).pos:camera.position; let b=L[0]; for(const s of L) if(s.t<b.t) b=s; for(const s of L) if(Math.hypot(s.pos.x-p.x,s.pos.z-p.z)<340) b=s; return b; }
 
 /* terroristas começam em desvantagem (precisam das duas): aguentam um pouco mais */
-{ const h0=Fighter.prototype.hit; Fighter.prototype.hit=function(part,dmg,by){ const a=arguments; if(apgLive()&&this.team==='A'&&by&&by!==fighters[0]&&!this.isPlayer) a[1]=dmg*APG.edge; return h0.apply(this,a); }; APG.edge=.50; }
+{ const h0=Fighter.prototype.hit; Fighter.prototype.hit=function(part,dmg,by){ const a=arguments; if(apgLive()&&this.team==='A'&&by&&by!==fighters[0]&&!this.isPlayer){ a[1]=dmg*APG.edge; if(part&&part===this.parts.head&&Math.random()<.6) a[0]=this.parts.torso; } return h0.apply(this,a); }; APG.edge=.55; }
 /* ---------- fim de jogo ---------- */
 { const c0=roundCheck; roundCheck=function(){ if(!apgLive()) return c0(); if(C4CUR) c4Save(); C4CUR=null;
     for(const s of APG.slots){ if(s.state==='exploded'&&!s.handled){ s.handled=true; s.on=false; if(s.mesh) s.mesh.visible=false; apgBoom(s.site); if(R.phase!=='play') return; }
