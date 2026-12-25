@@ -7136,6 +7136,17 @@ const GLS={t:0,V:new V3()};
 { const e3=explode; explode=function(p,sc){ e3(p,sc); if(R.stage!=='live'||!(sc>=.7)||time<GLS.t||typeof wGlass!=='function') return; GLS.t=time+.3; let n=0; const lx=p.x-CITY.x, lz=p.z-CITY.z, gy=ZY(p.x);
     for(const h of city.houses){ if(!h.alive||!h.hx||!h.h||h.bas) continue; const dx=lx-h.x, dz=lz-h.z, d=Math.max(Math.abs(dx)-h.hx,Math.abs(dz)-h.hz); if(d<5||d>26*Math.min(1.8,sc)) continue; const l=HYP(dx,dz)||1;
       GLS.V.set(CITY.x+h.x+clamp(dx,-h.hx,h.hx),gy+clamp(p.y-gy+rand(0,7),3,Math.max(3,h.h-2)),CITY.z+h.z+clamp(dz,-h.hz,h.hz)); wGlass(GLS.V,h.tower?7:4,{x:dx/l,z:dz/l}); if(++n>=3) break; } }; }
+
+/* ---------- incêndio em prédio: explosão na fachada pode pegar fogo; a chama sobe pelos andares, solta blocos queimados e machuca quem chega perto ---------- */
+const BFR={L:[],V:new V3(),err:0};
+function bfStart(h,x,y,z){ if(BFR.L.length>=4||BFR.L.some(f=>f.h===h)) return; BFR.L.push({h,x,y,z,t:0,a:0,d:0,T:rand(34,48)}); }
+function bfTick(dt){ for(let i=BFR.L.length-1;i>=0;i--){ const f=BFR.L[i], h=f.h; f.t+=dt; const top=ZY(f.x)+h.h-1.5; if(!h.alive||f.t>f.T){ BFR.L.splice(i,1); continue; } f.y=Math.min(top,f.y+dt*(h.tower?.55:.3));
+    const near=camera.position.distanceToSquared(BFR.V.set(f.x,f.y,f.z))<520*520, k=Math.min(1,f.t*.5,(f.T-f.t)*.4); f.a+=dt*(near?30:5)*k;
+    while(f.a>=1){ f.a-=1; const x=f.x+rand(-2.4,2.4), z=f.z+rand(-2.4,2.4), y=f.y+rand(-3,1.5); fireS.add(x,y,z,WIND.x*.25+rand(-1,1),rand(5,10),WIND.z*.25+rand(-1,1),rand(.5,1),rand(2.2,4)*k,.8,FIRE0,FIRE1,.85,3,.9); if(Math.random()<.5) smokeS.add(x,y+3,z,WIND.x*.6,rand(7,12),WIND.z*.6,rand(3,5),4,15,[.11,.10,.10],[.3,.29,.28],.6,1.5,.4); }
+    f.d+=dt; if(f.d>2.6){ f.d=0; BFR.V.set(f.x,f.y,f.z); try{ wreckHit(h,BFR.V,3.4,13,null); }catch(e){} blastHurt(BFR.V,4.5,7,null); } } }
+{ const e4=explode; explode=function(p,sc){ e4(p,sc); if(R.stage!=='live'||!(sc>=.9)||Math.random()>.55) return; const lx=p.x-CITY.x, lz=p.z-CITY.z; for(const h of city.houses){ if(!h.alive||!h.hx||!h.h||h.bas) continue; const dx=lx-h.x, dz=lz-h.z; if(Math.abs(dx)>h.hx+3.5||Math.abs(dz)>h.hz+3.5) continue; const gy=ZY(p.x); if(p.y>gy+h.h+2) continue; bfStart(h,CITY.x+h.x+clamp(dx,-h.hx,h.hx),clamp(p.y,gy+2,gy+h.h-2),CITY.z+h.z+clamp(dz,-h.hz,h.hz)); break; } };
+  const u5=liveUpdate; liveUpdate=function(dt){ u5(dt); if(BFR.L.length&&R.stage==='live'&&R.phase==='play'){ try{ bfTick(dt); }catch(e){ if(!BFR.err){ BFR.err=1; console.error('incêndio',e); } } } };
+  const s5=liveSetupRound; liveSetupRound=function(){ BFR.L.length=0; return s5.apply(this,arguments); }; }
 /* ================= DECOLAGEM DE VERDADE NA BASE AÉREA (só o jogador; bot segue no trilho) =================
    O avião sai parado no pátio, de motor ligando. Acelerar, taxiar até a pista, alinhar, dar potência, segurar a reta e puxar na velocidade certa
    é com o jogador. Bater em hangar, avião estacionado, cerca ou outro avião na pista destrói o avião. */

@@ -14,7 +14,8 @@ Regra de cada etapa: editar `src/`, montar com `python3 build/assemble.py`, conf
 - [já existia] Dano por bloco, tombo para o lado do impacto, vizinho atingido pelo tombo, esmagamento, poeira, monte de entulho.
 - [feito] Onda de explosão estoura janelas dos prédios em volta (até 3 por explosão).
 - [já existia] Hangar se desfaz em chapas e deixa ruína queimando.
-- [a fazer] Fogo que sobe de andar, torres da usina e antena do radar em etapas, poste e árvore caindo.
+- [feito] Incêndio em prédio: explosão na fachada pode pegar fogo, a chama sobe os andares, solta blocos e machuca quem chega perto (até 4 ao mesmo tempo).
+- [a fazer], torres da usina e antena do radar em etapas, poste e árvore caindo.
 - Teste: tests/tRuin2.js, tests/tFloat.js, tests/tDemol.js.
 
 ## Etapa 3 — Gráficos da cidade (src_world.js, src_altop.js, src_alto.js)
