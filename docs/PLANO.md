@@ -35,3 +35,8 @@ Regra de cada etapa: editar `src/`, montar com `python3 build/assemble.py`, conf
 
 ## Fora do alcance da página publicada
 Multiplayer real (precisa de servidor).
+
+## Etapa 6 — Interface
+- [feito] Painel de opções (tecla O): volume, sensibilidade, eixo invertido, qualidade automática ou fixa; guardado no navegador.
+- [já existia] Marca de bala na parede, pré-aquecimento da primeira explosão.
+- [a fazer] Mapa grande, volumes separados por tipo, remapear teclas.
