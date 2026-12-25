@@ -13,7 +13,5 @@ chk('polícia confisca em ~7 s',T.BOMB.state!=='dropped',T.BOMB.state); chk('uma
 const a=F.find(f=>f.team==='A'); chk('sinalizador aceito',T.flareCall(a,new V3(1100,T.ZY?T.ZY(1100):14,200))===true); chk('recarga',T.flareCall(a,new V3(1100,14,200))===false); step(60*9); chk('fumaça some sem erro',T.FLR.L.length<=1);
 // cortar o fio
 { const sl=T.APG.slots[0]; let w=0,l=0; for(let i=0;i<40;i++){ sl.on=true; sl.state='armed'; sl.t=100; sl.prog=1; sl.by=D; sl.cut=false; sl.pos.copy(D.pos); D.defusing=true; D.alive=true; const r=T.wireCut(D); if(!r) break; if(sl.prog>900) w++; else if(sl.t<1) l++; } chk('cortar o fio: ora desarma, ora explode',w>8&&l>8&&w+l===40,[w,l]); chk('fio só uma vez por bomba',T.wireCut(D)===false); sl.on=false; sl.state=''; sl.by=null; D.defusing=false; }
-// deslizar
-{ const me=F[0]; chk('deslize existe no código',/me\.sld=time\+/.test(require('fs').readFileSync(__dirname+'/game.js','utf8'))); }
 step(600); chk('sem erros',er.length===0,er.slice(0,3));
 console.log('OK',ok,'· falhas',bad,'· erros',er.length);

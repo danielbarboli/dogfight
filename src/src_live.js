@@ -912,7 +912,7 @@ function liveTPCamera(f,dt){
   // antes mirava a partir do "piv" (sem suavização), o que descolava o olhar da posição real da câmera a cada frame
   // e fazia a mira tremer enquanto a câmera ainda estava alcançando seu lugar (ex.: andando/virando rápido)
   camera.lookAt(_tc3.set(TPC.pos.x+fx*40,TPC.pos.y+fy*40,TPC.pos.z+fz*40));
-  { const run=f===me&&f.alive&&!f.car&&(f.sprinting||f.sld>time)?(f.sld>time?5:3.2):0; TPC.fk=(TPC.fk||0)+(run-(TPC.fk||0))*Math.min(1,dt*4); }
+  { const run=f===me&&f.alive&&!f.car&&(f.sprinting||f.sl)?(f.sl?5:3.2):0; TPC.fk=(TPC.fk||0)+(run-(TPC.fk||0))*Math.min(1,dt*4); }
   camera.fov+=((f.scoped?36:62-6*k+(TPC.fk||0)*(1-k))-camera.fov)*Math.min(1,(f.scoped?9:7)*dt);
   // mira: no centro da tela, que é exatamente para onde camAim manda a bala
   const ch=$('xhair'); if(ch&&f===me&&me.alive){ ch.style.left='50%'; ch.style.top='50%'; ch.style.opacity=aim||mouse.down?1:.75; }

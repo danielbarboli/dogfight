@@ -218,7 +218,7 @@ function navPath(from,to){ const s=navNear(from), g=navNear(to); const prev=new 
   if(seen[g]) path.push(to.clone()); else if(path.length) path.push(path[path.length-1].clone());
   return path.length?path:[to.clone()]; }
 /* ---------- a bomba ---------- */
-const SITES=[{name:'A · MORRO',x:-115,z:60,y:13},{name:'B · PLATAFORMA',x:125,z:-20,y:9}];
+const SITES=[{name:'A · USINA',x:USINA.x-10,z:USINA.z+14,y:0,flat:true},{name:'B · PLATAFORMA',x:125,z:-20,y:9}]; /* o ponto A do modo de rounds agora é o pátio da usina (o morro de terraços saiu do mapa) */
 const C4={on:false,pos:new V3(),t:0,site:null,mesh:null,led:null,beepT:0,prog:0,by:null,state:''};
 const C4_TIME=135, DEFUSE_T=5;
 function c4Mesh(){ if(C4.mesh) return C4.mesh; const g=new THREE.Group(); const b=new THREE.Mesh(new THREE.BoxGeometry(1.6,.55,1.1),new THREE.MeshStandardMaterial({color:0x6b6450,roughness:.8})); b.position.y=.28; b.castShadow=true; g.add(b);
@@ -393,11 +393,11 @@ class Fighter{
     // sangramento leve
     if(this.bleed>0){ this.hp-=this.bleed*dt*.6; this.bleed=Math.max(0,this.bleed-dt*.3); if(Math.random()<dt*this.bleed*4){ this.center(_cc); blood(_cc,3,3); if(Math.random()<.3) pool(this.pos,.4+Math.random()*.6); } if(this.hp<=0){ this.die(null,'sangue'); return; } }
     this.tickStumps(dt);
-    const sld=this.sld>time?(this.sld-time)/.62:0; const cr=this.in.crouch||sld>0?1:0; this.crouch+=(cr-this.crouch)*Math.min(1,dt*(sld>0?18:10));
+    const cr=this.in.crouch?1:0; this.crouch+=(cr-this.crouch)*Math.min(1,dt*10);
     const legF=Math.min(this.parts.legL.hp,this.parts.legR.hp)/100;
     const base=(this.deck?.74:1)*(this.civ?(this.in.sprint?SPRINT_CIV:RUN*.55):this.in.crouch?CROUCH:this.in.walk?WALK:RUN)*(this.legsCut?(this.legsCut>1?.25:.5):1);
     const dirK=this.in.z<-.1?.8:1;
-    const sp=sld>0?RUN*(.95+.5*sld)*(.6+.4*legF):base*dirK*(.6+.4*legF)*(this.defusing?0:1)*(this.scoped?.55:1);
+    const sp=base*dirK*(.6+.4*legF)*(this.defusing?0:1)*(this.scoped?.55:1);
     _v1.set(this.in.x,0,this.in.z); if(_v1.lengthSq()>1) _v1.normalize();
     const c=Math.cos(this.yaw), s=Math.sin(this.yaw); const wx=_v1.x*c+_v1.z*s, wz=-_v1.x*s+_v1.z*c;
     const wasAir=!this.grounded2, landV=this.vy||0, dir=this.in.wd; // a direção vem da tecla (mundo), não de para onde o corpo está virado
@@ -750,8 +750,6 @@ function readMeleeInput(me,dt){ me.in.wd=null;
   me.in.x=-((keys.KeyD?1:0)-(keys.KeyA?1:0)); me.in.z=(keys.KeyW?1:0)-(keys.KeyS?1:0); me.in.walk=!!(keys.ShiftLeft||keys.ShiftRight); me.in.crouch=!!(keys.ControlLeft||keys.KeyC);
   if(meleePrep>0||(R.stage==='live'&&LIVE.panel)){ me.in.x=0; me.in.z=0; }
   if(R.stage==='live'&&!mcam.fp) liveMoveInput(me,dt);
-  /* deslizar: agachar no meio da corrida joga o boneco no chão por um instante, mais rápido e mais baixo (bom para entrar atrás de cobertura) */
-  if(R.stage==='live'){ const cr=me.in.crouch; if(cr&&!me.crW&&me.sprinting&&me.grounded2&&!(me.sldCd>time)&&!me.car&&!me.planting&&!me.defusing){ me.sld=time+.62; me.sldCd=time+1.5; me.sldD=me.in.wd?me.in.wd.slice():[Math.sin(me.yaw),Math.cos(me.yaw)]; if(typeof liveLandFx==='function') liveLandFx(me,-10); if(AC&&!muted) noise(.05,.3,700,.6,'bandpass',260); } me.crW=cr; if(me.sld>time){ me.in.wd=me.sldD; me.in.z=1; me.in.x=0; me.in.crouch=true; } }
   else if(!mouse.locked&&mouse.px!==undefined){ const nx=mouse.px/innerWidth*2-1, ny=mouse.py/innerHeight*2-1; if(Math.abs(nx)>.15) me.yaw-=Math.sign(nx)*(Math.abs(nx)-.15)*3.2*dt; me.pitch+=(-ny*.6-me.pitch)*Math.min(1,dt*3); }
   me.target=nearestFoe(me);
   const W=MWEAP[me.weapon];
@@ -985,7 +983,7 @@ function buildArenaProps(){
     ramps.forEach(r=>ramp(cx+r[0],cz+r[1],r[2],r[3],r[4],r[5],0,top*(r[6]||1)));
     for(let i=0;i<14;i++){ const a=i/14*6.283, rr=tiers[0][0]*1.08; const s2=1.4+Math.random()*2.4; add(new THREE.IcosahedronGeometry(s2,0),rockM,cx+Math.cos(a)*rr+rand(-3,3),s2*.5,cz+Math.sin(a)*(tiers[0][1]*1.08)+rand(-3,3),rand(0,6)); }
   };
-  SITES.forEach((st,si)=>{ if(LIVE.mission==='apg') return; /* na Operação Apagão não existem o morro de terraços nem a plataforma: no lugar do morro fica a usina */ const X=CITY.x+st.x, Z=CITY.z+st.z, TOP=st.y;
+  SITES.forEach((st,si)=>{ if(LIVE.mission==='apg'||st.flat) return; /* na Operação Apagão não existem o morro de terraços nem a plataforma: no lugar do morro fica a usina */ const X=CITY.x+st.x, Z=CITY.z+st.z, TOP=st.y;
     if(si===0){
       hill(X,Z,TOP,[[34,30,.3],[27,24,.62],[20,17,1]],[[-46,6,'x',1,56,13],[46,-8,'x',-1,56,13],[4,40,'z',-1,50,11]]);
       stairs(X-4,Z-28,'z',1,10,TOP/10,2.4,9);
@@ -1018,7 +1016,7 @@ function buildArenaProps(){
   SITES.forEach((st,si)=>{ const X=CITY.x+st.x, Z=CITY.z+st.z, seed=si*17+3;
     for(let i=0;i<48;i++){ const a=(i/48)*6.283+seed, d=36+((i*37)%6)*9+((i*13)%7)*3;
       const x=X+Math.cos(a)*d, z=Z+Math.sin(a)*d;
-      if(Math.hypot(x-CITY.x,z-CITY.z)>240) continue; if(LIVE.mission==='apg'&&Math.abs(x-CITY.x-USINA.x+4)<52&&Math.abs(z-CITY.z-USINA.z-3)<43) continue; /* nada de saco de areia e caixa dentro do pátio da usina */
+      if(Math.hypot(x-CITY.x,z-CITY.z)>240) continue; if(Math.abs(x-CITY.x-USINA.x+4)<52&&Math.abs(z-CITY.z-USINA.z-3)<43) continue; if(onStreet(x-CITY.x,z-CITY.z,2.5)) continue; /* nada no meio da rua */ /* nada de saco de areia e caixa dentro do pátio da usina */
       if(COL.some(o=>o.y1>gy+2&&Math.abs(x-o.x)<o.hx+5&&Math.abs(z-o.z)<o.hz+5)) continue;
       if(RAMPS.some(r2=>Math.abs(x-r2.x)<r2.hx+7&&Math.abs(z-r2.z)<r2.hz+7)) continue;
       if(SITES.some(s2=>Math.hypot(x-CITY.x-s2.x,z-CITY.z-s2.z)<30)) continue;
@@ -1034,17 +1032,17 @@ function buildArenaProps(){
   // cidade mais fechada: segundo anel de contêineres e muros altos em volta de cada ponto e uma rua cheia de cobertura entre os dois
   const freeBig=(x,z,m)=>Math.hypot(x-CITY.x,z-CITY.z)<232&&!COL.some(o=>o.y1>gy+1.5&&Math.abs(x-o.x)<o.hx+m&&Math.abs(z-o.z)<o.hz+m)&&!RAMPS.some(r2=>Math.abs(x-r2.x)<r2.hx+10&&Math.abs(z-r2.z)<r2.hz+10)&&!SITES.some(s2=>Math.hypot(x-CITY.x-s2.x,z-CITY.z-s2.z)<40);
   if(R.stage==='live') SITES.forEach((st,si)=>{ const X=CITY.x+st.x, Z=CITY.z+st.z;
-    for(let i=0;i<26;i++){ const a=(i/26)*6.283+si*.7, d=72+(i%4)*13, x=X+Math.cos(a)*d, z=Z+Math.sin(a)*d; if(!freeBig(x,z,9)) continue; if(LIVE.mission==='apg'&&Math.abs(x-CITY.x-USINA.x+4)<56&&Math.abs(z-CITY.z-USINA.z-3)<47) continue;
+    for(let i=0;i<26;i++){ const a=(i/26)*6.283+si*.7, d=72+(i%4)*13, x=X+Math.cos(a)*d, z=Z+Math.sin(a)*d; if(!freeBig(x,z,9)) continue; if(Math.abs(x-CITY.x-USINA.x+4)<56&&Math.abs(z-CITY.z-USINA.z-3)<47) continue; if(onStreet(x-CITY.x,z-CITY.z,9)) continue;
       if(i%2===0) container(x,z,a+1.57); else wall(x,z,22,Math.abs(Math.cos(a))>.5?'z':'x',6.8,i%4===1?6:0); } });
   if(R.stage==='live'){ const A=SITES[0], B=SITES[1]; for(let k=1;k<9;k++){ const t=k/9, x=CITY.x+A.x+(B.x-A.x)*t, z=CITY.z+A.z+(B.z-A.z)*t, nx=-(B.z-A.z), nz=(B.x-A.x), L=Math.hypot(nx,nz), side=(k%2?1:-1)*rand(12,22);
-      const px=x+nx/L*side, pz=z+nz/L*side; if(!freeBig(px,pz,7)) continue; if(LIVE.mission==='apg'&&Math.abs(px-CITY.x-USINA.x+4)<56&&Math.abs(pz-CITY.z-USINA.z-3)<47) continue; if(k%3===0) container(px,pz,Math.atan2(B.x-A.x,B.z-A.z)); else if(k%3===1) wall(px,pz,14,Math.abs(nx)>Math.abs(nz)?'z':'x',5.6,0); else { crate(px,pz,3.6,rand(0,6),true); crate(px+4,pz+1,3.2,rand(0,6),false); } } }
+      const px=x+nx/L*side, pz=z+nz/L*side; if(!freeBig(px,pz,7)) continue; if(Math.abs(px-CITY.x-USINA.x+4)<56&&Math.abs(pz-CITY.z-USINA.z-3)<47) continue; if(onStreet(px-CITY.x,pz-CITY.z,6)) continue; if(k%3===0) container(px,pz,Math.atan2(B.x-A.x,B.z-A.z)); else if(k%3===1) wall(px,pz,14,Math.abs(nx)>Math.abs(nz)?'z':'x',5.6,0); else { crate(px,pz,3.6,rand(0,6),true); crate(px+4,pz+1,3.2,rand(0,6),false); } } }
   // trincheiras e muros no caminho entre os pontos
   const freeSpot=(x,z)=>!RAMPS.some(r2=>Math.abs(x-r2.x)<r2.hx+8&&Math.abs(z-r2.z)<r2.hz+8)&&!SITES.some(s2=>Math.hypot(x-CITY.x-s2.x,z-CITY.z-s2.z)<34);
   if(freeSpot(CITY.x+44,CITY.z-32)) wall(CITY.x+44,CITY.z-32,34,'z',6.5,8);
   if(freeSpot(CITY.x-26,CITY.z-44)) wall(CITY.x-26,CITY.z-44,30,'x',6.5,7);
   [[-60,16,.3],[96,-78,1.9],[20,54,-.6]].forEach(q=>{ if(freeSpot(CITY.x+q[0],CITY.z+q[1])) container(CITY.x+q[0],CITY.z+q[1],q[2]); });
   for(let i=0;i<12;i++){ const a=i/12*6.283+.4, d=108+Math.random()*68; const x=CITY.x+Math.cos(a)*d, z=CITY.z+Math.sin(a)*d; if(Math.abs(x-CITY.x)<14&&Math.abs(z-CITY.z)<14) continue;
-    if(RAMPS.some(r2=>Math.abs(x-r2.x)<r2.hx+7&&Math.abs(z-r2.z)<r2.hz+7)) continue; if(LIVE.mission==='apg'&&Math.abs(x-CITY.x-USINA.x+4)<56&&Math.abs(z-CITY.z-USINA.z-3)<47) continue; crate(x,z,3.4,rand(0,6),Math.random()<.5); if(Math.random()<.6){ drum(x+5,z+2); drum(x+6.6,z+4); } }
+    if(RAMPS.some(r2=>Math.abs(x-r2.x)<r2.hx+7&&Math.abs(z-r2.z)<r2.hz+7)) continue; if(Math.abs(x-CITY.x-USINA.x+4)<56&&Math.abs(z-CITY.z-USINA.z-3)<47) continue; if(onStreet(x-CITY.x,z-CITY.z,4)) continue; crate(x,z,3.4,rand(0,6),Math.random()<.5); if(Math.random()<.6){ drum(x+5,z+2); drum(x+6.6,z+4); } }
   setTimeout(contactShade,0);
   // centenas de peças paradas viram poucas malhas (uma por material): muito menos chamadas de desenho
   arenaProps.updateMatrixWorld(true); mergeJointMeshes(arenaProps); wallBuild(WLIST,concM); sandBuild(sandM); contBuild(contM);

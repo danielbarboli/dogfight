@@ -1014,6 +1014,7 @@ function carBody(){ const L=[], W=0xffffff, G=0x1b2c3a, T=0x17181a, C=0xc3cad0, 
   /* jipe: sem teto nem colunas. Para-brisa de quadro, santo-antônio, bancos à mostra, volante e estepe atrás */
   { const S=0x3a2f26, K=0x202327; bx(2.9,.05,4.4,0,.44,.45,0x101113); [-1,1].forEach(s=>{ bx(.17,.24,4.3,s*1.55,.53,.45,W); L.push(vrod([s*1.46,.42,-1.80],[s*1.46,1.44,-1.48],.07,C,6),vrod([s*1.46,.42,1.35],[s*1.46,1.52,1.35],.085,K,6),vrod([s*1.46,1.5,1.35],[s*1.46,.5,2.55],.06,K,6)); bx(1.12,.24,1.05,s*.78,.56,.1,S); bx(1.12,.95,.24,s*.78,1.0,.7,S,-.14); });
     bx(2.98,.09,.09,0,1.44,-1.48,C); bx(2.82,.98,.04,0,.94,-1.63,G,.3); bx(3.0,.11,.11,0,1.52,1.35,K); bx(2.8,.24,.95,0,.56,2.05,S); bx(2.8,.8,.22,0,.95,2.55,S,-.12); bx(2.9,.34,.2,0,.6,-1.5,K);
+    /* acabamento de jipe: para-lamas escuros, quebra-mato, galão, antena e alças */ [-1,1].forEach(s=>{ [-2.5,2.45].forEach(z=>{ bx(.34,.12,2.3,s*1.78,.02,z,K); bx(.34,.5,.12,s*1.78,-.2,z-1.15,K); bx(.34,.5,.12,s*1.78,-.2,z+1.15,K); }); L.push(vrod([s*1.2,-.75,-4.2],[s*1.2,.25,-4.32],.07,K,6)); bx(.12,.12,.9,s*1.62,.72,1.9,K); }); L.push(vrod([-1.2,.25,-4.32],[1.2,.25,-4.32],.07,K,6),vrod([-1.2,-.25,-4.3],[1.2,-.25,-4.3],.06,K,6),vrod([1.5,.5,3.4],[1.55,3.4,3.55],.025,K,4)); bx(.5,.95,.9,-1.55,.72,3.3,0x5a6b3a); bx(.2,.12,.3,-1.55,1.25,3.3,K); bx(.9,.06,.5,0,.44,-3.2,K);
     L.push(vpaint(new THREE.TorusGeometry(.3,.045,6,14).rotateX(-.5).translate(-.78,1.0,-1.02),K),vrod([-.78,.62,-1.4],[-.78,1.0,-1.02],.035,K,5),vcyl(.76,.76,.4,16,'z',0,.2,4.3,T),vcyl(.34,.34,.44,10,'z',0,.2,4.31,C)); }
   bx(3.1,.9,6.4,0,-.62,0,0x101113); [-1,1].forEach(s=>{ bx(.05,.05,3.0,s*1.80,-.10,.4,C); bx(.04,.95,.035,s*1.815,-.22,-1.55,0x30343a); bx(.04,.95,.035,s*1.815,-.22,.52,0x30343a); bx(.04,.95,.035,s*1.815,-.22,1.62,0x30343a); bx(.07,.07,.36,s*1.84,.10,.14,C); bx(.07,.07,.36,s*1.84,.10,1.30,C);
     L.push(vpaint(new THREE.SphereGeometry(.21,12,8).scale(1,.8,1.3).translate(s*1.86,.52,-1.42),W)); L.push(vpaint(new THREE.SphereGeometry(.31,14,10).scale(1.15,.82,.5).translate(s*1.28,-.10,-3.99),0xfff6da),vpaint(new THREE.TorusGeometry(.33,.05,6,16).scale(1.12,.82,1).translate(s*1.28,-.10,-4.03),C)); bx(.70,.26,.12,s*1.28,-.10,4.05,0xd0241c); bx(.24,.26,.13,s*.78,-.10,4.05,0xffa92e); bx(1.16,.36,.08,s*1.10,-.10,4.03,0xc3cad0);
@@ -2446,7 +2447,7 @@ function navPath(from,to){ const s=navNear(from), g=navNear(to); const prev=new 
   if(seen[g]) path.push(to.clone()); else if(path.length) path.push(path[path.length-1].clone());
   return path.length?path:[to.clone()]; }
 /* ---------- a bomba ---------- */
-const SITES=[{name:'A · MORRO',x:-115,z:60,y:13},{name:'B · PLATAFORMA',x:125,z:-20,y:9}];
+const SITES=[{name:'A · USINA',x:USINA.x-10,z:USINA.z+14,y:0,flat:true},{name:'B · PLATAFORMA',x:125,z:-20,y:9}]; /* o ponto A do modo de rounds agora é o pátio da usina (o morro de terraços saiu do mapa) */
 const C4={on:false,pos:new V3(),t:0,site:null,mesh:null,led:null,beepT:0,prog:0,by:null,state:''};
 const C4_TIME=135, DEFUSE_T=5;
 function c4Mesh(){ if(C4.mesh) return C4.mesh; const g=new THREE.Group(); const b=new THREE.Mesh(new THREE.BoxGeometry(1.6,.55,1.1),new THREE.MeshStandardMaterial({color:0x6b6450,roughness:.8})); b.position.y=.28; b.castShadow=true; g.add(b);
@@ -2621,11 +2622,11 @@ class Fighter{
     // sangramento leve
     if(this.bleed>0){ this.hp-=this.bleed*dt*.6; this.bleed=Math.max(0,this.bleed-dt*.3); if(Math.random()<dt*this.bleed*4){ this.center(_cc); blood(_cc,3,3); if(Math.random()<.3) pool(this.pos,.4+Math.random()*.6); } if(this.hp<=0){ this.die(null,'sangue'); return; } }
     this.tickStumps(dt);
-    const sld=this.sld>time?(this.sld-time)/.62:0; const cr=this.in.crouch||sld>0?1:0; this.crouch+=(cr-this.crouch)*Math.min(1,dt*(sld>0?18:10));
+    const cr=this.in.crouch?1:0; this.crouch+=(cr-this.crouch)*Math.min(1,dt*10);
     const legF=Math.min(this.parts.legL.hp,this.parts.legR.hp)/100;
     const base=(this.deck?.74:1)*(this.civ?(this.in.sprint?SPRINT_CIV:RUN*.55):this.in.crouch?CROUCH:this.in.walk?WALK:RUN)*(this.legsCut?(this.legsCut>1?.25:.5):1);
     const dirK=this.in.z<-.1?.8:1;
-    const sp=sld>0?RUN*(.95+.5*sld)*(.6+.4*legF):base*dirK*(.6+.4*legF)*(this.defusing?0:1)*(this.scoped?.55:1);
+    const sp=base*dirK*(.6+.4*legF)*(this.defusing?0:1)*(this.scoped?.55:1);
     _v1.set(this.in.x,0,this.in.z); if(_v1.lengthSq()>1) _v1.normalize();
     const c=Math.cos(this.yaw), s=Math.sin(this.yaw); const wx=_v1.x*c+_v1.z*s, wz=-_v1.x*s+_v1.z*c;
     const wasAir=!this.grounded2, landV=this.vy||0, dir=this.in.wd; // a direção vem da tecla (mundo), não de para onde o corpo está virado
@@ -2978,8 +2979,6 @@ function readMeleeInput(me,dt){ me.in.wd=null;
   me.in.x=-((keys.KeyD?1:0)-(keys.KeyA?1:0)); me.in.z=(keys.KeyW?1:0)-(keys.KeyS?1:0); me.in.walk=!!(keys.ShiftLeft||keys.ShiftRight); me.in.crouch=!!(keys.ControlLeft||keys.KeyC);
   if(meleePrep>0||(R.stage==='live'&&LIVE.panel)){ me.in.x=0; me.in.z=0; }
   if(R.stage==='live'&&!mcam.fp) liveMoveInput(me,dt);
-  /* deslizar: agachar no meio da corrida joga o boneco no chão por um instante, mais rápido e mais baixo (bom para entrar atrás de cobertura) */
-  if(R.stage==='live'){ const cr=me.in.crouch; if(cr&&!me.crW&&me.sprinting&&me.grounded2&&!(me.sldCd>time)&&!me.car&&!me.planting&&!me.defusing){ me.sld=time+.62; me.sldCd=time+1.5; me.sldD=me.in.wd?me.in.wd.slice():[Math.sin(me.yaw),Math.cos(me.yaw)]; if(typeof liveLandFx==='function') liveLandFx(me,-10); if(AC&&!muted) noise(.05,.3,700,.6,'bandpass',260); } me.crW=cr; if(me.sld>time){ me.in.wd=me.sldD; me.in.z=1; me.in.x=0; me.in.crouch=true; } }
   else if(!mouse.locked&&mouse.px!==undefined){ const nx=mouse.px/innerWidth*2-1, ny=mouse.py/innerHeight*2-1; if(Math.abs(nx)>.15) me.yaw-=Math.sign(nx)*(Math.abs(nx)-.15)*3.2*dt; me.pitch+=(-ny*.6-me.pitch)*Math.min(1,dt*3); }
   me.target=nearestFoe(me);
   const W=MWEAP[me.weapon];
@@ -3213,7 +3212,7 @@ function buildArenaProps(){
     ramps.forEach(r=>ramp(cx+r[0],cz+r[1],r[2],r[3],r[4],r[5],0,top*(r[6]||1)));
     for(let i=0;i<14;i++){ const a=i/14*6.283, rr=tiers[0][0]*1.08; const s2=1.4+Math.random()*2.4; add(new THREE.IcosahedronGeometry(s2,0),rockM,cx+Math.cos(a)*rr+rand(-3,3),s2*.5,cz+Math.sin(a)*(tiers[0][1]*1.08)+rand(-3,3),rand(0,6)); }
   };
-  SITES.forEach((st,si)=>{ if(LIVE.mission==='apg') return; /* na Operação Apagão não existem o morro de terraços nem a plataforma: no lugar do morro fica a usina */ const X=CITY.x+st.x, Z=CITY.z+st.z, TOP=st.y;
+  SITES.forEach((st,si)=>{ if(LIVE.mission==='apg'||st.flat) return; /* na Operação Apagão não existem o morro de terraços nem a plataforma: no lugar do morro fica a usina */ const X=CITY.x+st.x, Z=CITY.z+st.z, TOP=st.y;
     if(si===0){
       hill(X,Z,TOP,[[34,30,.3],[27,24,.62],[20,17,1]],[[-46,6,'x',1,56,13],[46,-8,'x',-1,56,13],[4,40,'z',-1,50,11]]);
       stairs(X-4,Z-28,'z',1,10,TOP/10,2.4,9);
@@ -3246,7 +3245,7 @@ function buildArenaProps(){
   SITES.forEach((st,si)=>{ const X=CITY.x+st.x, Z=CITY.z+st.z, seed=si*17+3;
     for(let i=0;i<48;i++){ const a=(i/48)*6.283+seed, d=36+((i*37)%6)*9+((i*13)%7)*3;
       const x=X+Math.cos(a)*d, z=Z+Math.sin(a)*d;
-      if(HYP(x-CITY.x,z-CITY.z)>240) continue; if(LIVE.mission==='apg'&&Math.abs(x-CITY.x-USINA.x+4)<52&&Math.abs(z-CITY.z-USINA.z-3)<43) continue; /* nada de saco de areia e caixa dentro do pátio da usina */
+      if(HYP(x-CITY.x,z-CITY.z)>240) continue; if(Math.abs(x-CITY.x-USINA.x+4)<52&&Math.abs(z-CITY.z-USINA.z-3)<43) continue; if(onStreet(x-CITY.x,z-CITY.z,2.5)) continue; /* nada no meio da rua */ /* nada de saco de areia e caixa dentro do pátio da usina */
       if(COL.some(o=>o.y1>gy+2&&Math.abs(x-o.x)<o.hx+5&&Math.abs(z-o.z)<o.hz+5)) continue;
       if(RAMPS.some(r2=>Math.abs(x-r2.x)<r2.hx+7&&Math.abs(z-r2.z)<r2.hz+7)) continue;
       if(SITES.some(s2=>HYP(x-CITY.x-s2.x,z-CITY.z-s2.z)<30)) continue;
@@ -3262,17 +3261,17 @@ function buildArenaProps(){
   // cidade mais fechada: segundo anel de contêineres e muros altos em volta de cada ponto e uma rua cheia de cobertura entre os dois
   const freeBig=(x,z,m)=>HYP(x-CITY.x,z-CITY.z)<232&&!COL.some(o=>o.y1>gy+1.5&&Math.abs(x-o.x)<o.hx+m&&Math.abs(z-o.z)<o.hz+m)&&!RAMPS.some(r2=>Math.abs(x-r2.x)<r2.hx+10&&Math.abs(z-r2.z)<r2.hz+10)&&!SITES.some(s2=>HYP(x-CITY.x-s2.x,z-CITY.z-s2.z)<40);
   if(R.stage==='live') SITES.forEach((st,si)=>{ const X=CITY.x+st.x, Z=CITY.z+st.z;
-    for(let i=0;i<26;i++){ const a=(i/26)*6.283+si*.7, d=72+(i%4)*13, x=X+Math.cos(a)*d, z=Z+Math.sin(a)*d; if(!freeBig(x,z,9)) continue; if(LIVE.mission==='apg'&&Math.abs(x-CITY.x-USINA.x+4)<56&&Math.abs(z-CITY.z-USINA.z-3)<47) continue;
+    for(let i=0;i<26;i++){ const a=(i/26)*6.283+si*.7, d=72+(i%4)*13, x=X+Math.cos(a)*d, z=Z+Math.sin(a)*d; if(!freeBig(x,z,9)) continue; if(Math.abs(x-CITY.x-USINA.x+4)<56&&Math.abs(z-CITY.z-USINA.z-3)<47) continue; if(onStreet(x-CITY.x,z-CITY.z,9)) continue;
       if(i%2===0) container(x,z,a+1.57); else wall(x,z,22,Math.abs(Math.cos(a))>.5?'z':'x',6.8,i%4===1?6:0); } });
   if(R.stage==='live'){ const A=SITES[0], B=SITES[1]; for(let k=1;k<9;k++){ const t=k/9, x=CITY.x+A.x+(B.x-A.x)*t, z=CITY.z+A.z+(B.z-A.z)*t, nx=-(B.z-A.z), nz=(B.x-A.x), L=HYP(nx,nz), side=(k%2?1:-1)*rand(12,22);
-      const px=x+nx/L*side, pz=z+nz/L*side; if(!freeBig(px,pz,7)) continue; if(LIVE.mission==='apg'&&Math.abs(px-CITY.x-USINA.x+4)<56&&Math.abs(pz-CITY.z-USINA.z-3)<47) continue; if(k%3===0) container(px,pz,Math.atan2(B.x-A.x,B.z-A.z)); else if(k%3===1) wall(px,pz,14,Math.abs(nx)>Math.abs(nz)?'z':'x',5.6,0); else { crate(px,pz,3.6,rand(0,6),true); crate(px+4,pz+1,3.2,rand(0,6),false); } } }
+      const px=x+nx/L*side, pz=z+nz/L*side; if(!freeBig(px,pz,7)) continue; if(Math.abs(px-CITY.x-USINA.x+4)<56&&Math.abs(pz-CITY.z-USINA.z-3)<47) continue; if(onStreet(px-CITY.x,pz-CITY.z,6)) continue; if(k%3===0) container(px,pz,Math.atan2(B.x-A.x,B.z-A.z)); else if(k%3===1) wall(px,pz,14,Math.abs(nx)>Math.abs(nz)?'z':'x',5.6,0); else { crate(px,pz,3.6,rand(0,6),true); crate(px+4,pz+1,3.2,rand(0,6),false); } } }
   // trincheiras e muros no caminho entre os pontos
   const freeSpot=(x,z)=>!RAMPS.some(r2=>Math.abs(x-r2.x)<r2.hx+8&&Math.abs(z-r2.z)<r2.hz+8)&&!SITES.some(s2=>HYP(x-CITY.x-s2.x,z-CITY.z-s2.z)<34);
   if(freeSpot(CITY.x+44,CITY.z-32)) wall(CITY.x+44,CITY.z-32,34,'z',6.5,8);
   if(freeSpot(CITY.x-26,CITY.z-44)) wall(CITY.x-26,CITY.z-44,30,'x',6.5,7);
   [[-60,16,.3],[96,-78,1.9],[20,54,-.6]].forEach(q=>{ if(freeSpot(CITY.x+q[0],CITY.z+q[1])) container(CITY.x+q[0],CITY.z+q[1],q[2]); });
   for(let i=0;i<12;i++){ const a=i/12*6.283+.4, d=108+Math.random()*68; const x=CITY.x+Math.cos(a)*d, z=CITY.z+Math.sin(a)*d; if(Math.abs(x-CITY.x)<14&&Math.abs(z-CITY.z)<14) continue;
-    if(RAMPS.some(r2=>Math.abs(x-r2.x)<r2.hx+7&&Math.abs(z-r2.z)<r2.hz+7)) continue; if(LIVE.mission==='apg'&&Math.abs(x-CITY.x-USINA.x+4)<56&&Math.abs(z-CITY.z-USINA.z-3)<47) continue; crate(x,z,3.4,rand(0,6),Math.random()<.5); if(Math.random()<.6){ drum(x+5,z+2); drum(x+6.6,z+4); } }
+    if(RAMPS.some(r2=>Math.abs(x-r2.x)<r2.hx+7&&Math.abs(z-r2.z)<r2.hz+7)) continue; if(Math.abs(x-CITY.x-USINA.x+4)<56&&Math.abs(z-CITY.z-USINA.z-3)<47) continue; if(onStreet(x-CITY.x,z-CITY.z,4)) continue; crate(x,z,3.4,rand(0,6),Math.random()<.5); if(Math.random()<.6){ drum(x+5,z+2); drum(x+6.6,z+4); } }
   setTimeout(contactShade,0);
   // centenas de peças paradas viram poucas malhas (uma por material): muito menos chamadas de desenho
   arenaProps.updateMatrixWorld(true); mergeJointMeshes(arenaProps); wallBuild(WLIST,concM); sandBuild(sandM); contBuild(contM);
@@ -4652,7 +4651,7 @@ function liveTPCamera(f,dt){
   // antes mirava a partir do "piv" (sem suavização), o que descolava o olhar da posição real da câmera a cada frame
   // e fazia a mira tremer enquanto a câmera ainda estava alcançando seu lugar (ex.: andando/virando rápido)
   camera.lookAt(_tc3.set(TPC.pos.x+fx*40,TPC.pos.y+fy*40,TPC.pos.z+fz*40));
-  { const run=f===me&&f.alive&&!f.car&&(f.sprinting||f.sld>time)?(f.sld>time?5:3.2):0; TPC.fk=(TPC.fk||0)+(run-(TPC.fk||0))*Math.min(1,dt*4); }
+  { const run=f===me&&f.alive&&!f.car&&(f.sprinting||f.sl)?(f.sl?5:3.2):0; TPC.fk=(TPC.fk||0)+(run-(TPC.fk||0))*Math.min(1,dt*4); }
   camera.fov+=((f.scoped?36:62-6*k+(TPC.fk||0)*(1-k))-camera.fov)*Math.min(1,(f.scoped?9:7)*dt);
   // mira: no centro da tela, que é exatamente para onde camAim manda a bala
   const ch=$('xhair'); if(ch&&f===me&&me.alive){ ch.style.left='50%'; ch.style.top='50%'; ch.style.opacity=aim||mouse.down?1:.75; }
