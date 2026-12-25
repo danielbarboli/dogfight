@@ -77,14 +77,14 @@ function streetKit(){ if(city.kit) return; city.kit=[]; let sd=4242; const r=()=
       if(other(x,z,k,3.2)||blk(x,z,1.3)) continue; let it=SEQ[n%SEQ.length]; if(r()<.22) continue;
       if((it==='bus'||it==='kiosk')&&(other(x,z,k,9)||blk(x,z,2.6))) it='planter';
       put(M[it](),x,z,ry); city.kit.push([it,x,z]);
-      if(it==='bench') col(x,z,.95,.35,.9,ry); else if(it==='planter') col(x,z,.9,.42,.95,ry); else if(it==='bus') col(x,z,2.1,.75,2.6,ry); else if(it==='kiosk') col(x,z,1.45,1.0,2.3,ry); else if(it==='cafe') col(x,z,.5,.5,.8,ry); else if(it==='phone') col(x,z,.3,.3,1.9,ry); else if(it==='bike') col(x,z,.95,.5,.75,ry); }
+      if(it==='bench') col(x,z,.95,.35,.9,ry); else if(it==='planter') col(x,z,.9,.42,.95,ry); else if(it==='bus') col(x,z,2.1,.75,2.6,ry); else if(it==='kiosk') col(x,z,1.45,1.0,2.3,ry); else if(it==='cafe') col(x,z,.5,.5,.8,ry); else if(it==='phone') col(x,z,.3,.3,1.9,ry); else if(it==='bike') col(x,z,.95,.5,.75,ry); else if(it==='bin') col(x,z,.26,.26,1.05,ry); else if(it==='mail') col(x,z,.23,.2,1.4,ry); else if(it==='board') col(x,z,.32,.3,.95,ry); }
     /* bueiros e bocas de lobo no asfalto */
     for(let t=-len/2+14;t<len/2-10;t+=24+r()*14){ const u=(r()-.5)*hw*.9, x=Hz?q[0]+t:q[0]+u, z=Hz?q[1]+u:q[1]+t; if(!other(x,z,k,1)) put(M.drain(),x,z,0); const e=pk([-1,1]), gx=Hz?q[0]+t+7:q[0]+e*(hw-.35), gz=Hz?q[1]+e*(hw-.35):q[1]+t+7; if(!other(gx,gz,k,1)) put(M.grate(),gx,gz,Hz?0:Math.PI/2); } });
   /* cruzamentos: semáforo, placa com o nome das ruas e frades na esquina */
   const HS=STREETS.slice(0,8).map((s,i)=>[s,i]).filter(a=>a[0][2]>a[0][3]).concat([[[0,0,540,15],-1]]), VS=STREETS.slice(0,8).map((s,i)=>[s,i]).filter(a=>a[0][2]<=a[0][3]).concat([[[0,0,15,540],-2]]);
   for(const [h] of HS) for(const [v] of VS){ if(Math.abs(v[0]-h[0])>h[2]/2+1||Math.abs(h[1]-v[1])>v[3]/2+1) continue; const hx=v[2]/2, hz=h[3]/2; let c=0;
     for(const [sx,sz] of [[1,1],[-1,-1],[1,-1],[-1,1]]){ const x=v[0]+sx*(hx+1.1), z=h[1]+sz*(hz+1.1); if(Math.abs(x-h[0])>h[2]/2+3||Math.abs(z-v[1])>v[3]/2+3||blk(x,z,.6)) continue; c++;
-      if(c<=2){ put(M.light(Math.min(5.5,hz+1.2)),x,z,sz>0?Math.PI:0); col(x,z,.16,.16,5.6,0); } else put(M.sign(),x+sx*.2,z+sz*.2,0);
+      if(c<=2){ put(M.light(Math.min(5.5,hz+1.2)),x,z,sz>0?Math.PI:0); col(x,z,.16,.16,5.6,0); } else { put(M.sign(),x+sx*.2,z+sz*.2,0); col(x+sx*.2,z+sz*.2,.1,.1,3.3,0); }
       put(M.frade(),x-sx*.55,z+sz*.9,0); put(M.frade(),x+sx*.9,z-sz*.55,0); } }
   const mt=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.62,metalness:.12});
   Q.forEach((L,i)=>{ if(!L.length) return; const m=new THREE.Mesh(vmerge(L),mt); m.castShadow=m.receiveShadow=true; m.userData.lote=true; m.userData.kit=true; city.g.add(m); }); }
