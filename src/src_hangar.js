@@ -85,7 +85,7 @@ function hgClearGhost(){ if(HNG.ghost){ HNG.ghost.forEach(m=>{ if(m.parent) m.pa
 function hgHover(i){ if(HNG.hover===i) return; HNG.hover=i; hgClearGhost(); const r=HNG.L&&HNG.L[i]; hgBars(r&&!r.own?r:null); if(HNG.step===1&&r&&r.eq&&!r.own&&!r.full){ const V=hgBody(); if(V&&V.parts) HNG.ghost=eqMake(V,r.eq,ghostMat()); } }
 function hgFocus(eq){ const c=eq&&((EQP[eq]&&EQP[eq].cam)||(HEQP[eq]&&HEQP[eq].cam)); if(!c) return; let y=c[0]; const s=Math.sin(HNG.cy); void s; HNG.yaw=y; HNG.pit=c[1]+.08; HNG.dist=c[2]; HNG.look.set(c[3],c[4],c[5]); HNG.idle=-2.2; }
 function hgPick(i){ const r=HNG.L&&HNG.L[i]; if(!r) return; const res=r.go(); HNG.hover=null; hgClearGhost();
-  if(res==='no'){ hgSay('Dinheiro insuficiente'); tone(180,120,.15,'square',.05); } else if(res==='full'){ hgSay('Só cabem 2 especiais. Clique em um montado para trocar'); tone(180,120,.15,'square',.05); } else if(res==='buy'){ if(HNG.step===1) hgFocus(r.eq); } else if(res==='sell') tone(520,300,.12,'triangle',.08); else sfx.buy();
+  if(res==='no'){ hgSay('Dinheiro insuficiente'); tone(180,120,.15,'triangle',.06); } else if(res==='full'){ hgSay('Só cabem 2 especiais. Clique em um montado para trocar'); tone(180,120,.15,'triangle',.06); } else if(res==='buy'){ if(HNG.step===1) hgFocus(r.eq); } else if(res==='sell') tone(520,300,.12,'triangle',.08); else sfx.buy();
   hgRender(); }
 function hgPlace(){ const F=fighters[0], B=F.deck; if(!B||LIVE.mode[0]!=='navio') return; const q=nearVeh(B); if(!q) return; const w=deckPoint(B,q[0],q[1]); F.pos.x=w.x; F.pos.z=w.z; }
 function hgStep(n){ if(n<0||n>2) return; HNG.step=n; HNG.hover=null; hgClearGhost(); if(HNG.warm&&HNG.first) HNG.t=HG_T; hgAim(); hgRender(); tone(700,900,.07,'triangle',.06); }

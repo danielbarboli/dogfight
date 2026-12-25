@@ -533,7 +533,7 @@ function hud(dt){
   setH('utils',uH);
   const st2=[]; if(me.shieldT>0) st2.push('<span style="color:#9cc8ff">ESCUDO</span>'); if(me.markT>0) st2.push('<span style="color:#ff8c80">MARCADO</span>'); if(me.camoT>0) st2.push('<span style="color:#9ef0b8">CAMUFLADO</span>'); if(me.flareT>0) st2.push('<span style="color:#ffd24a">FLARES</span>'); if(me.smokeT>0) st2.push('FUMAÇA');
   $('status').innerHTML=st2.join(' · ');
-  const mw=missiles.some(m=>m.t===me); $('mwarn').style.opacity=mw&&me.alive?(Math.sin(time*14)>0?1:.25):0; if(mw&&me.alive&&time-(me.beepT||-9)>.45){ me.beepT=time; tone(1400,0,.12,'square',.05); }
+  const mw=missiles.some(m=>m.t===me); $('mwarn').style.opacity=mw&&me.alive?(Math.sin(time*14)>0?1:.25):0; if(mw&&me.alive&&time-(me.beepT||-9)>.45){ me.beepT=time; tone(980,0,.11,'triangle',.045); }
   $('spd').textContent=Math.round(me.speed*3.6); $('alt').textContent=Math.max(0,Math.round(me.pos.y-Math.max(0,terrainH(me.pos.x,me.pos.z)))); $('thr').style.width=(me.throttle*100)+'%'; $('boost').style.width=me.boost+'%';
   for(const k in partRows){ const p=me.parts[k], r=partRows[k], f=p.alive?p.hp/p.max:0; r.classList.toggle('lost',!p.alive); const i=r.querySelector('i'); i.style.width=(f*100)+'%'; i.style.background=f>.6?'var(--green)':f>.3?'var(--amber)':'var(--red)'; }
   const ff=me.fuel/me.fuelCap; $('fuel').style.width=(ff*100)+'%'; $('fuel').style.background=ff>.35?'var(--amber)':'var(--red)';

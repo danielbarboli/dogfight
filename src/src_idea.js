@@ -21,7 +21,7 @@ function confTick(dt){ if(BOMB.state!=='dropped'){ CFS.t=0; return; } if((APG.dr
   if(bombsLeft()<2&&R.phase==='play') endRound('D','A POLÍCIA CONFISCOU AS BOMBAS'); }
 
 /* ---------- 3 · cortar o fio: 50% desarma na hora, 50% explode ---------- */
-function wireCut(f){ if(!apgLive()||R.phase!=='play'||!f.alive||f.team!=='D'||!f.defusing) return false; const s=armedS().find(q=>q.by===f&&f.pos.distanceTo(q.pos)<6.5); if(!s||s.cut) return false; s.cut=true; const ok=Math.random()<.5; if(ok){ s.prog=999; if(C4CUR===s) C4.prog=999; feed('✂ '+f.name+' cortou o fio certo!',f.team===player.team?'p':'e'); } else { s.t=.05; if(C4CUR===s) C4.t=.05; feed('✂ '+f.name+' cortou o fio errado…',f.team===player.team?'e':'p'); } if(AC&&!muted) tone(1500,700,.12,'square',.06); return true; }
+function wireCut(f){ if(!apgLive()||R.phase!=='play'||!f.alive||f.team!=='D'||!f.defusing) return false; const s=armedS().find(q=>q.by===f&&f.pos.distanceTo(q.pos)<6.5); if(!s||s.cut) return false; s.cut=true; const ok=Math.random()<.5; if(ok){ s.prog=999; if(C4CUR===s) C4.prog=999; feed('✂ '+f.name+' cortou o fio certo!',f.team===player.team?'p':'e'); } else { s.t=.05; if(C4CUR===s) C4.t=.05; feed('✂ '+f.name+' cortou o fio errado…',f.team===player.team?'e':'p'); } if(AC&&!muted) tone(1100,600,.12,'triangle',.06); return true; }
 function wireBots(){ for(const s of armedS()){ const f=s.by; if(!f||s.cut||f===fighters[0]&&!LIVE.auto||!f.defusing) continue; const need=f.items&&f.items.kit?DEF_KIT:DEF_LIVE; if(s.t<need-s.prog-.4&&s.t<6) wireCut(f); } }
 
 /* ---------- 4 · escombro segura carro ---------- */

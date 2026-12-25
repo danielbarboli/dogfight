@@ -406,7 +406,7 @@ class Fighter{
     if(R.stage==='live'&&this.grounded2){ this.lastG=time; if(this.jumpBuf&&time-this.jumpBuf<.16){ this.jumpBuf=0; jJump(this); } else if(wasAir&&landV<-9) liveLandFx(this,landV); }
     if(this.deck) deckClamp(this); else { const lx=this.pos.x-CITY.x, lz=this.pos.z-CITY.z, dc=Math.hypot(lx,lz); if(dc>326&&!APG.on){ this.pos.x=CITY.x+lx*326/dc; this.pos.z=CITY.z+lz*326/dc; } }
     this.sprinting=!this.in.walk&&!this.in.crouch&&Math.hypot(this.vel.x,this.vel.z)>RUN*.7;
-    if(!this.civ&&!(this.isPlayer&&!this.botCtl)&&this.sprinting&&this.grounded()){ const st=Math.floor(this.walk/Math.PI); if(st!==this.stepN){ this.stepN=st; if(AC&&!muted){ const a=this.isPlayer?.1:Math.min(.22,att(this.pos)*.9); if(a>.015) noise(a,.07,this.isPlayer?420:520,.9,'lowpass',160); } } }
+    if(!this.civ&&!(this.isPlayer&&!this.botCtl)&&this.sprinting&&this.grounded()){ const st=Math.floor(this.walk/Math.PI); if(st!==this.stepN){ this.stepN=st; /* passo de bot: bem mais baixo, no máximo um a cada 0,14 s no total (dez correndo juntos no convés viravam uma metralhadora de bipes) e com o som gravado de passo */ if(AC&&!muted&&time-(Fighter.stT||-9)>.14){ const a=this.isPlayer?.06:Math.min(.06,att(this.pos)*.28); if(a>.012){ Fighter.stT=time; if(!(typeof smp==='function'&&smp(st&1?'stepc1':'stepc2',a*1.6,rand(.92,1.08)))) noise(a*.6,.06,300,.8,'lowpass',120); } } } }
     this.g.rotation.set(0,this.yaw,0);
     // longe da câmera anima menos vezes (economiza CPU sem ninguém perceber)
     const cd2=this.pos.distanceToSquared(camera.position); if(cd2<90000||this===fighters[0]){ this.animT=0; this.animate(dt); } else { this.animT=(this.animT||0)+dt; if(this.animT>=(cd2>640000?.2:.066)){ this.animate(this.animT); this.animT=0; } }
@@ -418,7 +418,7 @@ class Fighter{
   shoot(){
     const W=MWEAP[this.weapon], a=this.ammo[this.weapon];
     if(this.reloadT>0||this.fireT>0) return false;
-    if(a.mag<=0){ this.reload(); if(this.isPlayer) tone(900,0,.04,'square',.03); this.fireT=.2; return false; }
+    if(a.mag<=0){ this.reload(); if(this.isPlayer) tone(620,0,.04,'triangle',.03); this.fireT=.2; return false; }
     if(!this.canShoot()) return false;
     a.mag--; this.shotT=time; this.fireT=1/W.rate; this.shots++; this.kick=1;
     this.eye(_ro); this.aimDir(_rd); const tpv=this.isPlayer&&!this.botCtl&&R.stage==='live'&&!mcam.fp, mine=this.isPlayer&&!this.botCtl; if(tpv) camAim(_ro,_rd);
@@ -436,7 +436,7 @@ class Fighter{
     return true;
   }
   reload(){ const W=MWEAP[this.weapon], a=this.ammo[this.weapon]; if(this.reloadT>0||a.mag>=W.mag||a.res<=0) return; this.reloadT=W.reload; this.scoped=false; this.magEjT=W.reload*.32; if(this.isPlayer) tone(520,0,.05,'square',.03); ejectMag(this); }
-  finishReload(){ const W=MWEAP[this.weapon], a=this.ammo[this.weapon], n=Math.min(W.mag-a.mag,a.res); a.mag+=n; a.res-=n; if(this.isPlayer) tone(760,0,.05,'square',.03); }
+  finishReload(){ const W=MWEAP[this.weapon], a=this.ammo[this.weapon], n=Math.min(W.mag-a.mag,a.res); a.mag+=n; a.res-=n; if(this.isPlayer) tone(560,0,.05,'triangle',.03); }
   switchTo(w){ if(!w){ if(this.isPlayer) alertMsg('VOCÊ SÓ TEM A PISTOLA — COMPRE UMA ARMA NO AQUECIMENTO'); return; } if(this.weapon===w||!this.alive) return; this.reloadT=0; this.scoped=false; this.setWeapon(w); this.fireT=.45; }
   /* ---------- animação ---------- */
   animate(dt){
