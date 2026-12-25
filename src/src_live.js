@@ -524,7 +524,7 @@ function liveObjective0(){ const me=player, T=me.team==='A', m=LIVE.mode[0];
   return m==='aviao'?'DERRUBE QUEM LEVA A BOMBA '+ICO.bomb+' ANTES DA CIDADE':'IMPEÇA A BOMBA DE SER PLANTADA — PROTEJA OS PONTOS A, B E C'; }
 function liveHudExtra(dt){
   const me=fighters[0], m=LIVE.mode[0];
-  if(m==='chao'&&BOMB.state==='carried'&&BOMB.holder===0&&me.alive){ if(nearSiteOK(me)) LIVE.ePrompt=BOMB.prog>0?'PLANTANDO '+Math.round(BOMB.prog/PLANT_T*100)+'% — não se mexa':'Segure <b>E</b> parado para plantar a bomba'; else if(!LIVE.ePrompt) LIVE.ePrompt='Siga o marcador do ponto A, B ou C'; }
+  if(m==='chao'&&BOMB.state==='carried'&&BOMB.holder===0&&me.alive){ if(nearSiteOK(me)) LIVE.ePrompt=BOMB.prog>0?'PLANTANDO '+Math.round(BOMB.prog/PLANT_T*100)+'% — não se mexa':'Segure <b>E</b> parado para plantar a bomba'; else if(!LIVE.ePrompt) LIVE.ePrompt=typeof APG!=='undefined'&&APG.on?'Leve a bomba até o círculo amarelo: usina (praia) ou radar (alto)':'Siga o marcador do ponto A ou B'; }
   setH('obj',liveObjective()); keyPrompt();
   if(!LIVE.siteMk){ LIVE.siteMk=SITES.map(()=>mkMarker('obj','<div class="ring"></div><div class="arr">➤</div><div class="lab"></div>')); LIVE.bombMk=mkMarker('obj','<div class="ring"></div><div class="arr">➤</div><div class="lab"></div>'); LIVE.planeMk=mkMarker('al','<div class="chev">▼</div><div class="arr">➤</div><div class="lab"></div>'); }
   const ref=personAlive(0)?bodyOf(0).pos:camera.position;

@@ -537,7 +537,7 @@ function hud(dt){
   $('spd').textContent=Math.round(me.speed*3.6); $('alt').textContent=Math.max(0,Math.round(me.pos.y-Math.max(0,terrainH(me.pos.x,me.pos.z)))); $('thr').style.width=(me.throttle*100)+'%'; $('boost').style.width=me.boost+'%';
   for(const k in partRows){ const p=me.parts[k], r=partRows[k], f=p.alive?p.hp/p.max:0; r.classList.toggle('lost',!p.alive); const i=r.querySelector('i'); i.style.width=(f*100)+'%'; i.style.background=f>.6?'var(--green)':f>.3?'var(--amber)':'var(--red)'; }
   const ff=me.fuel/me.fuelCap; $('fuel').style.width=(ff*100)+'%'; $('fuel').style.background=ff>.35?'var(--amber)':'var(--red)';
-  $('repst').textContent=me.landState?'NO PORTA-AVIÕES':(hpFrac(me)<.6||ff<.35)?'Pouse no seu PORTA-AVIÕES para consertar':'';
+  $('repst').textContent=me.landState?(me.landState==='apg'||me.landState==='apgland'?'NA BASE AÉREA':'NO PORTA-AVIÕES'):(hpFrac(me)<.6||ff<.35)?'Pouse no seu PORTA-AVIÕES para consertar':'';
   landPanel(me);
   let ft=''; for(let i=feedList.length-1;i>=0;i--){ const f=feedList[i]; f.t-=dt; if(f.t<=0) feedList.splice(i,1); }
   feedList.forEach(f=>{ ft+='<div class="'+f.cls+'">'+f.txt+'</div>'; }); if($('feed').innerHTML!==ft) $('feed').innerHTML=ft;
