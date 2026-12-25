@@ -59,3 +59,10 @@ function houseExtras(){ HEX.done=true; HEX.L.length=0; const hs=new Set(city.hou
 function houseExtraSet(h,off){ h.extOff=off; for(const e of h.ext){ const a=e.P.array; for(let j=0;j<e.idx.length;j++){ const i=e.idx[j]*3; if(off){ a[i]=a[i+1]=a[i+2]=0; } else { a[i]=e.src[j*3]; a[i+1]=e.src[j*3+1]; a[i+2]=e.src[j*3+2]; } } e.P.updateRange.offset=0; e.P.updateRange.count=-1; e.P.needsUpdate=true; } }
 function houseExtraTick(dt){ if(!LIVE.merged) return; if(!HEX.done){ try{ houseExtras(); }catch(e){ console.error('extras',e); HEX.done=true; } } HEX.t-=dt; if(HEX.t>0) return; HEX.t=.2; for(const h of HEX.L){ const off=!h.alive; if(h.extOff!==off) houseExtraSet(h,off); } }
 { const p0=physTick; physTick=function(dt){ p0(dt); houseExtraTick(dt>0?dt:.016); }; }
+
+/* ---------- boneco arremessado tem limite: explosões em sequência somavam empurrões e o corpo saía a 80 m/s (voava o mapa) ---------- */
+{ const k0=knock; knock=function(f,vx,vy,vz,by,T,dmg){ const hv=Math.hypot(vx,vz); if(hv>24){ vx*=24/hv; vz*=24/hv; } if(vy>14) vy=14; const r=k0(f,vx,vy,vz,by,T,dmg); const b=f&&f.rag&&f.rag.b; if(b&&b.v){ const s=b.v.length(); if(s>27) b.v.multiplyScalar(27/s); } return r; }; }
+/* ---------- motorista cabe no jipe: sentado ele encolhe um pouco (antes a cabeça passava muito do para-brisa) ---------- */
+{ const i0=carIn; carIn=function(f,b){ const r=i0(f,b); if(r&&f.g&&!f.sc0){ f.sc0=f.g.scale.x; f.g.scale.setScalar(f.sc0*.8); } return r; };
+  const o0=carOut; carOut=function(f,fly){ o0(f,fly); if(f&&f.sc0&&!f.car){ f.g.scale.setScalar(f.sc0); f.sc0=0; } };
+  const l0=liveUpdate; liveUpdate=function(dt){ l0(dt); for(const f of fighters) if(f.sc0&&!f.car&&f.g){ f.g.scale.setScalar(f.sc0); f.sc0=0; } }; }
