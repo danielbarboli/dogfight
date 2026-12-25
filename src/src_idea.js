@@ -91,3 +91,9 @@ function carWreckTick(dt){ CWK.t-=dt; const scan=CWK.t<=0; if(scan) CWK.t=.1; fo
 
 /* tempo fechado: o sol perde força e a imagem escurece um pouco junto com o véu do céu */
 { const n0=nightApply; nightApply=function(){ n0.apply(this,arguments); const d=typeof WTH!=='undefined'&&WTH.dim||0; if(d>0){ sun.intensity*=1-.5*d; if(FX.fin) FX.fin.uniforms.ex.value*=1-.1*d; } }; }
+
+/* ---------- onda de explosão estoura as janelas dos prédios em volta (sem dano de estrutura): cacos voam para longe do estouro ---------- */
+const GLS={t:0,V:new V3()};
+{ const e3=explode; explode=function(p,sc){ e3(p,sc); if(R.stage!=='live'||!(sc>=.7)||time<GLS.t||typeof wGlass!=='function') return; GLS.t=time+.3; let n=0; const lx=p.x-CITY.x, lz=p.z-CITY.z, gy=ZY(p.x);
+    for(const h of city.houses){ if(!h.alive||!h.hx||!h.h||h.bas) continue; const dx=lx-h.x, dz=lz-h.z, d=Math.max(Math.abs(dx)-h.hx,Math.abs(dz)-h.hz); if(d<5||d>26*Math.min(1.8,sc)) continue; const l=Math.hypot(dx,dz)||1;
+      GLS.V.set(CITY.x+h.x+clamp(dx,-h.hx,h.hx),gy+clamp(p.y-gy+rand(0,7),3,Math.max(3,h.h-2)),CITY.z+h.z+clamp(dz,-h.hz,h.hz)); wGlass(GLS.V,h.tower?7:4,{x:dx/l,z:dz/l}); if(++n>=3) break; } }; }

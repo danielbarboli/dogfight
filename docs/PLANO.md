@@ -12,17 +12,21 @@ Regra de cada etapa: editar `src/`, montar com `python3 build/assemble.py`, conf
 ## Etapa 2 — Física dos prédios (src_ruin.js, src_demol.js, src_tko.js)
 - [feito] Bloco que acorda e para no mesmo lugar mais de duas vezes vira lasca (não fica em laço).
 - [já existia] Dano por bloco, tombo para o lado do impacto, vizinho atingido pelo tombo, esmagamento, poeira, monte de entulho.
-- [a fazer] Vidro estourando com onda de explosão, fogo que sobe de andar, hangar caindo em blocos (usar `wreckBuild` no lugar de `hangFall`), torres da usina e antena do radar em etapas, poste e árvore caindo.
+- [feito] Onda de explosão estoura janelas dos prédios em volta (até 3 por explosão).
+- [já existia] Hangar se desfaz em chapas e deixa ruína queimando.
+- [a fazer] Fogo que sobe de andar, torres da usina e antena do radar em etapas, poste e árvore caindo.
 - Teste: tests/tRuin2.js, tests/tFloat.js, tests/tDemol.js.
 
 ## Etapa 3 — Gráficos da cidade (src_world.js, src_altop.js, src_alto.js)
 - [feito] Mobiliário de rua na praia (398 peças, 4 malhas, com colisor).
-- [a fazer] Relevo de fachada: molduras, peitoris e portas como geometria no grupo da casa antes do `batchCity` (entram sozinhos no lote e na demolição); mobiliário na vila; meio-fio; marcas de bala e poeira de pneu.
+- [feito] Relevo de fachada nos prédios por mapa de normais gerado do desenho de vidro/parede (sem geometria nova, não pesa na demolição).
+- [a fazer] mobiliário na vila; meio-fio; marcas de bala e poeira de pneu.
 - Teste: prints st1–st4 e k1–k7, tests/tWalk.js, tests/tDrive.js.
 
 ## Etapa 4 — Desempenho (src_perf.js, src_base.js)
 - [feito] Sombra renovada com menos frequência em voo alto.
-- [a fazer] Congelar matrizes de objetos parados, teto de partículas por FPS, pré-aquecer primeira explosão e paraquedas, modos de qualidade.
+- [já existia] Qualidade automática por FPS (nitidez, sombra, vegetação) e matrizes de bonecos distantes congeladas.
+- [a fazer] Teto de partículas por FPS, pré-aquecer primeira explosão e paraquedas, escolha manual de qualidade no menu.
 - Medida: tools/prof.js aqui; no PC do Daniel, print do F3.
 
 ## Etapa 5 — Jogabilidade (src_melee.js, src_crew.js, src_idea.js, src_apg.js)
