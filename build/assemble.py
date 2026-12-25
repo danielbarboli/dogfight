@@ -127,7 +127,7 @@ Object.assign(sfx,{
   whistle(p){ tone(1700,420,3.2,'sine',.08*Math.max(.3,att(p))); },
   heal(){ tone(660,0,.25,'triangle',.12); tone(990,0,.35,'triangle',.1,.12); },
   buy(){ tone(880,1320,.12,'square',.05); },
-  horn(){ tone(220,0,.5,'square',.06); tone(330,0,.6,'square',.05,.08); },
+  horn(){ tone(196,0,.55,'triangle',.05); tone(294,0,.6,'sine',.035,.08); },
   moo(p){ const a=Math.min(.12,att(p)*.25); if(a<.01) return; tone(170,120,.9,'sawtooth',a); tone(85,70,.9,'triangle',a*.8); },
   flare(p){ noise(.35*att(p),.5,3000,.7,'highpass'); tone(900,300,.4,'square',.04); },
   missile(p){ noise(.5*att(p),1.2,1800,.6,'bandpass',400); },

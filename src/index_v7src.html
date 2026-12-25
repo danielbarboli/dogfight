@@ -346,7 +346,7 @@ function noise(vol,dur,freq,q,type,sweep){
     s.connect(f); f.connect(g); g.connect(master); s.start(now); s.stop(now+dur+.05);
   }catch(e){}
 }
-const att=(p)=>1/(1+camera.position.distanceTo(p)/160);
+/* volume pela distância: cai rápido de verdade (antes, tiro a 800 m ainda chegava com 17% do volume e combate aéreo distante soava ao lado) */ const att=(p)=>{ const d=camera.position.distanceTo(p); if(d>1100) return 0; const e=Math.max(0,d-35); /* até 35 m (a própria aeronave vista de trás) fica como era */ return 1/((1+Math.min(d,35)/160)*(1+e/45+(e/150)*(e/150))); }, attB=(p)=>{ const d=camera.position.distanceTo(p); return 1/(1+d/120+(d/420)*(d/420)); };
 const sfx={
   gun(p,big){ noise((big?.45:.16)*att(p),big?.16:.06,big?440:950,1.1,'bandpass',big?180:420); },
   boom(p,sc){ const a=att(p); noise(.9*a*Math.min(1.6,sc),1.4,900,.8,'lowpass',60); },
