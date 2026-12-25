@@ -32,3 +32,30 @@ function mxTick(){ if(frameId<MXS.t) return; MXS.t=frameId+20; let k=0, far=0, d
     const o=f.robot&&f.robot.userData.one; if(o&&o.s.visible&&!o.det){ o.det=[]; for(const p of o.parts){ if(p.parent&&!p.children.length&&!p.visible){ o.det.push([p,p.parent]); p.parent.remove(p); } } } if(o&&o.det) det+=o.det.length; } MXS.far=far; MXS.det=det; }
 { const r0=robotOne; robotOne=function(m,on){ const o=m&&m.userData.one; if(o&&o.det&&!on){ for(const q of o.det) q[1].add(q[0]); o.det=null; r0(m,on); m.updateMatrixWorld(true); return; } r0(m,on); };
   const u1=updateCamera; updateCamera=function(dt){ u1.apply(this,arguments); try{ mxTick(); }catch(e){ if(!MXS.err){ MXS.err=1; console.error('matrizes',e); } } }; }
+
+/* ---------- malhas instanciadas que dividem material: se uma ganha cor por cópia, todas precisam ter ----------
+   O three r128 compila o material "com cor por cópia" e depois tenta ler essa cor em TODAS as malhas que usam o mesmo material.
+   A que não tinha derrubava o desenho do quadro inteiro (tela congelada / objetos sumindo) — acontecia ao pintar um caixote, banco etc. */
+{ const P=THREE.InstancedMesh.prototype, s0=P.setColorAt;
+  const fill=m=>{ const a=new Float32Array(m.instanceMatrix.count*3).fill(1); m.instanceColor=new THREE.InstancedBufferAttribute(a,3); };
+  P.setColorAt=function(i,c){ if(this.instanceColor===null){ const mt=this.material; if(mt&&!Array.isArray(mt)){ mt.userData.icor=true; } fill(this); } return s0.call(this,i,c); };
+  P.onBeforeRender=function(r,s,c,g,m){ if(this.instanceColor===null&&m&&m.userData&&m.userData.icor) fill(this); }; }
+
+/* ---------- o que mora pendurado na casa cai junto com ela ----------
+   Mastro de antena, cartaz de parede, letreiro fundido em malha da cidade… nada disso faz parte do lote da casa,
+   então ficava parado no ar depois do desabamento. Aqui cada casa ganha a lista dos triângulos "de fora" que
+   estão dentro da coluna dela; quando a casa morre eles somem, quando a rodada recomeça eles voltam. */
+const HEX={done:false,L:[],t:0};
+function houseExtras(){ HEX.done=true; HEX.L.length=0; const hs=new Set(city.houses.map(h=>h.g)), M=[]; const take=o=>{ if(!o.isMesh||o.isSkinnedMesh||o.isInstancedMesh||o.userData.lote||!o.visible||!o.geometry||!o.geometry.attributes.position) return; const P=o.geometry.attributes.position; if(P.data||P.count>70000||P.count<3) return; M.push(o); };
+  for(const R0 of [scene,city.g,city.g2]){ if(!R0) continue; for(const o of R0.children){ if(hs.has(o)||o===city.g||o===city.g2) continue; if(o.isMesh) take(o); else if(o.isGroup&&(R0!==scene)&&o.children.length<=14&&!o.userData.roof&&o.position.lengthSq()<1e-6) o.children.forEach(take); } }
+  const H=city.houses.filter(h=>h.hx&&h.segs&&h.segs.length&&h!==USINA.h&&h!==RADAR.h).map(h=>{ const cx=CITY.x+h.x, cz=CITY.z+h.z, y0=ZY(cx); return {h,cx,cz,hx:h.hx+.9,hz:h.hz+.9,lo:y0+2.5,hi:y0+(h.h||9)+26,ext:[]}; });
+  const v=new THREE.Vector3(); for(const o of M){ o.updateMatrixWorld(true); const g=o.geometry, P=g.attributes.position, a=P.array, n=P.count, W=new Float32Array(n*3), own=new Int16Array(n).fill(-1); let any=false;
+    for(let i=0;i<n;i++){ v.set(a[i*3],a[i*3+1],a[i*3+2]).applyMatrix4(o.matrixWorld); W[i*3]=v.x; W[i*3+1]=v.y; W[i*3+2]=v.z; for(let k=0;k<H.length;k++){ const q=H[k]; if(Math.abs(v.x-q.cx)<q.hx&&Math.abs(v.z-q.cz)<q.hz&&v.y>q.lo&&v.y<q.hi){ own[i]=k; any=true; break; } } }
+    if(!any) continue; const ix=g.index?g.index.array:null, nt=(ix?ix.length:n)/3, bad=new Uint8Array(n);
+    for(let t=0;t<nt;t++){ const i0=ix?ix[t*3]:t*3, i1=ix?ix[t*3+1]:t*3+1, i2=ix?ix[t*3+2]:t*3+2; if(own[i0]<0||own[i0]!==own[i1]||own[i0]!==own[i2]){ if(ix){ bad[i0]=bad[i1]=bad[i2]=1; } else { own[i0]=own[i1]=own[i2]=-1; } } }
+    const by=new Map(); for(let i=0;i<n;i++){ if(own[i]<0||bad[i]) continue; let L=by.get(own[i]); if(!L) by.set(own[i],L=[]); L.push(i); }
+    by.forEach((L,k)=>{ if(L.length<3) return; const src=new Float32Array(L.length*3); L.forEach((i,j)=>{ src[j*3]=a[i*3]; src[j*3+1]=a[i*3+1]; src[j*3+2]=a[i*3+2]; }); H[k].ext.push({P,idx:Uint32Array.from(L),src}); }); }
+  for(const q of H) if(q.ext.length){ q.h.ext=q.ext; q.h.extOff=false; HEX.L.push(q.h); } }
+function houseExtraSet(h,off){ h.extOff=off; for(const e of h.ext){ const a=e.P.array; for(let j=0;j<e.idx.length;j++){ const i=e.idx[j]*3; if(off){ a[i]=a[i+1]=a[i+2]=0; } else { a[i]=e.src[j*3]; a[i+1]=e.src[j*3+1]; a[i+2]=e.src[j*3+2]; } } e.P.updateRange.offset=0; e.P.updateRange.count=-1; e.P.needsUpdate=true; } }
+function houseExtraTick(dt){ if(!LIVE.merged) return; if(!HEX.done){ try{ houseExtras(); }catch(e){ console.error('extras',e); HEX.done=true; } } HEX.t-=dt; if(HEX.t>0) return; HEX.t=.2; for(const h of HEX.L){ const off=!h.alive; if(h.extOff!==off) houseExtraSet(h,off); } }
+{ const p0=physTick; physTick=function(dt){ p0(dt); houseExtraTick(dt>0?dt:.016); }; }
