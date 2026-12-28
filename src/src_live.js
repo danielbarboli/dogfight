@@ -71,7 +71,8 @@ function deckClamp(f){ const B=f.deck; if(!B) return; if(f.sea){ manOverboard(f,
   if(x!==_dk.x||z!==_dk.z){ deckWorld(B,x,z,_dk); f.pos.x=_dk.x; f.pos.z=_dk.z; } }
 function deckPoint(B,lx,lz){ const v=new V3(0,B.deckY,0); deckWorld(B,lx,lz,v); return v; }
 /* vagas: atrás do ponto de alinhamento, dos dois lados da pista (bombordo primeiro) */
-const PARK=[[-18,104],[18,104],[-18,60],[18,60],[-18,18],[18,18],[0,-26]], HPARK=[[-22,-60],[22,-60],[-22,-110],[22,-110],[-22,-160],[22,-160]], LINEUP_Z=14, BOW_Z=-322, VR=58;
+const PARK=[[-18,104],[18,104],[-18,60],[18,60],[-18,18],[18,18],[0,-26]], HPARK=[[-18,-60],[18,-96],[-18,-132],[18,-168],[-18,-204],[18,-240]] /* o rotor tem 42 m e o convés 78 m de largura: duas vagas lado a lado não cabem,
+     os discos se cruzavam. Em zigue-zague a distância entre vizinhos fica em 50 m e nenhum disco encosta no outro */, LINEUP_Z=14, BOW_Z=-322, VR=58;
 const VPRICE={aviao:1200,heli:600};
 function parkDeckHeli(i,k){ const H=helis[i], B=BASES[planes[i].team], sl=HPARK[Math.min(k,HPARK.length-1)]; H.team=planes[i].team; H.sc=HELI_SC;
   const pos=deckPoint(B,sl[0],sl[1]); pos.y=B.deckY+2.15*HELI_SC+.05; const yaw=Math.atan2(-B.dir.x,-B.dir.z);

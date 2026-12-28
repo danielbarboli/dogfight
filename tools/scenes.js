@@ -619,3 +619,32 @@ exports.calc=`{ const R=[]; let ruim=0, n=0; const W=1.2;
       if(livre<W){ ruim++; if(R.length<10) R.push('rua '+k+' em '+(cx|0)+','+(cz|0)+' sobra '+livre.toFixed(2)+'m'); } } });
   console.log('#calc trechos medidos '+n+' | abaixo de 1,2 m livres: '+ruim+' ('+Math.round(ruim/n*100)+'%)');
   if(R.length) console.log('#calc piores: '+R.join(' | ')); }`;
+/* F1: aeronaves paradas que se sobrepõem (asa dentro de asa) */
+exports.conv=`{ const L=[]; const box=o=>{ const b=new THREE.Box3(); o.updateMatrixWorld(true); b.setFromObject(o); return b; };
+  const A=[]; planes.forEach((p,i)=>{ if(p.root&&p.root.visible) A.push(['aviao'+i,p.root,p.pos]); }); helis.forEach((h,i)=>{ if(h.root&&h.root.visible) A.push(['heli'+i,h.root,h.pos||h.root.position]); });
+  const B=A.map(a=>[a[0],box(a[1]),a[2],a[0][0]==='h']);
+  /* heli é disco: compara por raio. Avião girado incha a caixa alinhada aos eixos, então encolhe 25% */
+  const rad=e=>Math.max(e[1].max.x-e[1].min.x,e[1].max.z-e[1].min.z)/2*(e[3]?1:.75);
+  for(let i=0;i<B.length;i++) for(let j=i+1;j<B.length;j++){ const a=B[i], b=B[j]; if(a[1].max.y<b[1].min.y||b[1].max.y<a[1].min.y) continue;
+    const d=Math.hypot(a[2].x-b[2].x,a[2].z-b[2].z), s2=rad(a)+rad(b);
+    if(d<s2) L.push(a[0]+' x '+b[0]+' a '+d.toFixed(1)+' m, precisam de '+s2.toFixed(1)+' m em '+(a[2].x|0)+','+(a[2].z|0)); }
+  console.log('#conv aeronaves visiveis '+B.length+' | pares sobrepostos '+L.length);
+  L.slice(0,12).forEach(s=>console.log('#conv  '+s)); }`;
+exports.deck=`{ const B=BASES[planes[0].team]; const b=new THREE.Box3(); B.g.updateMatrixWorld(true); b.setFromObject(B.g);
+  const p0=deckPoint(B,0,0), pz=deckPoint(B,0,100), px=deckPoint(B,100,0);
+  console.log('#deck caixa mundo x '+(b.min.x|0)+'..'+(b.max.x|0)+' z '+(b.min.z|0)+'..'+(b.max.z|0)+' y '+b.max.y.toFixed(1));
+  console.log('#deck ponto 0,0 -> '+[p0.x|0,p0.y|0,p0.z|0]+' | 0,100 -> '+[pz.x|0,pz.z|0]+' | 100,0 -> '+[px.x|0,px.z|0]);
+  const used=[]; planes.forEach((p,i)=>{ if(p.parkL) used.push(i+':'+p.parkL); }); console.log('#deck vagas usadas: '+used.join(' '));
+  console.log('#deck avioes por time '+planes.filter(p=>p.team===planes[0].team).length+' helis '+helis.length+' PARK '+PARK.length+' HPARK '+HPARK.length); }`;
+exports.conv2=`{ const b=new THREE.Box3(); const f=(o)=>{ o.updateMatrixWorld(true); b.setFromObject(o); return [(b.max.x-b.min.x).toFixed(1),(b.max.z-b.min.z).toFixed(1)]; };
+  [16,18].forEach(i=>{ const p=planes[i]; console.log('#c2 aviao'+i+' tam '+f(p.root)+' pos '+[p.pos.x|0,p.pos.z|0]+' vaga '+p.parkL+' visivel '+p.root.visible+' vivo '+p.alive+' modo '+LIVE.mode[i]); });
+  [13,15].forEach(i=>{ const h=helis[i]; console.log('#c2 heli'+i+' tam '+f(h.root)+' pos '+[h.root.position.x|0,h.root.position.z|0]+' visivel '+h.root.visible+' sc '+h.sc); }); }`;
+exports.hud1=`{ takePlane(0,0); }`+RUN(40)+`{ const me=planes[0]; if(me&&me.parts){ me.parts.wingL.hp=me.parts.wingL.max*.12; me.parts.engine.hp=me.parts.engine.max*.62; me.parts.tail.alive=false; me.parts.tail.hp=0; me.fuel=me.fuelCap*.45; } }`+RUN(6)+`{ console.log('#hud modo '+pMode()+' vivo '+planes[0].alive); }`;
+/* F2: conta elementos de texto visíveis na interface */
+exports.txt=`{ const H=document.getElementById('hud'); let n=0, chars=0; const L=[];
+  const vis=e=>{ let q=e; while(q&&q!==document.body){ const st=getComputedStyle(q); if(st.display==='none'||st.visibility==='hidden'||+st.opacity===0) return false; q=q.parentElement; } return true; };
+  H.querySelectorAll('*').forEach(e=>{ if(e.children.length) return; const t=(e.textContent||'').trim(); if(!t||!vis(e)) return; n++; chars+=t.length; if(L.length<14) L.push(t.slice(0,22)); });
+  console.log('#txt elementos de texto visiveis '+n+' | caracteres '+chars);
+  console.log('#txt '+L.join(' | ')); }`;
+exports.hud2=`{ const me=planes[0]; console.log('#h2 pvTick '+(typeof pvTick)+' ok '+(typeof PVU!=='undefined'?PVU.ok:'-')+' partes '+(typeof PVU!=='undefined'&&PVU.P?Object.keys(PVU.P).join(','):'-'));
+  if(typeof PVU!=='undefined'&&PVU.P){ for(const k of ['wingL','wingR','tail','engine']){ const g=PVU.P[k]; if(!g) continue; const m=g.mats&&g.mats[0]; console.log('#h2 '+k+' hp '+(me.parts[k].hp/me.parts[k].max).toFixed(2)+' visivel '+g.group.visible+' cor '+(m&&m.m?m.m.color.getHexString():'-')+' base '+(m&&m.base?m.base.getHexString():'-')); } } }`;

@@ -11,6 +11,9 @@ function tkoHit(p){ const x=p.pos.x, z=p.pos.z, y=CITY.y; if(!inBase(x,z,-3)) re
   for(const o of COL){ if(o.dyn||o.y1<y+1.6||o.y0>y+5) continue; if(Math.abs(o.x-x)<o.hx+3.6&&Math.abs(o.z-z)<o.hz+3.6) return 'BATEU!'; }
   for(let k=0;k<BSLOT.length;k++){ if(APG.taken[k]>=0) continue; if(Math.hypot(BSLOT[k][0]-x,BSLOT[k][1]-z)<8.2) return 'BATEU NUM AVIÃO ESTACIONADO'; }
   for(const b of DYN){ if(b.gone) continue; if(Math.abs(b.p.y-y-2)<4&&Math.hypot(b.p.x-x,b.p.z-z)<(b.car?5.4:4)) return b.car?'BATEU NUM CARRO':'BATEU NUMA CAIXA'; }
+  /* o taxi batia em avião que estava decolando, mas atravessava helicóptero parado e avião frio no convés: era o que passava asa dentro de asa */
+  for(const h of helis){ if(!h||!h.root||!h.root.visible||h===helis[0]&&pMode&&false) continue; const hp=h.root.position; if(Math.abs(hp.y-y)>6) continue; if(Math.hypot(hp.x-x,hp.z-z)<13) return 'BATEU NUM HELICÓPTERO'; }
+  for(let j=0;j<planes.length;j++){ const q=planes[j]; if(q===p||!q.root||!q.root.visible||q.landState!=='cold') continue; if(Math.hypot(q.pos.x-x,q.pos.z-z)<12) return 'BATEU NUM AVIÃO PARADO'; }
   for(let j=1;j<planes.length;j++){ const q=planes[j]; if(!q.alive||LIVE.mode[j]!=='aviao'||!(q.landState==='apg'||q.landState==='apgland')) continue; if(Math.hypot(q.pos.x-x,q.pos.z-z)<9){ try{ explode(q.pos.clone(),.8); q.alive=false; q.root.visible=false; q.landState=null; setMode(j,'chao',{pos:q.pos.clone().setY(y+1),hp:40,why:'colisão na pista'}); }catch(e){} return 'COLISÃO NA PISTA!'; } }
   return null; }
 function tkoTick(p,dt){ const T=p.tko, y0=CITY.y+.4+BPH, st=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0), V=TKO.V; T.t+=dt;
@@ -102,3 +105,40 @@ function optBuild(){ if(OPT.el) return OPT.el; const st=document.createElement('
   for(const ev of ['mousedown','mouseup','click','keydown']) d.addEventListener(ev,e=>e.stopPropagation()); return d; }
 function optToggle(on){ const d=optBuild(); OPT.open=on===undefined?!OPT.open:on; d.style.display=OPT.open?'block':'none'; if(OPT.open){ OPT.sens=mouse.sens; OPT.inv=invert; OPT.sync(); try{ if(document.pointerLockElement) document.exitPointerLock(); }catch(e){} } }
 addEventListener('keydown',e=>{ if(e.code==='KeyO'&&!e.repeat&&!(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))) optToggle(); else if(e.code==='Escape'&&OPT.open) optToggle(false); else if(e.code==='BracketLeft'||e.code==='BracketRight'||e.code==='KeyM') setTimeout(()=>{ OPT.sens=mouse.sens; if(e.code==='KeyM') optApply(); else optSave(); },0); });
+
+/* a linha de controles do painel de voo aparece e some: dica serve na primeira decolagem, depois é texto ocupando tela */
+{ const IH={t:0}; const u6=liveUpdate; liveUpdate=function(dt){ u6(dt); const e=document.getElementById('ihint'); if(!e) return;
+    if(pMode()==='plane'){ IH.t+=dt; e.classList.toggle('off',IH.t>14);
+      /* dentro do avião o cartão de controles do boneco não serve para nada e é o maior bloco de texto da tela */
+      const h=document.getElementById('hint'); if(h&&h.style.opacity!=='0'&&/WASD|anda/.test(h.innerHTML)) h.style.opacity=0;
+    } else { IH.t=0; e.classList.remove('off'); } }; }
+
+/* ---------- o estado do avião é o próprio avião, em 3D, no canto da tela ----------
+   Um desenho chapado não lê como avião. Aqui roda um segundo renderizador pequeno (126x106), com um modelo
+   próprio feito pela mesma fábrica do avião de verdade: materiais separados, então dá para pintar a parte
+   machucada sem encostar no avião que o jogador pilota. O modelo copia a inclinação real, então o painel
+   serve de horizonte artificial e de estado de dano ao mesmo tempo. */
+const PVU={ok:0,t:0,R:null,S:null,C:null,g:null,P:null,e:new THREE.Euler(),q:new THREE.Quaternion(),c:new THREE.Color()};
+function pvInit(){ const cv=document.getElementById('pcv'); if(!cv||typeof buildParts!=='function') return false;
+  const R=new THREE.WebGLRenderer({canvas:cv,alpha:true,antialias:true,powerPreference:'low-power'});
+  R.setPixelRatio(Math.min(2,devicePixelRatio||1)); R.setSize(126,106,false); R.outputEncoding=THREE.sRGBEncoding; R.toneMapping=THREE.ACESFilmicToneMapping; R.toneMappingExposure=1.15;
+  const S=new THREE.Scene(), C=new THREE.PerspectiveCamera(30,126/106,1,120);
+  C.position.set(0,7.2,17.6); C.lookAt(0,.1,-.2);
+  S.add(new THREE.HemisphereLight(0xcfe6ff,0x20252c,.85));
+  const d=new THREE.DirectionalLight(0xfff2d8,1.5); d.position.set(4,7,6); S.add(d);
+  const d2=new THREE.DirectionalLight(0x7fb0ff,.6); d2.position.set(-5,1,-4); S.add(d2);
+  const g=new THREE.Group(); const P=buildParts(TEAMCOL[player&&player.team==='D'?'D':'A']);
+  for(const k in P) g.add(P[k].group); g.scale.setScalar(.88); g.position.set(0,.2,.4); S.add(g);
+  PVU.R=R; PVU.S=S; PVU.C=C; PVU.g=g; PVU.P=P; PVU.ok=1; return true; }
+function pvTick(me){ if(!PVU.ok&&!pvInit()) { PVU.ok=-1; return; } if(PVU.ok<0) return;
+  const P=PVU.P;
+  for(const k in P){ const r=me.parts[k]; if(!r) continue; const f=r.alive?Math.max(0,r.hp/r.max):0, g=P[k].group;
+    g.visible=r.alive; if(!r.alive) continue;
+    /* escurece em vez de avermelhar: tinta vermelha sobre avião vermelho não lia nada, e queimado lê em qualquer pintura */
+    const c=PVU.c.setHex(0x241e1b), k2=f>.8?0:(1-f)*.92;
+    for(const q of P[k].mats){ if(!q||!q.m) continue; q.m.color.copy(q.base||WHITE1).lerp(c,k2); if(q.m.emissive&&!q.panel){ q.m.emissive.setHex(f<.3?0x4a1008:0x000000); q.m.emissiveIntensity=f<.3?.55+Math.sin(time*7)*.25:0; } } }
+  /* inclinação real sem o rumo: vira horizonte artificial */
+  PVU.e.setFromQuaternion(me.q,'YXZ'); PVU.e.y=0; PVU.q.setFromEuler(PVU.e); PVU.g.quaternion.copy(PVU.q);
+  const pr=P.engine&&P.engine.prop; if(pr) pr.rotation.z+=(me.rpm||0)*.9+.08;
+  PVU.R.render(PVU.S,PVU.C); }
+const WHITE1=new THREE.Color(0xffffff);

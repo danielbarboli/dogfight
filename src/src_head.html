@@ -60,14 +60,16 @@ html,body{margin:0;height:100%;background:#0b1522;overflow:hidden;font-family:ui
 #land .lt{color:#46ff8c;letter-spacing:.14em;font-size:11px;margin-bottom:2px}#land .big{font-size:15px;font-weight:700;color:#fff}
 #land .ok{color:#7dffb0}#land .no{color:#ffb4a8}#land .sm{font-size:10px;opacity:.7}#land b{color:var(--amber)}
 .mk.en.mark .brk{border-color:#ff9a3c;box-shadow:0 0 14px rgba(255,140,40,.9)}
-#dmg{left:14px;bottom:14px;width:220px}
-#dmg .t{font-size:11px;opacity:.7;margin-bottom:6px}
+#dmg{left:14px;bottom:14px;width:126px;padding:8px 6px 6px}
+#pcv{width:126px;height:106px;display:block;margin:-4px auto -2px}
+#fwrap{height:4px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden;margin:2px 4px 0}
+#fwrap i{display:block;height:100%;width:100%;background:#8ee6a0;transition:width .3s,background .3s}
 #repst{font-size:10px;color:#46ff8c;margin-top:6px;min-height:12px}
 .pr{display:grid;grid-template-columns:78px 1fr;gap:8px;align-items:center;margin:3px 0;font-size:11px}
 .pr .bar{margin:0;min-width:0}
 .pr.lost span{color:var(--red);text-decoration:line-through}
 .pr.lost .bar i{width:0!important}
-#inst{left:50%;bottom:14px;transform:translateX(-50%);text-align:center;min-width:280px}
+#inst{left:50%;bottom:14px;transform:translateX(-50%);text-align:center;min-width:220px;padding:8px 12px}
 #radar{position:absolute;right:14px;bottom:14px;width:170px;height:170px;border-radius:50%;background:rgba(8,14,24,.6);border:1px solid rgba(255,255,255,.18)}
 #alert{position:absolute;left:50%;top:21%;transform:translateX(-50%);font-size:22px;font-weight:700;letter-spacing:.12em;color:var(--red);text-shadow:0 2px 12px rgba(0,0,0,.7);opacity:0;transition:opacity .25s;text-align:center;white-space:nowrap}
 #alert.show{opacity:1}
@@ -134,8 +136,8 @@ html,body{margin:0;height:100%;background:#0b1522;overflow:hidden;font-family:ui
 <div id="cross"></div><div id="hm"></div><div id="lead" style="display:none"></div><div id="mouse"></div><div id="lockhint">Clique para mirar com o mouse</div>
 <div id="marks"></div>
 <div id="spec"></div>
-<div id="dmg" class="pan"><div class="t">ESTADO DO AVIÃO</div><div id="parts"></div><div class="pr" style="margin-top:7px"><span>Combustível</span><div class="bar"><i id="fuel"></i></div></div><div id="repst"></div></div>
-<div id="inst" class="pan"><div class="ig"><div class="iv"><span id="spd">0</span><small>km/h</small><em>VELOCIDADE</em></div><div class="im"><div class="il"><span>MOTOR</span><b id="thrp">0%</b></div><div class="bar seg"><i id="thr" style="width:60%"></i></div><div class="il"><span>TURBO</span><span class="k">SHIFT</span></div><div class="bar tb"><i id="boost"></i></div><div class="ik"><span class="k">R</span> acelera <span class="k">X</span> reduz</div></div><div class="iv"><span id="alt">0</span><small>m</small><em>ALTITUDE</em></div></div></div>
+<div id="dmg" class="pan"><canvas id="pcv" width="252" height="212"></canvas><div id="fwrap"><i id="fbar"></i></div><div id="repst"></div></div></div>
+<div id="inst" class="pan"><div class="ig"><div class="iv"><span id="spd">0</span><small>km/h</small></div><div class="im"><div class="bar seg"><i id="thr" style="width:60%"></i><b id="thrp">0%</b></div><div class="bar tb"><i id="boost"></i></div></div><div class="iv"><span id="alt">0</span><small>m</small></div></div><div class="ik" id="ihint"><span class="k">R</span> acelera <span class="k">X</span> reduz <span class="k">SHIFT</span> turbo</div></div>
 <canvas id="radar" width="170" height="170"></canvas>
 <div id="stp" class="pan"></div>
 </div>
@@ -377,17 +379,19 @@ html,body{font-family:"Inter","Segoe UI",system-ui,-apple-system,Roboto,sans-ser
 
 /* ---- instrumentos do avião, pré-voo, vida do soldado, cartão de controles ---- */
 #inst{min-width:430px!important;padding:10px 16px!important;border-radius:16px!important;background:linear-gradient(180deg,rgba(14,20,30,.78),rgba(6,9,14,.84))!important;border:1px solid rgba(255,255,255,.12)!important;box-shadow:0 12px 34px rgba(0,0,0,.4)}
-#inst .ig{display:grid;grid-template-columns:104px 1fr 104px;gap:14px;align-items:center}
+#inst .ig{display:grid;grid-template-columns:62px 1fr 62px;gap:12px;align-items:center}
 #inst .iv{display:flex;flex-direction:column;align-items:center;line-height:1}
-#inst .iv span{font-size:30px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums;letter-spacing:0}
-#inst .iv small{font-size:10px;opacity:.6;margin-top:2px}
+#inst .iv span{font-size:19px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums;letter-spacing:0}
+#inst .iv small{font-size:9px;opacity:.5;margin-top:1px}
+#inst .bar.seg{position:relative}#inst #thrp{position:absolute;right:4px;top:50%;transform:translateY(-50%);font-size:9px;font-weight:800;color:#07121f;mix-blend-mode:screen}
 #inst .iv em{font-style:normal;font-size:9px;letter-spacing:.16em;color:#ffc94a;margin-top:5px}
 #inst .il{display:flex;justify-content:space-between;align-items:center;font-size:9.5px;letter-spacing:.14em;opacity:.85;margin-top:3px}
 #inst .il b{font-size:12px;color:#ffc94a;letter-spacing:0}
 #inst .bar{height:9px!important;margin-top:3px;border-radius:5px!important;background:rgba(255,255,255,.1)}
 #inst .bar.seg i{background:linear-gradient(90deg,#46d67a,#ffc83a 72%,#ff6a3c)!important;border-radius:5px}
 #inst .bar.tb{height:5px!important}#inst .bar.tb i{background:linear-gradient(90deg,#4aa8ff,#8fe0ff)!important}
-#inst .ik{font-size:10px;opacity:.7;margin-top:6px;text-align:center}
+#inst .ik{font-size:10px;opacity:.7;margin-top:6px;text-align:center;transition:opacity 1.2s}
+#inst .ik.off{opacity:0}
 #inst .k,#tkohud .m b,#tut b{display:inline-block;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-bottom-width:2px;border-radius:5px;padding:0 6px;font-weight:800;font-size:10.5px;color:#fff;letter-spacing:.02em}
 #tkohud{position:fixed;left:50%;bottom:124px;transform:translateX(-50%);width:440px;z-index:6;font:600 12px Inter,"Segoe UI",system-ui,sans-serif;color:#e9eef5;background:linear-gradient(180deg,rgba(14,20,30,.82),rgba(6,9,14,.88));border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:11px 15px;pointer-events:none;display:none;box-shadow:0 12px 34px rgba(0,0,0,.45);zoom:var(--ui,1)}
 #tkohud .h{display:flex;justify-content:space-between;letter-spacing:.14em;font-size:10px;color:#ffc94a;margin-bottom:6px}

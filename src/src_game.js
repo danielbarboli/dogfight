@@ -465,7 +465,7 @@ function readInput(dt){
 
 /* ================= HUD ================= */
 const partRows={};
-['engine','wingL','wingR','tail','cockpit','body'].forEach(k=>{ const r=document.createElement('div'); r.className='pr'; r.innerHTML='<span>'+PART_DEFS[k].label+'</span><div class="bar"><i></i></div>'; $('parts').appendChild(r); partRows[k]=r; });
+/* o estado do avião virou o próprio avião em 3D no canto (veja pvTick em src_tko.js): sete barras com rótulo eram texto demais */
 const _sc={x:0,y:0,behind:false};
 function toScreen(w,out){
   _c1.copy(w).applyMatrix4(camera.matrixWorldInverse); const behind=_c1.z>0;
@@ -535,8 +535,8 @@ function hud(dt){
   $('status').innerHTML=st2.join(' · ');
   const mw=missiles.some(m=>m.t===me); $('mwarn').style.opacity=mw&&me.alive?(Math.sin(time*14)>0?1:.25):0; if(mw&&me.alive&&time-(me.beepT||-9)>.45){ me.beepT=time; tone(980,0,.11,'triangle',.045); }
   $('spd').textContent=Math.round(me.speed*3.6); $('alt').textContent=Math.max(0,Math.round(me.pos.y-Math.max(0,terrainH(me.pos.x,me.pos.z)))); $('thr').style.width=(me.throttle*100)+'%'; $('boost').style.width=me.boost+'%';
-  for(const k in partRows){ const p=me.parts[k], r=partRows[k], f=p.alive?p.hp/p.max:0; r.classList.toggle('lost',!p.alive); const i=r.querySelector('i'); i.style.width=(f*100)+'%'; i.style.background=f>.6?'var(--green)':f>.3?'var(--amber)':'var(--red)'; }
-  const ff=me.fuel/me.fuelCap; $('fuel').style.width=(ff*100)+'%'; $('fuel').style.background=ff>.35?'var(--amber)':'var(--red)';
+  if(typeof pvTick==='function') pvTick(me);
+  const ff=me.fuel/me.fuelCap, fb=$('fbar'); if(fb){ fb.style.width=(ff*100).toFixed(1)+'%'; fb.style.background=ff>.35?'#8ee6a0':ff>.15?'#e8a33c':'#d9534f'; }
   $('repst').textContent=me.landState?(me.landState==='apg'||me.landState==='apgland'?'NA BASE AÉREA':'NO PORTA-AVIÕES'):(hpFrac(me)<.6||ff<.35)?'Pouse no seu PORTA-AVIÕES para consertar':'';
   landPanel(me);
   let ft=''; for(let i=feedList.length-1;i>=0;i--){ const f=feedList[i]; f.t-=dt; if(f.t<=0) feedList.splice(i,1); }
