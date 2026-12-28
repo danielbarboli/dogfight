@@ -648,3 +648,10 @@ exports.txt=`{ const H=document.getElementById('hud'); let n=0, chars=0; const L
   console.log('#txt '+L.join(' | ')); }`;
 exports.hud2=`{ const me=planes[0]; console.log('#h2 pvTick '+(typeof pvTick)+' ok '+(typeof PVU!=='undefined'?PVU.ok:'-')+' partes '+(typeof PVU!=='undefined'&&PVU.P?Object.keys(PVU.P).join(','):'-'));
   if(typeof PVU!=='undefined'&&PVU.P){ for(const k of ['wingL','wingR','tail','engine']){ const g=PVU.P[k]; if(!g) continue; const m=g.mats&&g.mats[0]; console.log('#h2 '+k+' hp '+(me.parts[k].hp/me.parts[k].max).toFixed(2)+' visivel '+g.group.visible+' cor '+(m&&m.m?m.m.color.getHexString():'-')+' base '+(m&&m.base?m.base.getHexString():'-')); } } }`;
+exports.casa=`{ const H=city.houses.filter(h=>!h.tower&&h.alive&&h.hx&&h.hx<12&&h.h<16); const h=H[3]; const x=CITY.x+h.x, z=CITY.z+h.z, y=ZY(x);
+  cam(x+13,y+6,z+13,x,y+4,z,45); console.log('#casa alvo '+(h.x|0)+','+(h.z|0)+' h '+h.h.toFixed(1)+' de '+H.length+' casas'); }`;
+exports.casaD=`{ const H=city.houses.filter(h=>!h.tower&&h.alive&&h.hx&&h.hx<12&&h.h<16), h=H[3]; const x=CITY.x+h.x, z=CITY.z+h.z, y=ZY(x);
+  const conta=()=>{ let n=0; scene.traverseVisible(o=>{ if(!o.isMesh||!o.geometry||!o.geometry.attributes.position) return; const P=o.geometry.attributes.position, A=P.array; for(let i=0;i<P.count;i++){ const X=A[i*3],Y=A[i*3+1],Z=A[i*3+2]; if(Math.abs(X-h.x)<h.hx+1&&Math.abs(Z-h.z)<h.hz+1&&Y>2&&Y<h.h) { n++; break; } } }); return n; };
+  console.log('#cd antes malhas sobre a casa '+conta());
+  const V=new V3(x,y+2,z); for(let k=0;k<6;k++){ explode(V,1.3); damageHousesAt(V,14,60,null); `+TKK(30)+` } `+TKK(260)+`
+  console.log('#cd depois viva '+h.alive+' malhas sobre a casa '+conta()); cam(x+13,y+6,z+13,x,y+3,z,45); }`;

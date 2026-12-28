@@ -104,6 +104,8 @@ function streetKit(){ if(city.kit) return; city.kit=[]; let sd=4242; const r=()=
 function kitLodTick(){ if(!city.kitM) return; const z=Math.tan(camera.fov*Math.PI/360)/.70, c=camera.position, h=55;
   /* distância até a BORDA da célula, não até o centro: pelo centro, uma célula de 110 m sumiria inteira enquanto a peça mais
      próxima dela ainda estava a 95 m, e isso pisca na tela. Pela borda, só some quando a célula inteira já está longe */
+  if(city.detM){ const alto=c.y-ZY(c.x)>58, longe=Math.hypot(c.x-CITY.x,c.z-CITY.z)>300, on=!alto&&!longe;
+    for(const m of city.detM) if(m.visible!==on) m.visible=on; }
   for(const e of city.kitM){ if(!e.mi) continue; const dx=Math.max(0,Math.abs(e.x-c.x)-h), dz=Math.max(0,Math.abs(e.z-c.z)-h);
     const d=Math.sqrt(dx*dx+dz*dz+(c.y-10)*(c.y-10)*.25)*z, on=d<(e.m.visible?150:138); if(on!==e.m.visible) e.m.visible=on; } }
 try{ streetKit(); }catch(e){ console.error('mobiliário de rua',e); }
