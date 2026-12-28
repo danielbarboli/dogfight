@@ -25,5 +25,16 @@ let nt=0; T.scene.traverse(m=>{ if(!m.isMesh||skip.has(m)) return; for(let q=m;q
       for(let ix=Math.floor(x0/8);ix<=Math.floor(x1/8);ix++) for(let iz=Math.floor(z0/8);iz<=Math.floor(z1/8);iz++){ const L=G.get(ix*8192+iz); if(!L) continue; for(const p of L){ if(p.ok||p.x<x0||p.x>x1||p.z<z0||p.z>z1||p.y<y0||p.y>y1) continue; PV.set(p.x,p.y,p.z); tri.set(A,Bv,Cv); tri.closestPointToPoint(PV,Q); if(Q.distanceToSquared(PV)<TOL*TOL) p.ok=true; } } } } });
 const frac=(B,h)=>{ const L=B.pts.filter(p=>p.hi===h); return L.length?L.filter(p=>!p.ok).length/L.length:0; }; const inv=block.filter(b=>!b.pts.some(p=>p.ok)&&T.terrainH(b.x+Math.sin(b.yaw)*3,b.z+Math.cos(b.yaw)*3)<b.y+1.5);
 console.log(MODE,'corridas',tried,'travadas',block.length,'travadas sem nada na frente',inv.length);
+/* mapa de TODAS as travadas, não só as sem desenho na frente: diz se as travadas estão espalhadas (defeito de movimentação)
+   ou concentradas em poucos pontos (defeito de disposição, que se conserta movendo o objeto) */
+{ const M=new Map(); for(const b of block){ const k=Math.round(b.x/10)*10+','+Math.round(b.z/10)*10; if(!M.has(k)) M.set(k,0); M.set(k,M.get(k)+1); }
+  const L=[...M].sort((a,b)=>b[1]-a[1]); const top=L.slice(0,10), soma=top.reduce((a,b)=>a+b[1],0);
+  console.log('MAPA travadas em '+M.size+' pontos distintos; as 10 piores somam '+soma+' de '+block.length+' ('+Math.round(soma/Math.max(1,block.length)*100)+'%)');
+  const cnt=(L,x,z)=>L?L.filter(o=>Math.abs(x-(o.x||0))<6&&Math.abs(z-(o.z||0))<6).length:0;
+  for(const [k,n] of top){ const [x,z]=k.split(',').map(Number); const g=T.terrainH(x,z);
+    let mx=0; for(const [dx,dz] of [[2,0],[-2,0],[0,2],[0,-2]]) mx=Math.max(mx,Math.abs(T.terrainH(x+dx,z+dz)-g));
+    const dyn=T.DYN?T.DYN.filter(o=>o.p&&Math.abs(x-o.p.x)<6&&Math.abs(z-o.p.z)<6).length:0;
+    const casa=T.city&&T.city.houses?T.city.houses.filter(h=>h.alive&&h.hx&&Math.abs(x-(T.CITY.x+h.x))<h.hx+6&&Math.abs(z-(T.CITY.z+h.z))<h.hz+6).length:0;
+    console.log('MAPA  '+String(n).padStart(3)+'x em '+k+'  COL '+cnt(T.COL,x,z)+' PLAT '+cnt(T.PLAT,x,z)+' XCOL '+cnt(T.XCOL,x,z)+' corpos '+dyn+' casas '+casa+'  altura '+g.toFixed(1)+' desnivel '+mx.toFixed(2)); } }
 const C=new Map(); for(const b of inv){ const k=Math.round(b.x/12)+','+Math.round(b.z/12); if(!C.has(k)) C.set(k,[]); C.get(k).push(b); }
 for(const [k,L] of [...C].sort((a,b)=>b[1].length-a[1].length).slice(0,25)){ const b=L[0], ax=b.x+Math.sin(b.yaw)*1.6, az=b.z+Math.cos(b.yaw)*1.6; const hit=T.COL.filter(o=>Math.abs(ax-o.x)<o.hx+1.2&&Math.abs(az-o.z)<o.hz+1.2&&o.y1>b.y+2.4&&o.y0<b.y+6).map(o=>(o.house?'casa':o.dyn?'dinâmico':o.tree?'árvore':o.wl?'muro':o.rail?'rail':'fixo')+' '+o.hx.toFixed(1)+'x'+o.hz.toFixed(1)+' y'+(o.y0-b.y).toFixed(1)+'..'+(o.y1-b.y).toFixed(1)); console.log(L.length+'x',b.x.toFixed(0),b.y.toFixed(1),b.z.toFixed(0),'dir',b.yaw.toFixed(1),hit.slice(0,3).join(' | ')||'(sem colisor) chão à frente '+(T.terrainH(ax,az)-b.y).toFixed(1)); }

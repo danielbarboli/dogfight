@@ -603,3 +603,19 @@ exports.kit1=`{ const V=()=>city.kitM.filter(e=>e.m.visible).length, T=()=>city.
 const KITCAM=`const s=STREETS[0], x=CITY.x+s[0]-150, z=CITY.z+s[1]; cam(x,ZY(x)+3.2,z,x+170,ZY(x)+3,z,52); camera.updateMatrixWorld(true); const f0=kitLodTick; kitLodTick=()=>{};`;
 exports.kitA=`{ ${KITCAM} city.kitM.forEach(e=>e.m.visible=true); }`;
 exports.kitB=`{ ${KITCAM} city.kitM.forEach(e=>{ if(e.mi) e.m.visible=Math.hypot(e.x-camera.position.x,e.z-camera.position.z)*Math.tan(camera.fov*Math.PI/360)/.70<150; }); }`;
+/* medida 4: pares de peças da cidade perto demais, e peça caída em lugar errado */
+exports.esp=`{ const K=city.kit||[]; let perto=0, dentro=0, narua=0; const L=[];
+  for(let i=0;i<K.length;i++) for(let j=i+1;j<K.length;j++){ const d=Math.hypot(K[i][1]-K[j][1],K[i][2]-K[j][2]); if(d<1.5){ perto++; if(L.length<12) L.push(K[i][0]+'/'+K[j][0]+' '+d.toFixed(2)+'m em '+(K[i][1]|0)+','+(K[i][2]|0)); } }
+  const naRua=(x,z)=>STREETS.slice(0,8).some(s=>Math.abs(x-s[0])<s[2]/2-1&&Math.abs(z-s[1])<s[3]/2-1);
+  const DEBAIXO=new Set(['drain','grate','light','sign','frade']);
+  for(const [t,x,z] of K){ if(city.houses.some(h=>h.alive&&h.hx&&Math.abs(x-h.x)<h.hx&&Math.abs(z-h.z)<h.hz)) dentro++; if(!DEBAIXO.has(t)&&naRua(x,z)) narua++; }
+  console.log('#esp peças '+K.length+' | pares a menos de 1,5 m: '+perto+' | dentro de casa: '+dentro+' | de calçada no meio da rua: '+narua);
+  console.log('#esp exemplos: '+L.join(' | ')); }`;
+/* medida 5: quanto sobra livre na calçada em cada trecho */
+exports.calc=`{ const R=[]; let ruim=0, n=0; const W=1.2;
+  STREETS.slice(0,8).forEach((q,k)=>{ const Hz=q[2]>q[3], len=Hz?q[2]:q[3], hw=(Hz?q[3]:q[2])/2;
+    for(const s of [-1,1]) for(let t=-len/2+4;t<len/2-4;t+=4){ const cx=Hz?q[0]+t:q[0]+s*(hw+1.6), cz=Hz?q[1]+s*(hw+1.6):q[1]+t; n++;
+      let livre=3.2; for(const o of XCOL){ const lx=o.x-CITY.x, lz=o.z-CITY.z; if(Math.abs(lx-cx)>3||Math.abs(lz-cz)>3) continue; const w=Hz?(o.hz||.3):(o.hx||.3); livre=Math.min(livre,3.2-w*2); }
+      if(livre<W){ ruim++; if(R.length<10) R.push('rua '+k+' em '+(cx|0)+','+(cz|0)+' sobra '+livre.toFixed(2)+'m'); } } });
+  console.log('#calc trechos medidos '+n+' | abaixo de 1,2 m livres: '+ruim+' ('+Math.round(ruim/n*100)+'%)');
+  if(R.length) console.log('#calc piores: '+R.join(' | ')); }`;
