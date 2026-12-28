@@ -74,3 +74,6 @@ function carLodTick(){ if(!DYS.carL||!DYN.length) return; let ch=false; const z=
   for(const b of DYN){ if(!b.car) continue; const d=Math.sqrt((b.p.x-c.x)**2+(b.p.y-c.y)**2+(b.p.z-c.z)**2)*z, lo=d>L*(b.lo?.94:1.06);
     if(lo!==!!b.lo){ b.lo=lo; ch=true; } } if(ch) carSlots(); }
 { const n0=nightTick; nightTick=function(dt){ n0(dt); if(R.stage==='live'){ CLOD.t-=dt; if(CLOD.t<=0){ CLOD.t=.1; try{ carLodTick(); }catch(e){ if(!CLOD.err){ CLOD.err=1; console.error('nível do carro',e); } } } } }; }
+
+/* nível de distância do mobiliário de rua, junto do dos carros */
+{ const n1=nightTick; nightTick=function(dt){ n1(dt); if(R.stage==='live'&&typeof kitLodTick==='function'){ try{ kitLodTick(); }catch(e){ if(!CLOD.kerr){ CLOD.kerr=1; console.error('nível do kit',e); } } } }; }

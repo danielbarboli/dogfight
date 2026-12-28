@@ -514,7 +514,7 @@ exports.pl8=`{ ${RUN(120)} cam(CITY.x+60,CITY.y+8,CITY.z+20,CITY.x+20,CITY.y+6,C
 
 /* mesma conta do dd, mas com o LOD convergido para a câmera de medição (o lodTick usa a câmera do jogo; medir logo depois de mover a câmera dá número falso) */
 exports.ddc=`{ cam(CITY.x+60,CITY.y+8,CITY.z+20,CITY.x+20,CITY.y+6,CITY.z+54,62); camera.updateMatrixWorld(true);
-  for(let i=0;i<260;i++){ time+=1/60; lodTick(); if(typeof shipDiet==='function') shipDiet(1/60); if(typeof vegTick==='function') vegTick(1/60); if(typeof carLodTick==='function') carLodTick(); }
+  for(let i=0;i<260;i++){ time+=1/60; lodTick(); if(typeof shipDiet==='function') shipDiet(1/60); if(typeof vegTick==='function') vegTick(1/60); if(typeof carLodTick==='function') carLodTick(); if(typeof kitLodTick==='function') kitLodTick(); }
   const I=renderer.info; I.autoReset=false; const cnt=(sh)=>{ I.reset(); sun.shadow.needsUpdate=true; shN=sh?0:1; renderScene(); return [I.render.calls,(I.render.triangles/1e6).toFixed(2)]; };
   const A=cnt(1),B=cnt(0); console.log('#c com sombra '+A.join(' ')+' sem '+B.join(' '));
   const T=(n,L)=>{ L=(L||[]).filter(o=>o&&o.visible); L.forEach(o=>o.visible=false); const a=cnt(1),b=cnt(0); L.forEach(o=>o.visible=true); console.log('# '+n+' total '+(A[0]-a[0])+' '+(A[1]-a[1]).toFixed(2)+' | cena '+(B[0]-b[0])+' '+(B[1]-b[1]).toFixed(2)); };
@@ -531,7 +531,7 @@ exports.mt2=`{ const key=m=>[m.type,m.color&&m.color.getHexString(),m.roughness,
 
 /* mesma conta do ddc, mas voando sobre a cidade (orçamento do ar: <=500 desenhos, <=2.0 M triângulos) */
 exports.ddar=`{ cam(CITY.x-260,CITY.y+210,CITY.z+300,CITY.x,CITY.y,CITY.z,62); camera.updateMatrixWorld(true);
-  for(let i=0;i<260;i++){ time+=1/60; lodTick(); if(typeof shipDiet==='function') shipDiet(1/60); if(typeof vegTick==='function') vegTick(1/60); if(typeof carLodTick==='function') carLodTick(); }
+  for(let i=0;i<260;i++){ time+=1/60; lodTick(); if(typeof shipDiet==='function') shipDiet(1/60); if(typeof vegTick==='function') vegTick(1/60); if(typeof carLodTick==='function') carLodTick(); if(typeof kitLodTick==='function') kitLodTick(); }
   const I=renderer.info; I.autoReset=false; const cnt=(sh)=>{ I.reset(); sun.shadow.needsUpdate=true; shN=sh?0:1; renderScene(); return [I.render.calls,(I.render.triangles/1e6).toFixed(2)]; };
   const A=cnt(1),B=cnt(0); console.log('#a com sombra '+A.join(' ')+' sem '+B.join(' '));
   const T=(n,L)=>{ L=(L||[]).filter(o=>o&&o.visible); L.forEach(o=>o.visible=false); const a=cnt(1),b=cnt(0); L.forEach(o=>o.visible=true); console.log('# '+n+' total '+(A[0]-a[0])+' '+(A[1]-a[1]).toFixed(2)+' | cena '+(B[0]-b[0])+' '+(B[1]-b[1]).toFixed(2)); };
@@ -541,7 +541,7 @@ exports.ddar=`{ cam(CITY.x-260,CITY.y+210,CITY.z+300,CITY.x,CITY.y,CITY.z,62); c
 
 /* quem gasta os triângulos voando: as 20 maiores malhas realmente desenhadas */
 exports.tri=`{ cam(CITY.x-260,CITY.y+210,CITY.z+300,CITY.x,CITY.y,CITY.z,62); camera.updateMatrixWorld(true);
-  for(let i=0;i<260;i++){ time+=1/60; lodTick(); if(typeof shipDiet==='function') shipDiet(1/60); if(typeof vegTick==='function') vegTick(1/60); if(typeof carLodTick==='function') carLodTick(); }
+  for(let i=0;i<260;i++){ time+=1/60; lodTick(); if(typeof shipDiet==='function') shipDiet(1/60); if(typeof vegTick==='function') vegTick(1/60); if(typeof carLodTick==='function') carLodTick(); if(typeof kitLodTick==='function') kitLodTick(); }
   const L=[], path=o=>{ const P=[]; let q=o; while(q&&P.length<4){ P.push(q.name||q.type); q=q.parent; } return P.join('<'); };
   scene.traverseVisible(o=>{ if(!o.isMesh&&!o.isPoints) return; if(o.layers.mask===32) return; const g=o.geometry; if(!g||!g.attributes.position) return; const t=((g.index?g.index.count:g.attributes.position.count)/3)*(o.count||1); L.push([t|0,path(o),o.castShadow?'S':'-',o.count||1]); });
   L.sort((a,b)=>b[0]-a[0]); const tot=L.reduce((a,b)=>a+b[0],0);
@@ -550,7 +550,7 @@ exports.tri=`{ cam(CITY.x-260,CITY.y+210,CITY.z+300,CITY.x,CITY.y,CITY.z,62); ca
 
 /* identifica as maiores malhas instanciadas comparando com as listas conhecidas do mundo */
 exports.tri2=`{ cam(CITY.x-260,CITY.y+210,CITY.z+300,CITY.x,CITY.y,CITY.z,62); camera.updateMatrixWorld(true);
-  for(let i=0;i<260;i++){ time+=1/60; lodTick(); if(typeof shipDiet==='function') shipDiet(1/60); if(typeof carLodTick==='function') carLodTick(); }
+  for(let i=0;i<260;i++){ time+=1/60; lodTick(); if(typeof shipDiet==='function') shipDiet(1/60); if(typeof carLodTick==='function') carLodTick(); if(typeof kitLodTick==='function') kitLodTick(); }
   const reg=[]; const R=(n,v)=>{ (Array.isArray(v)?v:[v]).forEach(o=>{ if(o&&o.isObject3D) reg.push([n,o]); }); };
   try{ VEG.forEach((v,i)=>{ R('VEG'+i+'.hi',v.hi); R('VEG'+i+'.lo',v.lo); }); }catch(e){}
   try{ R('VEGS',typeof VEGS!=='undefined'?VEGS:null); }catch(e){}
@@ -591,3 +591,15 @@ exports.cs1=`{ ${CSIDE} cam(P.x+196,P.y+22,P.z+5.5,P.x,P.y+.4,P.z+5.5,48); }`;
 exports.col0=`{ const t0=performance.now(); CGR.n=-1; MGR.n=-1; PGRD.n=-1; let n=0;
   const t1=performance.now(); for(let i=0;i<40;i++){ time+=1/60; physTick(1/60); } const t2=performance.now();
   console.log('#col COL '+COL.length+' PLAT '+PLAT.length+' XCOL '+(typeof XCOL!=='undefined'?XCOL.length:'-')+' DYN '+DYN.length+' | 40 physTick '+(t2-t1).toFixed(0)+' ms ('+((t2-t1)/40).toFixed(2)+' ms/quadro)'); }`;
+exports.kit0=`{ const T=city.kitTri, L=Object.entries(T).sort((a,b)=>b[1]-a[1]), tot=L.reduce((a,b)=>a+b[1],0);
+  const N={}; city.kit.forEach(k=>N[k[0]]=(N[k[0]]||0)+1);
+  console.log('#kit total '+(tot|0)+' tri em '+city.kit.length+' peças catalogadas');
+  L.forEach(([k,v])=>console.log('#kit '+k.padEnd(8)+' '+((v|0)+'').padStart(6)+' tri  '+((N[k]||0)+'').padStart(4)+' peças  '+((v/(N[k]||1))|0)+' tri/peça  '+((v/tot*100)|0)+'%')); }`;
+exports.kit1=`{ const V=()=>city.kitM.filter(e=>e.m.visible).length, T=()=>city.kitM.filter(e=>e.m.visible).reduce((a,e)=>a+(e.m.geometry.index?e.m.geometry.index.count:e.m.geometry.attributes.position.count)/3,0)|0;
+  const go=()=>{ camera.updateMatrixWorld(true); for(let i=0;i<10;i++) kitLodTick(); return V()+'/'+city.kitM.length+' malhas, '+T()+' tri'; };
+  cam(CITY.x+60,CITY.y+8,CITY.z+20,CITY.x+20,CITY.y+6,CITY.z+54,62); console.log('#kit1 a pé na cidade: '+go());
+  cam(CITY.x-260,CITY.y+210,CITY.z+300,CITY.x,CITY.y,CITY.z,62); console.log('#kit1 voando: '+go()); }`;
+/* mesma câmera, mesma execução: miúdo ligado contra miúdo desligado, na distância em que ele some */
+const KITCAM=`const s=STREETS[0], x=CITY.x+s[0]-150, z=CITY.z+s[1]; cam(x,ZY(x)+3.2,z,x+170,ZY(x)+3,z,52); camera.updateMatrixWorld(true); const f0=kitLodTick; kitLodTick=()=>{};`;
+exports.kitA=`{ ${KITCAM} city.kitM.forEach(e=>e.m.visible=true); }`;
+exports.kitB=`{ ${KITCAM} city.kitM.forEach(e=>{ if(e.mi) e.m.visible=Math.hypot(e.x-camera.position.x,e.z-camera.position.z)*Math.tan(camera.fov*Math.PI/360)/.70<150; }); }`;
