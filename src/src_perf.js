@@ -66,3 +66,11 @@ function houseExtraTick(dt){ if(!LIVE.merged) return; if(!HEX.done){ try{ houseE
 { const i0=carIn; carIn=function(f,b){ const r=i0(f,b); if(r&&f.g&&!f.sc0){ f.sc0=f.g.scale.x; f.g.scale.setScalar(f.sc0*.8); } return r; };
   const o0=carOut; carOut=function(f,fly){ o0(f,fly); if(f&&f.sc0&&!f.car){ f.g.scale.setScalar(f.sc0); f.sc0=0; } };
   const l0=liveUpdate; liveUpdate=function(dt){ l0(dt); for(const f of fighters) if(f.sc0&&!f.car&&f.g){ f.g.scale.setScalar(f.sc0); f.sc0=0; } }; }
+
+/* carro longe troca para a malha de menos triângulos: o jipe de perto tem 3.756 triângulos e some em poucos pixels a 150 m.
+   É a maior malha da cena (44 cópias, com sombra) e não tinha nível de distância nenhum */
+const CLOD={t:0,lim:150};
+function carLodTick(){ if(!DYS.carL||!DYN.length) return; let ch=false; const z=Math.tan(camera.fov*Math.PI/360)/.70, c=camera.position, L=CLOD.lim;
+  for(const b of DYN){ if(!b.car) continue; const d=Math.sqrt((b.p.x-c.x)**2+(b.p.y-c.y)**2+(b.p.z-c.z)**2)*z, lo=d>L*(b.lo?.94:1.06);
+    if(lo!==!!b.lo){ b.lo=lo; ch=true; } } if(ch) carSlots(); }
+{ const n0=nightTick; nightTick=function(dt){ n0(dt); if(R.stage==='live'){ CLOD.t-=dt; if(CLOD.t<=0){ CLOD.t=.1; try{ carLodTick(); }catch(e){ if(!CLOD.err){ CLOD.err=1; console.error('nível do carro',e); } } } } }; }

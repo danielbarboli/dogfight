@@ -576,3 +576,14 @@ exports.carA=`{ ${CARSEL} cam(P.x+7,P.y+2.4,P.z+6.5,P.x,P.y+.3,P.z,48); camera.u
 exports.carB=`{ ${CARSEL} const d=170, a=.7; cam(P.x+Math.cos(a)*d,P.y+26,P.z+Math.sin(a)*d,P.x,P.y+.6,P.z,13); camera.updateMatrixWorld(true); for(let i=0;i<30;i++) if(typeof carLodTick==='function') carLodTick(); console.log('#car 170m nivel='+(b.lo?'LONGE':'perto')); }`;
 /* trava o clima: sem isso cada rodada sorteia tempo e as fotos A/B ficam incomparáveis */
 exports.wxc=`{ if(typeof WTH!=='undefined'){ WTH.lock='limpo'; } }`;
+/* mesma cena, mesma execução: força o nível para isolar só a diferença de geometria */
+const CFORCE=l=>`const b=DYN.filter(q=>q.car).sort((a,c)=>a.p.x-c.p.x)[6], P=b.p; DYN.forEach(q=>{ if(q.car){ q.lo=${l}; } }); carSlots(); const f0=carLodTick; carLodTick=()=>{};`;
+exports.carC=`{ ${CFORCE(0)} cam(P.x+180,P.y+30,P.z+170,P.x,P.y+.6,P.z,48); }`;
+exports.carD=`{ ${CFORCE(1)} cam(P.x+180,P.y+30,P.z+170,P.x,P.y+.6,P.z,48); }`;
+exports.carE=`{ ${CFORCE(0)} cam(P.x+180,P.y+30,P.z+170,P.x,P.y+.6,P.z,7); }`;
+exports.carF=`{ ${CFORCE(1)} cam(P.x+180,P.y+30,P.z+170,P.x,P.y+.6,P.z,7); }`;
+/* os dois níveis lado a lado numa foto só: nada se move entre eles, a luz é a mesma */
+const CSIDE=`const b=DYN.filter(q=>q.car)[6], P=b.p.clone(), Q=b.q.clone(); DYN.forEach(q=>{ if(q.car) q.lo=false; }); carSlots(); const f0=carLodTick; carLodTick=()=>{};
+  DYS.carL.count=1; PMX.compose(new V3(P.x,P.y,P.z+11),Q,new V3(1,1,1)); DYS.carL.setMatrixAt(0,PMX); DYS.carL.instanceMatrix.needsUpdate=true; const cc=new THREE.Color(); DYS.car.getColorAt(b.sl,cc); DYS.carL.setColorAt(0,cc); DYS.carL.instanceColor.needsUpdate=true;`;
+exports.cs0=`{ ${CSIDE} cam(P.x+15,P.y+4.5,P.z+5.5,P.x,P.y+.4,P.z+5.5,40); }`;
+exports.cs1=`{ ${CSIDE} cam(P.x+196,P.y+22,P.z+5.5,P.x,P.y+.4,P.z+5.5,48); }`;
