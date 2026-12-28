@@ -514,7 +514,7 @@ exports.pl8=`{ ${RUN(120)} cam(CITY.x+60,CITY.y+8,CITY.z+20,CITY.x+20,CITY.y+6,C
 
 /* mesma conta do dd, mas com o LOD convergido para a câmera de medição (o lodTick usa a câmera do jogo; medir logo depois de mover a câmera dá número falso) */
 exports.ddc=`{ cam(CITY.x+60,CITY.y+8,CITY.z+20,CITY.x+20,CITY.y+6,CITY.z+54,62); camera.updateMatrixWorld(true);
-  for(let i=0;i<260;i++){ time+=1/60; lodTick(); if(typeof shipDiet==='function') shipDiet(1/60); if(typeof vegTick==='function') vegTick(1/60); }
+  for(let i=0;i<260;i++){ time+=1/60; lodTick(); if(typeof shipDiet==='function') shipDiet(1/60); if(typeof vegTick==='function') vegTick(1/60); if(typeof carLodTick==='function') carLodTick(); }
   const I=renderer.info; I.autoReset=false; const cnt=(sh)=>{ I.reset(); sun.shadow.needsUpdate=true; shN=sh?0:1; renderScene(); return [I.render.calls,(I.render.triangles/1e6).toFixed(2)]; };
   const A=cnt(1),B=cnt(0); console.log('#c com sombra '+A.join(' ')+' sem '+B.join(' '));
   const T=(n,L)=>{ L=(L||[]).filter(o=>o&&o.visible); L.forEach(o=>o.visible=false); const a=cnt(1),b=cnt(0); L.forEach(o=>o.visible=true); console.log('# '+n+' total '+(A[0]-a[0])+' '+(A[1]-a[1]).toFixed(2)+' | cena '+(B[0]-b[0])+' '+(B[1]-b[1]).toFixed(2)); };
@@ -531,7 +531,7 @@ exports.mt2=`{ const key=m=>[m.type,m.color&&m.color.getHexString(),m.roughness,
 
 /* mesma conta do ddc, mas voando sobre a cidade (orçamento do ar: <=500 desenhos, <=2.0 M triângulos) */
 exports.ddar=`{ cam(CITY.x-260,CITY.y+210,CITY.z+300,CITY.x,CITY.y,CITY.z,62); camera.updateMatrixWorld(true);
-  for(let i=0;i<260;i++){ time+=1/60; lodTick(); if(typeof shipDiet==='function') shipDiet(1/60); if(typeof vegTick==='function') vegTick(1/60); }
+  for(let i=0;i<260;i++){ time+=1/60; lodTick(); if(typeof shipDiet==='function') shipDiet(1/60); if(typeof vegTick==='function') vegTick(1/60); if(typeof carLodTick==='function') carLodTick(); }
   const I=renderer.info; I.autoReset=false; const cnt=(sh)=>{ I.reset(); sun.shadow.needsUpdate=true; shN=sh?0:1; renderScene(); return [I.render.calls,(I.render.triangles/1e6).toFixed(2)]; };
   const A=cnt(1),B=cnt(0); console.log('#a com sombra '+A.join(' ')+' sem '+B.join(' '));
   const T=(n,L)=>{ L=(L||[]).filter(o=>o&&o.visible); L.forEach(o=>o.visible=false); const a=cnt(1),b=cnt(0); L.forEach(o=>o.visible=true); console.log('# '+n+' total '+(A[0]-a[0])+' '+(A[1]-a[1]).toFixed(2)+' | cena '+(B[0]-b[0])+' '+(B[1]-b[1]).toFixed(2)); };
@@ -541,7 +541,7 @@ exports.ddar=`{ cam(CITY.x-260,CITY.y+210,CITY.z+300,CITY.x,CITY.y,CITY.z,62); c
 
 /* quem gasta os triângulos voando: as 20 maiores malhas realmente desenhadas */
 exports.tri=`{ cam(CITY.x-260,CITY.y+210,CITY.z+300,CITY.x,CITY.y,CITY.z,62); camera.updateMatrixWorld(true);
-  for(let i=0;i<260;i++){ time+=1/60; lodTick(); if(typeof shipDiet==='function') shipDiet(1/60); if(typeof vegTick==='function') vegTick(1/60); }
+  for(let i=0;i<260;i++){ time+=1/60; lodTick(); if(typeof shipDiet==='function') shipDiet(1/60); if(typeof vegTick==='function') vegTick(1/60); if(typeof carLodTick==='function') carLodTick(); }
   const L=[], path=o=>{ const P=[]; let q=o; while(q&&P.length<4){ P.push(q.name||q.type); q=q.parent; } return P.join('<'); };
   scene.traverseVisible(o=>{ if(!o.isMesh&&!o.isPoints) return; if(o.layers.mask===32) return; const g=o.geometry; if(!g||!g.attributes.position) return; const t=((g.index?g.index.count:g.attributes.position.count)/3)*(o.count||1); L.push([t|0,path(o),o.castShadow?'S':'-',o.count||1]); });
   L.sort((a,b)=>b[0]-a[0]); const tot=L.reduce((a,b)=>a+b[0],0);
@@ -550,7 +550,7 @@ exports.tri=`{ cam(CITY.x-260,CITY.y+210,CITY.z+300,CITY.x,CITY.y,CITY.z,62); ca
 
 /* identifica as maiores malhas instanciadas comparando com as listas conhecidas do mundo */
 exports.tri2=`{ cam(CITY.x-260,CITY.y+210,CITY.z+300,CITY.x,CITY.y,CITY.z,62); camera.updateMatrixWorld(true);
-  for(let i=0;i<260;i++){ time+=1/60; lodTick(); if(typeof shipDiet==='function') shipDiet(1/60); }
+  for(let i=0;i<260;i++){ time+=1/60; lodTick(); if(typeof shipDiet==='function') shipDiet(1/60); if(typeof carLodTick==='function') carLodTick(); }
   const reg=[]; const R=(n,v)=>{ (Array.isArray(v)?v:[v]).forEach(o=>{ if(o&&o.isObject3D) reg.push([n,o]); }); };
   try{ VEG.forEach((v,i)=>{ R('VEG'+i+'.hi',v.hi); R('VEG'+i+'.lo',v.lo); }); }catch(e){}
   try{ R('VEGS',typeof VEGS!=='undefined'?VEGS:null); }catch(e){}
@@ -563,3 +563,16 @@ exports.tri2=`{ cam(CITY.x-260,CITY.y+210,CITY.z+300,CITY.x,CITY.y,CITY.z,62); c
   const L=[]; scene.traverseVisible(o=>{ if(!o.isMesh||o.layers.mask===32) return; const g=o.geometry; if(!g||!g.attributes.position) return; const t=((g.index?g.index.count:g.attributes.position.count)/3)*(o.count||1); if(t>20000) L.push([t|0,nome(o),o.count||1,o.castShadow?'S':'-',g.attributes.position.count]); });
   L.sort((a,b)=>b[0]-a[0]); L.slice(0,18).forEach(r=>console.log('#tri2 '+(r[0]+'').padStart(7)+' '+r[3]+' cópias='+(r[2]+'').padStart(5)+' tri/cópia='+((r[0]/r[2])|0)+'  '+r[1]));
   console.log('#tri2 soma dessas '+((L.reduce((a,b)=>a+b[0],0))/1e6).toFixed(2)+' M'); }`;
+exports.cl0=`{ const t=g=>((g.index?g.index.count:g.attributes.position.count)/3)|0, C=DYN.filter(b=>b.car);
+  const ver=()=>{ for(let i=0;i<30;i++) carLodTick(); const sl=new Set(); let err=0; C.forEach(b=>{ const k=(b.lo?'L':'H')+b.sl; if(sl.has(k)) err++; sl.add(k); if(b.sl>=(b.lo?DYS.carL.count:DYS.car.count)) err++; }); return 'perto '+DYS.car.count+' longe '+DYS.carL.count+' soma '+(DYS.car.count+DYS.carL.count)+'/'+C.length+' vagas repetidas ou fora da contagem '+err; };
+  console.log('#cl tri perto '+t(DYS.car.geometry)+' longe '+t(DYS.carL.geometry)+' ('+((t(DYS.carL.geometry)/t(DYS.car.geometry)*100)|0)+'%)');
+  cam(CITY.x+60,CITY.y+8,CITY.z+20,CITY.x+20,CITY.y+6,CITY.z+54,62); camera.updateMatrixWorld(true); console.log('#cl na cidade: '+ver());
+  cam(CITY.x-260,CITY.y+210,CITY.z+300,CITY.x,CITY.y,CITY.z,62); camera.updateMatrixWorld(true); console.log('#cl no ar: '+ver());
+  const b=C[0]; b.lo=false; carSlots(); carCol(b,0x3a3430); const c1=new THREE.Color(); DYS.car.getColorAt(b.sl,c1); b.lo=true; carSlots(); const c2=new THREE.Color(); DYS.carL.getColorAt(b.sl,c2);
+  console.log('#cl cor segue a vaga: perto '+c1.getHexString()+' longe '+c2.getHexString()); }`;
+/* mesmo carro de perto (9 m, tem que ficar idêntico) e a 170 m (onde o nível de longe entra) */
+const CARSEL=`const b=DYN.filter(q=>q.car).sort((a,c)=>a.p.x-c.p.x)[6], P=b.p;`;
+exports.carA=`{ ${CARSEL} cam(P.x+7,P.y+2.4,P.z+6.5,P.x,P.y+.3,P.z,48); camera.updateMatrixWorld(true); for(let i=0;i<30;i++) if(typeof carLodTick==='function') carLodTick(); console.log('#car perto d=9 nivel='+(b.lo?'LONGE':'perto')); }`;
+exports.carB=`{ ${CARSEL} const d=170, a=.7; cam(P.x+Math.cos(a)*d,P.y+26,P.z+Math.sin(a)*d,P.x,P.y+.6,P.z,13); camera.updateMatrixWorld(true); for(let i=0;i<30;i++) if(typeof carLodTick==='function') carLodTick(); console.log('#car 170m nivel='+(b.lo?'LONGE':'perto')); }`;
+/* trava o clima: sem isso cada rodada sorteia tempo e as fotos A/B ficam incomparáveis */
+exports.wxc=`{ if(typeof WTH!=='undefined'){ WTH.lock='limpo'; } }`;
