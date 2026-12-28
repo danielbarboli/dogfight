@@ -587,3 +587,7 @@ const CSIDE=`const b=DYN.filter(q=>q.car)[6], P=b.p.clone(), Q=b.q.clone(); DYN.
   DYS.carL.count=1; PMX.compose(new V3(P.x,P.y,P.z+11),Q,new V3(1,1,1)); DYS.carL.setMatrixAt(0,PMX); DYS.carL.instanceMatrix.needsUpdate=true; const cc=new THREE.Color(); DYS.car.getColorAt(b.sl,cc); DYS.carL.setColorAt(0,cc); DYS.carL.instanceColor.needsUpdate=true;`;
 exports.cs0=`{ ${CSIDE} cam(P.x+15,P.y+4.5,P.z+5.5,P.x,P.y+.4,P.z+5.5,40); }`;
 exports.cs1=`{ ${CSIDE} cam(P.x+196,P.y+22,P.z+5.5,P.x,P.y+.4,P.z+5.5,48); }`;
+/* custo de colisão: quantos colisores existem e quanto custa refazer as grades */
+exports.col0=`{ const t0=performance.now(); CGR.n=-1; MGR.n=-1; PGRD.n=-1; let n=0;
+  const t1=performance.now(); for(let i=0;i<40;i++){ time+=1/60; physTick(1/60); } const t2=performance.now();
+  console.log('#col COL '+COL.length+' PLAT '+PLAT.length+' XCOL '+(typeof XCOL!=='undefined'?XCOL.length:'-')+' DYN '+DYN.length+' | 40 physTick '+(t2-t1).toFixed(0)+' ms ('+((t2-t1)/40).toFixed(2)+' ms/quadro)'); }`;
