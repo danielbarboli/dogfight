@@ -445,3 +445,121 @@ exports.op0=`{ optToggle(true); const b=OPT.el.querySelector('#oQ button[data-v=
 exports.bf0=`{ const h=city.houses.filter(q=>q.tower&&q.alive&&!q.bas)[3]; window.__F=h; const x=CITY.x+h.x, z=CITY.z+h.z+h.hz, y=ZY(x)+10; bfStart(h,x,y,z); `+TKK(600)+` const f=BFR.L[0]; console.log('#bf ativos '+BFR.L.length+' subiu '+(f?(f.y-y).toFixed(1):'-')+' viva '+h.alive+' blocos fora '+(h.W?h.W.C.filter(c=>c.st).length:0)+' hp '+h.hp); cam(x+22,y+6,z+34,x,y+6,z,55); }`;
 exports.bf1=`{ const f=BFR.L[0]; console.log('#bf1 stage '+R.stage+' phase '+R.phase+' t '+(f&&f.t.toFixed(1))+' err '+BFR.err); }`;
 exports.bf2=`{ const h=window.__F, f=BFR.L[0], y0=f.y; for(let i=0;i<900;i++){ time+=1/60; frameId++; bfTick(1/60); physTick(1/60); smokeUpdate(1/60); fireS.update(1/60); smokeS.update(1/60); } const g=BFR.L[0]; console.log('#bf2 ativos '+BFR.L.length+' subiu '+(g?(g.y-y0).toFixed(1):'-')+' viva '+h.alive+' blocos fora '+(h.W?h.W.C.filter(c=>c.st).length+'/'+h.W.C.length:0)); const x=CITY.x+h.x, z=CITY.z+h.z+h.hz, y=ZY(x)+14; cam(x+24,y+4,z+36,x,y+4,z,55); }`;
+/* linha de base do item A: quantos materiais distintos existem, quantos são duplicata exata, e quantos programas de shader foram compilados */
+exports.mats=`{ const all=new Map(), key=m=>[m.type,m.color&&m.color.getHexString(),m.roughness,m.metalness,m.map&&m.map.uuid,m.normalMap&&m.normalMap.uuid,m.roughnessMap&&m.roughnessMap.uuid,m.metalnessMap&&m.metalnessMap.uuid,m.emissive&&m.emissive.getHexString(),m.emissiveMap&&m.emissiveMap.uuid,m.emissiveIntensity,m.alphaMap&&m.alphaMap.uuid,m.side,m.transparent,m.opacity,m.vertexColors,m.flatShading,m.alphaTest,m.depthWrite,m.depthTest,m.blending,m.wireframe,m.fog,m.toneMapped,m.envMap&&m.envMap.uuid,m.aoMap&&m.aoMap.uuid,m.displacementMap&&m.displacementMap.uuid,m.onBeforeCompile?String(m.onBeforeCompile).length:0].join('|');
+  let nMesh=0; scene.traverse(o=>{ if(!o.material) return; nMesh++; const L=Array.isArray(o.material)?o.material:[o.material]; L.forEach(m=>{ if(!all.has(m.uuid)) all.set(m.uuid,{m,k:key(m),n:0,tipo:m.type}); all.get(m.uuid).n++; }); });
+  const byKey=new Map(); for(const v of all.values()){ if(!byKey.has(v.k)) byKey.set(v.k,[]); byKey.get(v.k).push(v); }
+  let dup=0; const grupos=[]; for(const [k,L] of byKey) if(L.length>1){ dup+=L.length-1; grupos.push([L.length,L[0].tipo+' '+(L[0].m.color?L[0].m.color.getHexString():'-')+(L[0].m.map?' map':'')+(L[0].m.vertexColors?' vc':'')+(L[0].m.transparent?' transp':'')]); }
+  grupos.sort((a,b)=>b[0]-a[0]);
+  const porTipo={}; for(const v of all.values()) porTipo[v.tipo]=(porTipo[v.tipo]||0)+1;
+  console.log('#mats objetos-com-material '+nMesh+' | instâncias distintas '+all.size+' | chaves distintas '+byKey.size+' | duplicatas exatas '+dup);
+  console.log('#mats por tipo '+JSON.stringify(porTipo));
+  console.log('#mats maiores grupos duplicados '+grupos.slice(0,16).map(g=>g[0]+'x '+g[1]).join(' | '));
+  console.log('#mats programas compilados '+renderer.info.programs.length+' | memória geometrias '+renderer.info.memory.geometries+' texturas '+renderer.info.memory.textures); }`;
+/* por que os aviões custam 236 desenhos com a câmera na cidade: distância, camada e malhas visíveis de cada um */
+exports.pl0=`{ cam(CITY.x+60,CITY.y+8,CITY.z+20,CITY.x+20,CITY.y+6,CITY.z+54,62); camera.updateMatrixWorld(true); const L=[];
+  planes.forEach((p,i)=>{ if(!p.root) return; const d=camera.position.distanceTo(p.root.position); let vis=0,tri=0,hid=0; p.root.traverse(o=>{ if(!o.isMesh) return; let v=o.visible, q=o.parent; while(v&&q){ v=q.visible; q=q.parent; } if(!v||o.layers.mask===32){ hid++; return; } vis++; tri+=((o.geometry.index?o.geometry.index.count:o.geometry.attributes.position.count)/3)*(o.count||1); });
+    L.push({i,d:d|0,vis,hid,tri:tri|0,vivo:p.alive,voando:!!p.flying,dono:p.team}); });
+  L.sort((a,b)=>a.d-b.d); console.log('#pl aviões '+L.length+' | '+L.map(o=>o.i+':'+o.d+'m v'+o.vis+'/o'+o.hid+' t'+o.tri+(o.vivo?'':' MORTO')).join(' | '));
+  console.log('#pl soma visíveis '+L.reduce((a,o)=>a+o.vis,0)+' ocultas '+L.reduce((a,o)=>a+o.hid,0)+' | LOD lista '+(typeof LODL!=='undefined'?LODL.length:'?')); }`;
+/* quais peças do avião parado sobrevivem ao LOD e com que limite */
+exports.pl1=`{ cam(CITY.x+60,CITY.y+8,CITY.z+20,CITY.x+20,CITY.y+6,CITY.z+54,62); camera.updateMatrixWorld(true); const z=Math.tan(camera.fov*Math.PI/360)/.70;
+  const alvo=[18,8].map(i=>planes[i]).filter(Boolean);
+  alvo.forEach(p=>{ const d=camera.position.distanceTo(p.root.position)*z, E=LODL.find(e=>e.o===p); const L=[];
+    p.root.traverse(o=>{ if(!o.isMesh) return; const g=o.geometry; if(!g.boundingSphere) g.computeBoundingSphere(); const s=o.matrixWorld.getMaxScaleOnAxis(), r=g.boundingSphere.radius*s, m=Array.isArray(o.material)?o.material[0]:o.material;
+      const K=o.isSkinnedMesh?400:(m&&m.map&&!m.transparent&&r>.9?290:115), tri=((g.index?g.index.count:g.attributes.position.count)/3)*(o.count||1);
+      if(o.layers.mask!==32) L.push((o.name||'?')+' r'+r.toFixed(1)+' K'+K+' lim'+(r*K|0)+' t'+(tri|0)); });
+    console.log('#pl1 avião d(corrigida)='+(d|0)+'m entradaLOD='+(E?(E.L?E.L.length+' peças':'sem lista'):'FORA DA LISTA')+' | sobrevivem: '+L.join(' , ')); }); }`;
+/* o LOD chegou a marcar alguma peça? conta camada 5 por sistema e vê se o lodTick roda nesta cena */
+exports.pl2=`{ cam(CITY.x+60,CITY.y+8,CITY.z+20,CITY.x+20,CITY.y+6,CITY.z+54,62); camera.updateMatrixWorld(true);
+  const cnt=()=>{ let c5=0,tot=0; scene.traverse(o=>{ if(!o.isMesh) return; tot++; if(o.layers.mask===32) c5++; }); return c5+'/'+tot; };
+  console.log('#pl2 antes camada5 '+cnt()+' | LODL '+LODL.length+' lodI '+lodI+' stage '+R.stage+' phase '+R.phase+' HNG '+(typeof HNG!=='undefined'?HNG.on:'?'));
+  for(let i=0;i<40;i++){ time+=1/60; lodTick(); }
+  console.log('#pl2 depois de 40 lodTick '+cnt());
+  let vis=0; planes.forEach(p=>{ if(!p.root) return; p.root.traverse(o=>{ if(!o.isMesh) return; let v=o.visible,q=o.parent; while(v&&q){ v=q.visible; q=q.parent; } if(v&&o.layers.mask!==32) vis++; }); });
+  console.log('#pl2 malhas de avião realmente desenháveis '+vis); }`;
+/* o LOD se corrige quando a lista é reconstruída (a cada ~2 s)? */
+exports.pl3=`{ cam(CITY.x+60,CITY.y+8,CITY.z+20,CITY.x+20,CITY.y+6,CITY.z+54,62); camera.updateMatrixWorld(true);
+  const vis=()=>{ let v=0; planes.forEach(p=>{ if(!p.root) return; p.root.traverse(o=>{ if(!o.isMesh) return; let q=o.parent,k=o.visible; while(k&&q){ k=q.visible; q=q.parent; } if(k&&o.layers.mask!==32) v++; }); }); return v; };
+  console.log('#pl3 início '+vis());
+  for(let i=0;i<600;i++){ time+=1/60; lodTick(); }
+  console.log('#pl3 após 10 s de lodTick '+vis()+' | entradas com lista '+LODL.filter(e=>e.L).length+'/'+LODL.length);
+  const e=LODL.find(x=>x.o===planes[8]); console.log('#pl3 avião 8: lista '+(e&&e.L?e.L.length:'nenhuma')+' root='+(e?!!e.root:'?')+' visível='+(e&&e.root?e.root.visible:'?')+' ligadas '+(e&&e.L?e.L.filter(q=>q[3]).length:'-')); }`;
+
+/* aquecimento: 15 s de partida de verdade, para LOD, vegetação, navio e ICULL convergirem antes de medir */
+exports.warm=`{ ${RUN(900)} }`;
+/* a lista do LOD é montada uma vez só: quem nasce depois entra? */
+exports.pl4=`{ cam(CITY.x+60,CITY.y+8,CITY.z+20,CITY.x+20,CITY.y+6,CITY.z+54,62); camera.updateMatrixWorld(true);
+  const dentro=L=>L.map((o,i)=>LODL.some(e=>e.o===o)?'':i).filter(x=>x!=='').join(',');
+  console.log('#pl4 LODL '+LODL.length+' | aviões '+planes.length+' fora: ['+dentro(planes)+'] | helis '+helis.length+' fora: ['+dentro(helis)+'] | soldados '+fighters.length+' fora: ['+dentro(fighters)+'] | civis '+civs.length+' fora: ['+dentro(civs)+'] | guardas '+GUARDS.length+' fora: ['+dentro(GUARDS)+']');
+  const semLista=LODL.filter(e=>!e.L).length; console.log('#pl4 entradas sem lista '+semLista+' | aviões longe sem corte: '+planes.map((p,i)=>[i,p]).filter(([i,p])=>p.root&&camera.position.distanceTo(p.root.position)>2000).map(([i,p])=>i+(LODL.some(e=>e.o===p)?'(na lista)':'(FORA)')).join(' ')); }`;
+exports.pl5=`{ cam(CITY.x+60,CITY.y+8,CITY.z+20,CITY.x+20,CITY.y+6,CITY.z+54,62); camera.updateMatrixWorld(true); const z=Math.tan(camera.fov*Math.PI/360)/.70, c=camera.position;
+  [0,1,4,11].forEach(i=>{ const p=planes[i], e=LODL.find(x=>x.o===p), root=p.root; const pos=root.position, d=Math.sqrt((pos.x-c.x)**2+(pos.y-c.y)**2+(pos.z-c.z)**2)*z;
+    const lig=e&&e.L?e.L.filter(q=>q[3]).length:'-', max=e&&e.L?Math.max(...e.L.map(q=>q[1]))|0:'-';
+    console.log('#pl5 avião '+i+' d*z='+(d|0)+' lista='+(e&&e.L?e.L.length:'NENHUMA')+' ligadas='+lig+' maiorLim='+max+' e.root===root '+(e?e.root===root:'?')+' e.t-time='+(e?(e.t-time).toFixed(1):'?')+' rootVis='+root.visible+' mundo='+(root.parent&&root.parent.type)); }); }`;
+
+exports.pl6=`{ const st=()=>{ cam(CITY.x+60,CITY.y+8,CITY.z+20,CITY.x+20,CITY.y+6,CITY.z+54,62); camera.updateMatrixWorld(true); const z=Math.tan(camera.fov*Math.PI/360)/.70,c=camera.position; return planes.map((p,i)=>{ if(!p.root) return null; const e=LODL.find(x=>x.o===p); const d=c.distanceTo(p.root.position)*z; return (d>2000&&e&&e.L)?i+':'+(d|0)+'m lig'+e.L.filter(q=>q[3]).length+'/'+e.L.length:null; }).filter(Boolean).join(' '); };
+  console.log('#pl6 logo apos warm: '+st()); ${RUN(8)} console.log('#pl6 +8 quadros: '+st()); ${RUN(60)} console.log('#pl6 +60 quadros: '+st()); ${RUN(300)} console.log('#pl6 +300 quadros: '+st()); }`;
+
+exports.pl7=`{ window.__c={tick:0,vis:{},reb:{}}; const f0=lodTick; lodTick=function(){ window.__c.tick++; return f0.apply(this,arguments); };
+  const g0=lodList; lodList=function(e,root){ const i=planes.indexOf(e.o); if(i>=0) window.__c.reb[i]=(window.__c.reb[i]||0)+1; return g0.apply(this,arguments); };
+  ${RUN(300)}
+  console.log('#pl7 lodTick rodou '+window.__c.tick+' vezes em 300 quadros | reconstruções por avião '+JSON.stringify(window.__c.reb)); }`;
+
+exports.pl8=`{ ${RUN(120)} cam(CITY.x+60,CITY.y+8,CITY.z+20,CITY.x+20,CITY.y+6,CITY.z+54,62); camera.updateMatrixWorld(true); const z=Math.tan(camera.fov*Math.PI/360)/.70,c=camera.position;
+  const p=planes[0], e=LODL.find(x=>x.o===p), d=c.distanceTo(p.root.position)*z;
+  const lig=e.L.filter(q=>q[3]); console.log('#pl8 d='+(d|0)+' ligadas '+lig.length+'/'+e.L.length);
+  console.log('#pl8 amostra '+lig.slice(0,8).map(q=>'lim'+(q[1]|0)+' camada'+q[0].layers.mask+' nome'+(q[0].name||'?')+' visPai'+(q[0].parent?q[0].parent.visible:'-')).join(' | '));
+  const des=e.L.filter(q=>!q[3]); console.log('#pl8 desligadas '+des.length+' amostra '+des.slice(0,5).map(q=>'lim'+(q[1]|0)+' camada'+q[0].layers.mask).join(' | ')); }`;
+
+/* mesma conta do dd, mas com o LOD convergido para a câmera de medição (o lodTick usa a câmera do jogo; medir logo depois de mover a câmera dá número falso) */
+exports.ddc=`{ cam(CITY.x+60,CITY.y+8,CITY.z+20,CITY.x+20,CITY.y+6,CITY.z+54,62); camera.updateMatrixWorld(true);
+  for(let i=0;i<260;i++){ time+=1/60; lodTick(); if(typeof shipDiet==='function') shipDiet(1/60); if(typeof vegTick==='function') vegTick(1/60); }
+  const I=renderer.info; I.autoReset=false; const cnt=(sh)=>{ I.reset(); sun.shadow.needsUpdate=true; shN=sh?0:1; renderScene(); return [I.render.calls,(I.render.triangles/1e6).toFixed(2)]; };
+  const A=cnt(1),B=cnt(0); console.log('#c com sombra '+A.join(' ')+' sem '+B.join(' '));
+  const T=(n,L)=>{ L=(L||[]).filter(o=>o&&o.visible); L.forEach(o=>o.visible=false); const a=cnt(1),b=cnt(0); L.forEach(o=>o.visible=true); console.log('# '+n+' total '+(A[0]-a[0])+' '+(A[1]-a[1]).toFixed(2)+' | cena '+(B[0]-b[0])+' '+(B[1]-b[1]).toFixed(2)); };
+  T('soldados',fighters.map(f=>f.g)); T('guardas',GUARDS.map(c=>c.g)); T('civis',civs.map(c=>c.g)); T('cidade',[city.g]); T('veg',VEG.flatMap(v=>[v.hi,v.lo])); T('capim',CGRASS||[]); T('avioes',planes.map(p=>p.root)); T('helis',helis.map(p=>p.root)); T('navios',Object.values(BASES).map(b=>b.g)); T('dyn',[DYS.car,DYS.dm,DYS.dr,DYS.cm]); T('entulho',WRK.flatMap(w=>w.meshes));
+  I.autoReset=true; }`;
+
+/* de onde vêm os maiores grupos de material idêntico: caminho na árvore e nome das malhas */
+exports.mt2=`{ const key=m=>[m.type,m.color&&m.color.getHexString(),m.roughness,m.metalness,m.map&&m.map.uuid,m.normalMap&&m.normalMap.uuid,m.roughnessMap&&m.roughnessMap.uuid,m.metalnessMap&&m.metalnessMap.uuid,m.emissive&&m.emissive.getHexString(),m.emissiveMap&&m.emissiveMap.uuid,m.emissiveIntensity,m.side,m.transparent,m.opacity,m.vertexColors,m.flatShading,m.alphaTest,m.depthWrite,m.blending,m.fog].join('|');
+  const porMat=new Map(); scene.traverse(o=>{ if(!o.isMesh&&!o.isPoints) return; const L=Array.isArray(o.material)?o.material:[o.material]; L.forEach(m=>{ if(!m) return; if(!porMat.has(m.uuid)) porMat.set(m.uuid,{m,k:key(m),ex:o}); }); });
+  const g=new Map(); for(const v of porMat.values()){ if(!g.has(v.k)) g.set(v.k,[]); g.get(v.k).push(v); }
+  const path=o=>{ const L=[]; let q=o; while(q&&L.length<5){ L.push(q.name||q.type); q=q.parent; } return L.join('<'); };
+  [...g.entries()].filter(e=>e[1].length>1).sort((a,b)=>b[1].length-a[1].length).slice(0,10).forEach(([k,L])=>{
+    console.log('#mt2 '+L.length+'x cor='+(L[0].m.color?L[0].m.color.getHexString():'-')+' vc='+L[0].m.vertexColors+' rug='+L[0].m.roughness+' met='+L[0].m.metalness+' map='+!!L[0].m.map+' transp='+L[0].m.transparent+' :: '+L.slice(0,3).map(v=>path(v.ex)).join('  ||  ')); }); }`;
+
+/* mesma conta do ddc, mas voando sobre a cidade (orçamento do ar: <=500 desenhos, <=2.0 M triângulos) */
+exports.ddar=`{ cam(CITY.x-260,CITY.y+210,CITY.z+300,CITY.x,CITY.y,CITY.z,62); camera.updateMatrixWorld(true);
+  for(let i=0;i<260;i++){ time+=1/60; lodTick(); if(typeof shipDiet==='function') shipDiet(1/60); if(typeof vegTick==='function') vegTick(1/60); }
+  const I=renderer.info; I.autoReset=false; const cnt=(sh)=>{ I.reset(); sun.shadow.needsUpdate=true; shN=sh?0:1; renderScene(); return [I.render.calls,(I.render.triangles/1e6).toFixed(2)]; };
+  const A=cnt(1),B=cnt(0); console.log('#a com sombra '+A.join(' ')+' sem '+B.join(' '));
+  const T=(n,L)=>{ L=(L||[]).filter(o=>o&&o.visible); L.forEach(o=>o.visible=false); const a=cnt(1),b=cnt(0); L.forEach(o=>o.visible=true); console.log('# '+n+' total '+(A[0]-a[0])+' '+(A[1]-a[1]).toFixed(2)+' | cena '+(B[0]-b[0])+' '+(B[1]-b[1]).toFixed(2)); };
+  T('cidade',[city.g]); T('veg',VEG.flatMap(v=>[v.hi,v.lo])); T('capim',CGRASS||[]); T('navios',Object.values(BASES).map(b=>b.g)); T('dyn',[DYS.car,DYS.dm,DYS.dr,DYS.cm]); T('soldados',fighters.map(f=>f.g)); T('avioes',planes.map(p=>p.root));
+  const cg=[]; city.g.traverseVisible(o=>{ if(o.isMesh) cg.push(o); }); console.log('#a cidade malhas visíveis '+cg.length+' maiores '+cg.map(o=>((o.geometry.index?o.geometry.index.count:o.geometry.attributes.position.count)/3*(o.count||1))|0).sort((a,b)=>b-a).slice(0,10).join(' '));
+  I.autoReset=true; }`;
+
+/* quem gasta os triângulos voando: as 20 maiores malhas realmente desenhadas */
+exports.tri=`{ cam(CITY.x-260,CITY.y+210,CITY.z+300,CITY.x,CITY.y,CITY.z,62); camera.updateMatrixWorld(true);
+  for(let i=0;i<260;i++){ time+=1/60; lodTick(); if(typeof shipDiet==='function') shipDiet(1/60); if(typeof vegTick==='function') vegTick(1/60); }
+  const L=[], path=o=>{ const P=[]; let q=o; while(q&&P.length<4){ P.push(q.name||q.type); q=q.parent; } return P.join('<'); };
+  scene.traverseVisible(o=>{ if(!o.isMesh&&!o.isPoints) return; if(o.layers.mask===32) return; const g=o.geometry; if(!g||!g.attributes.position) return; const t=((g.index?g.index.count:g.attributes.position.count)/3)*(o.count||1); L.push([t|0,path(o),o.castShadow?'S':'-',o.count||1]); });
+  L.sort((a,b)=>b[0]-a[0]); const tot=L.reduce((a,b)=>a+b[0],0);
+  console.log('#tri total desenhável '+(tot/1e6).toFixed(2)+' M em '+L.length+' malhas');
+  L.slice(0,20).forEach(r=>console.log('#tri '+(r[0]+'').padStart(7)+' '+r[2]+' n'+r[3]+' '+r[1])); }`;
+
+/* identifica as maiores malhas instanciadas comparando com as listas conhecidas do mundo */
+exports.tri2=`{ cam(CITY.x-260,CITY.y+210,CITY.z+300,CITY.x,CITY.y,CITY.z,62); camera.updateMatrixWorld(true);
+  for(let i=0;i<260;i++){ time+=1/60; lodTick(); if(typeof shipDiet==='function') shipDiet(1/60); }
+  const reg=[]; const R=(n,v)=>{ (Array.isArray(v)?v:[v]).forEach(o=>{ if(o&&o.isObject3D) reg.push([n,o]); }); };
+  try{ VEG.forEach((v,i)=>{ R('VEG'+i+'.hi',v.hi); R('VEG'+i+'.lo',v.lo); }); }catch(e){}
+  try{ R('VEGS',typeof VEGS!=='undefined'?VEGS:null); }catch(e){}
+  try{ R('CGRASS',CGRASS); }catch(e){}
+  try{ for(const k in DYS) R('DYS.'+k,DYS[k]); }catch(e){}
+  try{ R('WLS.pool',WLS.pool); }catch(e){}
+  try{ for(const k in BASES) R('base:'+k,BASES[k].g); }catch(e){}
+  try{ R('city.g',city.g); }catch(e){}
+  const nome=o=>{ for(const [n,r] of reg){ let q=o; while(q){ if(q===r) return n; q=q.parent; } } return o.name||'?'; };
+  const L=[]; scene.traverseVisible(o=>{ if(!o.isMesh||o.layers.mask===32) return; const g=o.geometry; if(!g||!g.attributes.position) return; const t=((g.index?g.index.count:g.attributes.position.count)/3)*(o.count||1); if(t>20000) L.push([t|0,nome(o),o.count||1,o.castShadow?'S':'-',g.attributes.position.count]); });
+  L.sort((a,b)=>b[0]-a[0]); L.slice(0,18).forEach(r=>console.log('#tri2 '+(r[0]+'').padStart(7)+' '+r[3]+' cópias='+(r[2]+'').padStart(5)+' tri/cópia='+((r[0]/r[2])|0)+'  '+r[1]));
+  console.log('#tri2 soma dessas '+((L.reduce((a,b)=>a+b[0],0))/1e6).toFixed(2)+' M'); }`;
