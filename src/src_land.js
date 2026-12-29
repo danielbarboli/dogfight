@@ -31,6 +31,19 @@ function vn(x,z){ const ix=Math.floor(x), iz=Math.floor(z); let fx=x-ix, fz=z-iz
 function fbm(x,z,o){ let s=0,a=.5,f=1,n=0; for(let i=0;i<o;i++){ s+=vn(x*f,z*f)*a; n+=a; a*=.5; f*=2.02; } return s/n; }
 // [x, z, raio, altura do miolo]
 const ISLES=[[1150,250,900,60],[640,-330,620,330],[-500,-500,760,470],[-760,330,520,300],[-250,1250,640,360],[620,1500,430,210],[1750,1450,520,280],[2300,900,330,150],[1650,-1300,560,340],[700,-1750,480,300],[-600,-1750,520,330],[-1700,-1350,520,300],[-1750,1500,540,320],[-2500,-900,300,140],[-2450,1500,280,150],[2700,-1500,340,190],[2900,600,240,110],[-1350,650,260,130],[80,300,250,90],[250,2250,360,190],[-1200,2350,330,170],[1700,2350,340,180],[-1100,-2450,320,170],[1500,-2450,340,190],[2050,300,210,60]];
+/* ---------- anel do trem: passa AO LADO da estrada, nunca em cima dela, e liga as duas cidades ---------- */
+const TRK={P:[],g:new Set(),m:new Map()};
+const TRL={y:null,t:null,S:[],len:0,W:9,B:92,CUT:42,FILL:22,G:.115};  /* perfil do trilho: W = plataforma, B = saia de terra, CUT/FILL = corte e aterro que o terreno aceita */
+const TRLO={d:1e9,y:0,i:-1};
+function trlNear(x,z){ TRLO.d=1e9; TRLO.i=-1; if(!TRL.y) return TRLO; const L=TRK.m.get(Math.floor(x/32)*4096+Math.floor(z/32)); if(!L) return TRLO; const P=TRK.P; let b=-1,bd=1e9;
+  for(let q=0;q<L.length;q++){ const k=L[q], p=P[k], d=(p.x-x)*(p.x-x)+(p.z-z)*(p.z-z); if(d<bd){ bd=d; b=k; } }
+  TRLO.i=b; TRLO.d=Math.sqrt(bd); TRLO.y=TRL.y[b]; return TRLO; }
+(function(){ const W=[[1380,326],[1270,326],[1150,326],[1030,326],[930,326],[839,315],[773,278],[697,171],[589,156],[445,178],[222,109],[24,109],[-134,249],[-286,441],[-420,720],[-470,800],[-520,900],[-545,1000],[-545,1100],[-520,1190],[-470,1255],[-400,1295],[-345,1306],[-230,1306],[-120,1304],[-30,1282],[60,1268],[219,1230],[395,1148],[438,981],[564,834],[808,868],[1022,931],[1212,832],[1400,682],[1521,534],[1496,392],[1450,334]], n=W.length;
+  for(let i=0;i<n;i++){ const a=W[(i+n-1)%n], b=W[i], c=W[(i+1)%n], d=W[(i+2)%n], m=Math.max(2,Math.floor(Math.hypot(c[0]-b[0],c[1]-b[1])/3)); for(let k=0;k<m;k++){ const t=k/m, q=[0,1].map(j=>.5*(2*b[j]+(c[j]-a[j])*t+(2*a[j]-5*b[j]+4*c[j]-d[j])*t*t+(3*b[j]-a[j]-3*c[j]+d[j])*t*t*t)); TRK.P.push({x:q[0],z:q[1]}); } }
+  for(const p of TRK.P) for(let a=-1;a<=1;a++) for(let b=-1;b<=1;b++) TRK.g.add((Math.floor(p.x/16)+a)*4096+Math.floor(p.z/16)+b);
+  /* grade com o índice dos pontos: dá para achar o eixo mais perto e a altura do trilho ali */
+  TRK.P.forEach((p,i)=>{ for(let a=-3;a<=3;a++) for(let b=-3;b<=3;b++){ const k=(Math.floor(p.x/32)+a)*4096+Math.floor(p.z/32)+b; let L=TRK.m.get(k); if(!L) TRK.m.set(k,L=[]); L.push(i); } }); })();
+const trkNear=(x,z)=>TRK.g.has(Math.floor(x/16)*4096+Math.floor(z/16));
 function rawH(x,z){
   const u=x/1000, v=z/1000; const wx=x+(fbm(u*2.1+7.3,v*2.1+3.1,3)-.5)*420, wz=z+(fbm(u*2.1+41.3,v*2.1+13.1,3)-.5)*420;
   let f=-3, H=0, W=0; for(const s of ISLES){ const d=Math.hypot(wx-s[0],wz-s[1]), q=1-d/s[2]; if(q>f) f=q; if(q>-.2){ const w=(q+.2)*(q+.2); H+=s[3]*w; W+=w; } } H=W>0?H/W:0;
@@ -47,21 +60,43 @@ function rawH(x,z){
       let m=ALTO.y-Math.max(0,nd-232)*.60; const cl=sstep(0,.45,E)*sstep(233,262,d); m-=cl*110*(1-sstep(300,560,d)); /* penhasco da cachoeira grande */ m+=n2*16*sstep(250,330,d); const back=sstep(0,.35,S)*(sstep(238,262,d)*(62+n*50)+sstep(262,420,d)*70); /* paredão atrás da cidade */
       const cap=lerp(ALTO.y-6,900,sstep(300,520,d)); h=Math.max(Math.min(h,cap),m); if(back>0) h=Math.max(h,lerp(ALTO.y+back,h,sstep(400,600,d))); h=lerp(ALTO.y,h,sstep(ALTO_R+14,ALTO_R+30,d)); if(h<2&&d<700&&dx+dz*-.8>200) h=lerp(4,h,sstep(560,700,d)); } }
   { const q=roadNear(x,z), t=q.i<0?1:sstep(25,46,q.d); if(t<1) h=lerp(q.y-.75,h,t); }
+  /* leito do trem escavado no terreno: corte no morro, aterro no vale. Onde o vão passa do limite não enche nada — ali é ponte mesmo.
+     Não mexe na água (o lago fica) nem perto da estrada (o cruzamento é por cima). */
+  if(TRL.y&&h>1.2&&flatY(x,z)===null){ const q=trlNear(x,z); if(q.i>=0&&q.d<TRL.B&&roadNear(x,z).d>30){ const dy=q.y-h, lim=dy>0?1-sstep(TRL.FILL,TRL.FILL+9,dy):1-sstep(TRL.CUT,TRL.CUT+12,-dy);
+      /* saia proporcional à altura: aterro 1:3, corte 1:2 — encosta que parece terra movida, não parede */
+      if(lim>.001){ const B=Math.min(TRL.B,Math.max(26,Math.abs(dy)*(dy>0?3:2))), t=sstep(TRL.W,B,q.d); if(t<1) h=lerp(h,lerp(q.y-.9,h,t),lim); } } }
   for(const b of [RED_BASE,BLUE_BASE]){ const db=Math.hypot(x-b.x,z-b.z); h=Math.min(h,lerp(-46,h,sstep(430,820,db))); }
   const e=Math.max(Math.abs(x)/4050,Math.abs(z)/3300); return lerp(h,-46,sstep(.86,1.0,e));
 }
+/* ---------- perfil do trilho: a linha mais baixa que respeita a rampa e o corte que o terreno aceita ---------- */
+(function trlProfile(){ const P=TRK.P, n=P.length, S=[], ds=[]; let acc=0;
+  for(let i=0;i<n;i++){ S[i]=acc; const q=P[(i+1)%n]; ds[i]=Math.hypot(q.x-P[i].x,q.z-P[i].z); acc+=ds[i]; }
+  TRL.S=S; TRL.len=acc;
+  const t=P.map(p=>rawH(p.x,p.z));                                           /* terreno cru: o corte do trem ainda não existe */
+  /* rampa permitida acompanha o terreno: 9% no plano, até 32% onde o chão é paredão (assim a linha sobe colada em vez de sair voando) */
+  const G=[]; for(let i=0;i<n;i++){ let mx=0; for(let k=-6;k<=6;k++){ const a1=(i+k+n)%n, b1=(i+k+1+n)%n, d=ds[a1]||1; mx=Math.max(mx,Math.abs(t[b1]-t[a1])/d); } G[i]=Math.max(TRL.G,Math.min(.32,mx*.82)); }
+  /* onde o chão já é plano de cidade (praia ou platô do alto) o trilho fica nele: nada de vala cortando o bairro */
+  const pin=new Map(); P.forEach((p,i)=>{ const f=flatY(p.x,p.z); if(f!==null) pin.set(i,f+.25); });
+  /* o trilho persegue o terreno: relaxa a rampa até caber, respeitando o corte máximo e a água */
+  const fl=P.map((p,i)=>pin.has(i)?pin.get(i):(t[i]<1.2?2.2:t[i]-TRL.CUT));
+  let Y=t.map((v,i)=>pin.has(i)?pin.get(i):Math.max(v,fl[i]));
+  for(let it=0;it<500;it++){
+    for(let k=0;k<n;k++){ const a=k, b=(k+1)%n;
+      /* longe do chão vale a rampa máxima: é assim que a linha volta a pousar em vez de seguir voando pela planície */
+      const hi=(Y[a]-t[a]>7||Y[b]-t[b]>7)?.32:Math.min(G[a],G[b]), lim=hi*ds[a], d=Y[b]-Y[a];
+      if(d>lim){ const e=(d-lim)*.5; if(!pin.has(a)) Y[a]+=e; if(!pin.has(b)) Y[b]-=e; }
+      else if(d<-lim){ const e=(-d-lim)*.5; if(!pin.has(a)) Y[a]-=e; if(!pin.has(b)) Y[b]+=e; } }
+    if(it%4===3) for(let i=0;i<n;i++){ if(!pin.has(i)&&Y[i]<fl[i]) Y[i]=fl[i]; } }
+  const LIM=(a,b)=>((Y[a]-t[a]>7||Y[b]-t[b]>7)?.32:Math.min(G[a],G[b]));
+  for(let k=0;k<3;k++){ for(let i=0;i<2*n;i++){ const a=i%n, b=(i+1)%n, lim=LIM(a,b)*ds[a]; if(!pin.has(b)) Y[b]=Math.max(Y[a]-lim,Math.min(Y[a]+lim,Y[b])); }
+    for(let i=2*n;i>0;i--){ const a=i%n, b=(i-1+n)%n, lim=LIM(a,b)*ds[b]; if(!pin.has(b)) Y[b]=Math.max(Y[a]-lim,Math.min(Y[a]+lim,Y[b])); } }
+  TRL.y=Y; TRL.t=t; })();
 for(let j=0;j<TN;j++) for(let i=0;i<TN;i++) HG[j*TN+i]=rawH(-TS/2+i*TC,-TS/2+j*TC);
 function gridH(x,z){
   const fx=(x+TS/2)/TC, fz=(z+TS/2)/TC; if(!(fx>=0&&fz>=0&&fx<TN-1&&fz<TN-1)) return -46;
   const i=fx|0, j=fz|0, tx=fx-i, tz=fz-j, k=j*TN+i; const a=HG[k],b=HG[k+1],c=HG[k+TN],d=HG[k+TN+1];
   return a+(b-a)*tx+(c-a)*tz+(a-b-c+d)*tx*tz;
 }
-/* ---------- anel do trem: passa AO LADO da estrada, nunca em cima dela, e liga as duas cidades ---------- */
-const TRK={P:[],g:new Set()};
-(function(){ const W=[[1380,326],[1270,326],[1150,326],[1030,326],[930,326],[839,315],[773,278],[697,171],[589,156],[445,178],[222,109],[24,109],[-134,249],[-286,441],[-420,720],[-420,900],[-362,990],[-345,1050],[-345,1130],[-345,1215],[-322,1288],[-230,1306],[-120,1304],[-30,1282],[60,1268],[219,1230],[395,1148],[438,981],[564,834],[808,868],[1022,931],[1212,832],[1400,682],[1521,534],[1496,392],[1450,334]], n=W.length;
-  for(let i=0;i<n;i++){ const a=W[(i+n-1)%n], b=W[i], c=W[(i+1)%n], d=W[(i+2)%n], m=Math.max(2,Math.floor(Math.hypot(c[0]-b[0],c[1]-b[1])/3)); for(let k=0;k<m;k++){ const t=k/m, q=[0,1].map(j=>.5*(2*b[j]+(c[j]-a[j])*t+(2*a[j]-5*b[j]+4*c[j]-d[j])*t*t+(3*b[j]-a[j]-3*c[j]+d[j])*t*t*t)); TRK.P.push({x:q[0],z:q[1]}); } }
-  for(const p of TRK.P) for(let a=-1;a<=1;a++) for(let b=-1;b<=1;b++) TRK.g.add((Math.floor(p.x/16)+a)*4096+Math.floor(p.z/16)+b); })();
-const trkNear=(x,z)=>TRK.g.has(Math.floor(x/16)*4096+Math.floor(z/16));
 /* rochedos que saem do mar: entram na altura do mundo, então avião e bot batem/desviam deles de verdade */
 const STACKS=[], STG=new Map(), STC=160;
 (function(){ const r=mulberry(909); let t=0; while(STACKS.length<86&&t++<9000){ const x=(r()-.5)*7000, z=(r()-.5)*5600, h=gridH(x,z); if(h>-1||h<-34) continue; if(Math.hypot(x-CITY.x,z-CITY.z)<430) continue; if([RED_BASE,BLUE_BASE].some(b=>Math.hypot(x-b.x,z-b.z)<900)) continue;

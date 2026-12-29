@@ -1,16 +1,7 @@
 /* ================= TREM: anel pela ilha, estações nas duas cidades, piso que anda junto e descarrilamento ================= */
 const TRN={L:[],S:[],y:[],len:0,built:false,st:[],V:30,grp:null}, TRV=Array.from({length:8},()=>new V3()), TCAR_GAP=15, TCAR_N=5, T_FLOOR=1.55;
-/* perfil: segue o chão, preso nas duas estações, rampa de no máximo 10% — onde o chão foge, vira viaduto */
-function trnProfile(){ const P=TRK.P, n=P.length, S=TRN.S, G=.14; let acc=0; const ds=[]; for(let i=0;i<n;i++){ S[i]=acc; const q=P[(i+1)%n]; ds[i]=Math.hypot(q.x-P[i].x,q.z-P[i].z); acc+=ds[i]; } TRN.len=acc;
-  const T=P.map(p=>Math.max(terrainH(p.x,p.z),3)), pin=[]; P.forEach((p,i)=>{ if(Math.abs(p.z-326)<6&&p.x>930&&p.x<1360) pin.push([i,CITY.y+GROUND_OFF]); else if(Math.abs(p.z-1306)<10&&p.x>-340&&p.x<-110) pin.push([i,ALTO.y+GROUND_OFF]); });
-  const lo=P.map((p,i)=>{ let a=-1e9; for(const [j,h] of pin){ let d=Math.abs(S[i]-S[j]); d=Math.min(d,acc-d); a=Math.max(a,h-G*d); } return a; });
-  let Y=T.map((t,i)=>Math.max(t+.3,lo[i])); for(const [i,h] of pin) Y[i]=h;
-  /* envelope: sobe antes do morro em vez de cortar por dentro dele */
-  for(let k=0;k<2;k++){ for(let i=1;i<2*n;i++){ const a=i%n, b=(i-1)%n; Y[a]=Math.max(Y[a],Y[b]-G*ds[b]); } for(let i=2*n-2;i>=0;i--){ const a=i%n, b=(i+1)%n; Y[a]=Math.max(Y[a],Y[b]-G*ds[a]); } }
-  const fix=new Map(pin);
-  for(let k=0;k<6;k++){ const Z=Y.slice(); for(let i=0;i<n;i++){ if(fix.has(i)){ Z[i]=fix.get(i); continue; } let t=0; for(let d=-10;d<=10;d++) t+=Y[(i+d+n)%n]; Z[i]=Math.max(t/21,T[i]+.2); } Y=Z; }
-  for(let i=1;i<2*n;i++){ const k=i%n, b=(i-1)%n; Y[k]=Math.max(Y[k],Y[b]-G*ds[b]); } for(let i=2*n-2;i>=0;i--){ const k=i%n, b=(i+1)%n; Y[k]=Math.max(Y[k],Y[b]-G*ds[k]); } for(const [i,h] of pin) Y[i]=h;
-  TRN.y=Y; TRN.T=T; }
+/* perfil: vem pronto do terreno (src_land calcula o traçado e esculpe o chão junto) */
+function trnProfile(){ TRN.S=TRL.S; TRN.len=TRL.len; TRN.y=TRL.y; TRN.T=TRL.t; }
 /* ponto do trilho na distância s */
 function trnAt(s,out){ const P=TRK.P, S=TRN.S, n=P.length, L=TRN.len; s=((s%L)+L)%L; let a=0, b=n-1; while(a<b){ const m=(a+b+1)>>1; if(S[m]<=s) a=m; else b=m-1; } const j=(a+1)%n, l=(j?S[j]:L)-S[a], t=l>0?(s-S[a])/l:0; return out.set(lerp(P[a].x,P[j].x,t),lerp(TRN.y[a],TRN.y[j],t),lerp(P[a].z,P[j].z,t)); }
 /* junta caixas com cor própria numa malha só (poucas chamadas de desenho) */
@@ -37,9 +28,9 @@ function trnTrack(){ const a=new V3(), b=new V3(), L=TRN.len, CH=24, BG=[]; for(
   /* corpo sólido da linha: aterro e tabuleiro entram no mundo, então avião, bala, corpo e gente batem e pisam de verdade.
      No cruzamento com rua e estrada fica passagem de nível (sem caixa) para o carro não tropeçar num degrau. */
   const cross=(x,z)=>{ if(roadNear(x,z).d<7) return true; const lx=x-CITY.x, lz=z-CITY.z; return Math.abs(lx)<300&&Math.abs(lz)<300&&STREETS.some(s=>Math.abs(lx-s[0])<s[2]/2+4&&Math.abs(lz-s[1])<s[3]/2+4); };
-  for(let s=0;s<L-2;s+=15){ const l=Math.min(15,L-s); trnAt(s,a); trnAt(s+l,b); const mx=(a.x+b.x)/2, mz=(a.z+b.z)/2, my=Math.max(a.y,b.y), ry=Math.atan2(b.x-a.x,b.z-a.z), T=Math.max(terrainH(mx,mz),0), air=my-T>2.6;
+  for(let s=0;s<L-2;s+=15){ const l=Math.min(15,L-s); trnAt(s,a); trnAt(s+l,b); const mx=(a.x+b.x)/2, mz=(a.z+b.z)/2, my=Math.max(a.y,b.y), lo=Math.min(a.y,b.y), ry=Math.atan2(b.x-a.x,b.z-a.z), T=Math.max(terrainH(mx,mz),0), air=my-T>2.6;
     if(air&&my-T>18) for(let i=-1;i<=1;i++) for(let j=-1;j<=1;j++){ const k=(Math.floor(mx/32)+i)*4096+Math.floor(mz/32)+j, q=THI.get(k); if(q===undefined||my>q) THI.set(k,my); }
-    if(!air&&cross(mx,mz)) continue; xbox(mx,mz,2.15,l/2+.5,air?my-1.2:Math.min(T,my)-1.6,my+.42,{ang:ry}); }
+    if(!air&&cross(mx,mz)) continue; xbox(mx,mz,2.15,l/2+.5,air?lo-1.4:Math.min(T,lo)-1.6,my+.42,{ang:ry}); }  /* em rampa a caixa desce até a ponta baixa do trecho */
   for(const B of BG) TRN.grp.add(B.mesh(TRM())); }
 function trnViaduct(bag,s0,len){ const a=new V3(), nb=Math.max(1,Math.round(len/30)), bay=len/nb, stone=0xc4b89e, dark=0x9c917c, trim=0xded5bf;
   const info=s=>{ trnAt(s,a); const x=a.x, y=a.y, z=a.z; trnAt(s+2,a); const l=Math.hypot(a.x-x,a.z-z)||1, tx=(a.x-x)/l, tz=(a.z-z)/l; return {s,x,y,z,tx,tz,nx:tz,nz:-tx}; };
@@ -172,7 +163,7 @@ function trnTick(dt){ if(!TRN.built) return; const R2=[];
   for(const L of trnList()) for(const f of L){ if(!f.alive||f.car||f.hk||f.deck) continue; const hit=trnFloor(f.pos.x,f.pos.z,f.pos.y+.3); if(hit&&f.pos.y>hit.y-.7&&f.pos.y<hit.y+(f.trc===hit.C?4.5:1.2)){ f.trc=hit.C; R2.push([f,hit.C,hit.u,hit.w,f.pos.y-hit.y,hit.C.yaw]); } else f.trc=null; }
   for(const T of TRN.L){ if(T.der){ trnWreck(T,dt); continue; }
     if(T.wait>0){ T.wait-=dt; T.v=0; }
-    else { const L=TRN.len, st=TRN.stop[T.next]; let d=((st-T.s)%L+L)%L; const vmax=Math.min(TRN.V,Math.sqrt(2*3.2*d)+.8), v0=T.v; T.v=Math.min(vmax,T.v+4*dt); T.acc=dt>0?(T.v-v0)/dt:0;
+    else { const L=TRN.len, st=TRN.stop[T.next]; let d=((st-T.s)%L+L)%L; const sl=T.C[0].py||0, vmax=Math.min(TRN.V*clamp(1-sl*2.1,.34,1.18),Math.sqrt(2*3.2*d)+.8), v0=T.v;   /* ladeira pesa: sobe devagar, desce solto */ T.v=Math.min(vmax,T.v+4*dt); T.acc=dt>0?(T.v-v0)/dt:0;
       if(T.acc<-3&&Math.random()<dt*2.2) trnScreech(T.C[0].p,.5);
       if(d<=Math.max(.6,T.v*dt)){ T.s=st; T.v=0; T.wait=9; T.next=(T.next+1)%TRN.stop.length; trnHorn(T.C[0].p); } else T.s=(T.s+T.v*dt)%L; }
     trnPose(T); trnFeel(T,dt); if(T.v>6) trnRun(T); if(T.v>1) trnShove(T); }
