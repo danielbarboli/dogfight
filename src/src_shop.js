@@ -69,4 +69,8 @@ function roofBits(L,r,w,d,y,k){ const bx=(...a)=>L.push(vbox(...a)), q=mulberry(
   [[-1,1],[1,1],[1,-1],[-1,-1]].forEach((e,i)=>{ if(q()<.5) return; L.push(vcyl(.32,.32,.06,12,'y',e[0]*(w/2-1.3),Y+.02,e[1]*(d/2-1.3),0x3a3d41)); });
   const e=q()<.5?1:-1, z=e*(d/2-1.1); for(let i=0;i<2;i++) L.push(vcyl(.11,.11,w-3.4,8,'x',0,Y+.16,z-e*i*.34,i?0xb9702f:0x9aa1a6)); for(let i=0;i<4;i++) bx(.18,.2,.8,-w/2+3+i*(w-6)/3,Y+.08,z-e*.17,0x55595e);
   for(let i=0;i<3;i++){ const X=(q()-.5)*(w-5), Z=(q()<.5?-1:1)*(d*.5-2.3); L.push(vcyl(.20,.22,.8,10,'y',X,Y+.4,Z,0xc9ced2),vcyl(.34,.34,.12,12,'y',X,Y+.86,Z,0x9aa1a6)); }
+  /* antena parabólica, placas solares e tubulação: cada cobertura fica com um conjunto diferente */
+  if(q()<.62){ const X=(q()-.5)*(w-4.5), Z=(q()-.5)*(d-4.5), DY=Y+1.3; bx(.16,1.3,.16,X,Y+.65,Z,0x8e949a);
+    const di=vcyl(.68,.68,.08,14,'y',0,0,0,0xe4e7e9); di.rotateX(.92); di.rotateY(q()*6.28); di.translate(X,DY,Z); L.push(di); bx(.1,.1,.44,X,DY+.2,Z,0x6d737a); }
+  if(q()<.48){ const Z=(q()-.5)*(d-5.4), n=2+Math.round(q()); for(let i=0;i<n;i++){ const X=-w/2+2.4+i*2.1; L.push(vbox(1.8,.09,1.3,X,Y+.62,Z,0x22304a,-.44)); for(const e of [-.5,.5]) bx(.09,.42,.09,X+e*.7,Y+.3,Z,0x72787e); } }
   bx(w-.9,.06,.7,0,y+1.53,d/2,0xcfc8ba); bx(w-.9,.06,.7,0,y+1.53,-d/2,0xcfc8ba); }

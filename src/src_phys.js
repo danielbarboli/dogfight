@@ -3,6 +3,7 @@
    3) pedaços pequenos instanciados  4) onda de choque  5) voo com sustentação/arrasto/estol  6) contato do avião com o mundo */
 const PV=Array.from({length:14},()=>new V3()), PQ=new Q(), PQ2=new Q(), PMX=new THREE.Matrix4(), UPY=new V3(0,1,0);
 const GR=24;                    // gravidade de objetos soltos (mesma escala de antes)
+let TRNHI=null;                 // o trem preenche: diz onde o viaduto sobe muito (o avião consulta o mundo mesmo longe do chão)
 /* ---------- 1. mundo ---------- */
 const CGR={n:-1,m:new Map()}, CGS=24;
 function colNear(x,z){ if(!inZone(x,z)||!COL.length) return null;
@@ -273,7 +274,7 @@ function planeContact(p,dt){
   // rasante: o vácuo do avião levanta uma esteira de água ou de poeira
   if(agl<13&&p.speed>45&&camera.position.distanceToSquared(p.pos)<700*700){ const wt=terrainH(x,z)<0, k=1-agl/13; p.lwA=(p.lwA||0)+dt*(wt?130:46)*k; while(p.lwA>=1){ p.lwA-=1; const sd=Math.random()<.5?-1:1, w=PV[8]; p.root.localToWorld(w.set(sd*rand(1.5,4.5),0,rand(3,7))); const rt=PV[7].set(1,0,0).applyQuaternion(p.q); if(wt) smokeS.add(w.x,.4,w.z,rt.x*sd*rand(3,9)+p.vel.x*.12,rand(3,11)*k+1,rt.z*sd*rand(3,9)+p.vel.z*.12,rand(.6,1.5),2.2,rand(6,10),[.96,.98,1],[.80,.90,.97],.20*k+.05,-10,.8); else smokeS.add(w.x,g0+.5,w.z,rt.x*sd*rand(3,8)+p.vel.x*.1,rand(2,6)*k+1,rt.z*sd*rand(3,8)+p.vel.z*.1,rand(1,2),1.8,9,DUST0,DUST1,.34*k+.06,-1,.9); } }
   if(agl<34&&agl>0) planeTrees(p,dt,city); if(!p.alive) return;
-  if(agl>(city?84:26)&&!ship){ p.gnd=0; return; }
+  if(agl>(city?84:26)&&!ship&&!(TRNHI&&TRNHI(x,z,p.pos.y))){ p.gnd=0; return; } /* viaduto alto no vale também precisa ser consultado */
   const n=PV[7], w=PV[8]; let deep=0, nx=0, ny=1, nz=0, kind=0, bodyHit=false;
   for(let i=0;i<CPT.length;i++){ const c=CPT[i], wing=i>2, part=wing?p.parts[c[0]]:null; if(wing&&!part.alive) continue; if(i===2&&!p.parts.tail.alive) continue;
     p.root.localToWorld(w.set(c[1],c[2],c[3])); let o=boxAt(w,.2)||(ship&&i<5?shipBox(w):null); if(o&&(o.dyn||o.tree)) o=null;
