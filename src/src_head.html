@@ -9,7 +9,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#0b1522;overflow:hidden;font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--ink);user-select:none;-webkit-user-select:none}
 #stage{position:fixed;inset:0;cursor:none}
-#stage canvas{display:block}
+#stage canvas{display:block;filter:contrast(1.09) saturate(1.26) brightness(1.03)}
 #vgn{position:fixed;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 48%,rgba(4,6,10,.22) 82%,rgba(2,3,6,.46) 100%);mix-blend-mode:multiply}
 .A{color:#ff6a5c}.D{color:#6fb4ff}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -47,7 +47,7 @@ html,body{margin:0;height:100%;background:#0b1522;overflow:hidden;font-family:ui
 #utils{border-top:1px solid rgba(255,255,255,.12);padding-top:5px}
 #status{position:absolute;left:14px;top:76px;font-size:11px;letter-spacing:.1em;text-shadow:0 1px 4px #000}
 #dmgdir{position:absolute;left:50%;top:50%;width:300px;height:300px;border-radius:50%;border-top:6px solid rgba(255,40,30,.85);opacity:0;pointer-events:none;filter:drop-shadow(0 0 6px rgba(255,0,0,.6))}
-#bsplat{position:fixed;inset:0;pointer-events:none;opacity:0;background-size:100% 100%;mix-blend-mode:multiply;z-index:3}#vign{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 60%,rgba(0,0,0,.14) 100%);z-index:2}
+#bsplat{position:fixed;inset:0;pointer-events:none;opacity:0;background-size:100% 100%;mix-blend-mode:multiply;z-index:3}#vign{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(0,0,0,.38) 100%);z-index:2}
 .bigcall{font-size:64px;font-weight:900;letter-spacing:4px;display:inline-block;text-shadow:0 4px 18px rgba(0,0,0,.6)}
 .ico{width:1.15em;height:1.15em;vertical-align:-.2em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:inline-block}
 #mcross{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 0 3px #000;display:none;pointer-events:none}#mcross.hit{width:16px;height:16px;margin:-8px 0 0 -8px;background:none;border:2px solid #ff4030;box-shadow:0 0 8px #f00}

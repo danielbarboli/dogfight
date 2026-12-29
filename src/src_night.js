@@ -1,9 +1,9 @@
 /* ================= NOITE: depois da primeira bomba o sol se põe, vem a lua, janelas e postes acendem ================= */
-const NC=[0xfff0dc,0xff8038,0x9fb9ff].map(c=>new THREE.Color(c)), NTN=new V3(1,1,1), LAMPS=[]; let NLP=[0,1].map(()=>{ const l=new THREE.PointLight(0xffc98a,0,46,1.5); scene.add(l); return l; }), NGL=null, nlT=0; const ss=(a,b,x)=>{ const t=clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
+const NC=[0xffe4c0,0xff8038,0x9fb9ff].map(c=>new THREE.Color(c)), NTN=new V3(1,1,1), LAMPS=[]; let NLP=[0,1].map(()=>{ const l=new THREE.PointLight(0xffc98a,0,46,1.5); scene.add(l); return l; }), NGL=null, nlT=0; const ss=(a,b,x)=>{ const t=clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
 function nightReset(){ NIGHT.v=NIGHT.to=0; nightApply(); }
 function nightApply(){ const v=NIGHT.v, k=ss(0,.40,v), n=ss(.5,.74,v), D=skyU.sunDir.value; scene.fog.near=v;
   if(v<.47) D.set(SD.x,SD.y+(.13-SD.y)*k,SD.z).normalize(); else D.copy(MD);
-  sun.color.copy(NC[0]).lerp(NC[1],k); if(v>=.47) sun.color.copy(NC[2]); sun.intensity=v<.47?(2.95+(2.4-2.95)*k)*(1-ss(.36,.47,v)):1.35*n; hemi.intensity=.10+.05*n; hemi.color.setHex(v>.5?0x7f9be0:0xb8dcff);
+  sun.color.copy(NC[0]).lerp(NC[1],k); if(v>=.47) sun.color.copy(NC[2]); sun.intensity=v<.47?(3.25+(2.4-3.25)*k)*(1-ss(.36,.47,v)):1.35*n; hemi.intensity=.10+.05*n; hemi.color.setHex(v>.5?0x7f9be0:0xb8dcff);
   const a=ss(.04,.40,v), b=ss(.44,.80,v); NTN.set(1,1-a*.56+a*.0,1-a*.735).multiplyScalar(1-a*.2); NTN.x+=(.17-NTN.x)*b; NTN.y+=(.215-NTN.y)*b; NTN.z+=(.32-NTN.z)*b; smokeS.mat.uniforms.tn.value.copy(NTN);
   if(FX.fin) { FX.fin.uniforms.ex.value=.80+.10*a+.42*b; FX.fin.uniforms.ni.value=n; } { const d2=v<.5?new V3(SD.x,SD.y+(.035-SD.y)*k,SD.z).normalize():MD; scene.fog.color.setRGB(d2.x,d2.y,d2.z); skyMat.uniforms.sd.value.copy(d2); if(CLOUDM) CLOUDM.uniforms.sd.value.copy(d2); } skyMat.uniforms.nt.value=v; if(typeof CLOUDM!=='undefined'&&CLOUDM) CLOUDM.uniforms.nt.value=v; nightU.value=ss(.26,.52,v); }
 /* janelas acesas: o próprio material da fachada sabe onde tem vidro */

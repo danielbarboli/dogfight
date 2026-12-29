@@ -706,3 +706,4 @@ exports.rvL="{ const p=new V3(CITY.x-60,CITY.y+6,CITY.z-10); cam(CITY.x+20,CITY.
 exports.rvM="WTH.lock='chuva'; WTH.k='chuva'; NIGHT.v=0; NIGHT.to=0; nightApply(); for(let i=0;i<40;i++){ time+=1/60; wxRain(1/60); } cam(CITY.x+4,CITY.y+5,CITY.z+110,CITY.x+4,CITY.y+7,CITY.z,65);";
 exports.pv3=`{ const me=planes[0]; const d=new V3(0,0,-1).applyQuaternion(me.q); cam(me.pos.x-d.x*14+d.z*9,me.pos.y+7,me.pos.z-d.z*14-d.x*9,me.pos.x,me.pos.y,me.pos.z,50); }`;
 exports.pvdmg=`{ const me=planes[0]; me.parts.wingL.hp=me.parts.wingL.max*.25; me.parts.engine.hp=me.parts.engine.max*.45; me.fuel=me.fuelCap*.3; for(let i=0;i<60;i++){ PVU.last-=34; time+=1/30; pvTick(me); } for(const i of ['lbar','fwrap']) document.getElementById(i).style.transition='none'; hud(1/60); PVU.last=0; pvTick(me); }`;
+exports.lk="WTH.lock='limpo'; WTH.k='limpo';";

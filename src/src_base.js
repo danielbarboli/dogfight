@@ -68,9 +68,9 @@ const T0=performance.now(), gU={t:{value:0},noi:{value:null},hm:{value:null},hs:
 THREE.ShaderChunk.fog_pars_vertex='#ifdef USE_FOG\nvarying vec3 vFW;\n#endif';
 THREE.ShaderChunk.fog_vertex='#ifdef USE_FOG\nvFW=mvPosition.xyz*mat3(viewMatrix);\n#endif';
 THREE.ShaderChunk.fog_pars_fragment='#ifdef USE_FOG\nvarying vec3 vFW; uniform vec3 fogColor; uniform float fogNear; uniform float fogFar;\n'+SKY_GLSL+`
-float fogAmt(vec3 w,float cy){ float d=length(w); float m=cy+w.y*.5; float k=step(4000.,fogFar); return 1.-exp(-pow(d/(fogFar*mix(.92,.70,k)),mix(1.45,1.2,k))*mix(1.,.45,clamp(m/900.,0.,1.))); }
+float fogAmt(vec3 w,float cy){ float d=length(w); float m=cy+w.y*.5; return 1.-exp(-pow(d/(fogFar*.92),1.45)*mix(1.,.45,clamp(m/900.,0.,1.))); }
 #endif`;
-THREE.ShaderChunk.fog_fragment='#ifdef USE_FOG\n{ vec3 fd=normalize(vFW); float fa=fogAmt(vFW,cameraPosition.y); vec3 fc=hazeCol(fd); if(fa>.12){ vec3 sk=skyCol(fd); if(fogFar>2000.&&fogFar<4000.) sk=mix(sk,vec3(.266,.314,.371),.62*(1.-min(NT*1.3,1.)*.7)); fc=mix(fc,sk,smoothstep(.12,.75,fa)); } gl_FragColor.rgb=mix(gl_FragColor.rgb,fc,fa); }\n#endif';
+THREE.ShaderChunk.fog_fragment='#ifdef USE_FOG\ngl_FragColor.rgb=mix(gl_FragColor.rgb,hazeCol(normalize(vFW)),fogAmt(vFW,cameraPosition.y));\n#endif';
 
 const skyMat=new THREE.ShaderMaterial({uniforms:{disk:{value:1},nt:{value:0},sd:{value:SD.clone()}},side:THREE.BackSide,depthWrite:false,fog:false,
   vertexShader:'varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); gl_Position.z=gl_Position.w*.9999995; }',
@@ -91,7 +91,7 @@ THREE.ShaderChunk.lights_fragment_maps=THREE.ShaderChunk.lights_fragment_maps+`
 #endif
 `;
 const hemi=new THREE.HemisphereLight(0xb8dcff,0x8a7a55,.10); scene.add(hemi);
-const sun=new THREE.DirectionalLight(0xfff0dc,2.95); scene.add(sun); scene.add(sun.target);
+const sun=new THREE.DirectionalLight(0xffe4c0,3.25); scene.add(sun); scene.add(sun.target);
 sun.castShadow=true; sun.shadow.mapSize.set(2048,2048);
 Object.assign(sun.shadow.camera,{left:-110,right:110,top:110,bottom:-110,near:1,far:500}); sun.shadow.camera.updateProjectionMatrix();
 sun.shadow.bias=-0.0006; sun.shadow.normalBias=0.06;
@@ -203,12 +203,12 @@ const FX=(function(){
     void main(){ gl_FragColor=vec4((g(vec2(-1.,-1.))+g(vec2(1.,-1.))+g(vec2(-1.,1.))+g(vec2(1.,1.)))*.25,1.); }`);
   const down=mk({t:{value:null},px:{value:new THREE.Vector2()}},`varying vec2 vU; uniform sampler2D t; uniform vec2 px; void main(){ vec3 c=texture2D(t,vU).rgb*4.; c+=texture2D(t,vU+px).rgb+texture2D(t,vU-px).rgb+texture2D(t,vU+vec2(px.x,-px.y)).rgb+texture2D(t,vU+vec2(-px.x,px.y)).rgb; gl_FragColor=vec4(c/8.,1.); }`);
   const up=mk({t:{value:null},px:{value:new THREE.Vector2()}},`varying vec2 vU; uniform sampler2D t; uniform vec2 px; void main(){ vec3 c=vec3(0.); for(int i=-1;i<=1;i++) for(int j=-1;j<=1;j++) c+=texture2D(t,vU+vec2(float(i),float(j))*px*1.4).rgb*(i==0?2.:1.)*(j==0?2.:1.); gl_FragColor=vec4(c/16.*.85,1.); }`,{blending:THREE.AdditiveBlending,transparent:true});
-  const fin=mk({t:{value:null},b:{value:null},sp:{value:new V3()},as:{value:1.6},ex:{value:.80},hurt:{value:0},ni:{value:0},zc:{value:new V3(1,1,1)},zs:{value:1.0}},`varying vec2 vU; uniform sampler2D t,b; uniform vec3 sp,zc; uniform float as,ex,hurt,ni,zs;
+  const fin=mk({t:{value:null},b:{value:null},sp:{value:new V3()},as:{value:1.6},ex:{value:.80},hurt:{value:0},ni:{value:0},zc:{value:new V3(1,1,1)},zs:{value:1.06}},`varying vec2 vU; uniform sampler2D t,b; uniform vec3 sp,zc; uniform float as,ex,hurt,ni,zs;
     vec3 aces(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); }
     void main(){ vec3 c=min(texture2D(t,vU).rgb,vec3(40.)), bl=texture2D(b,vU).rgb; c+=bl*.26;
       if(sp.z>.01){ vec2 d=(sp.xy-vU)/14.; vec2 q=vU; vec3 r=vec3(0.); float w=1.; for(int i=0;i<12;i++){ q+=d; r+=texture2D(b,q).rgb*w; w*=.9; } c+=r*vec3(1.,.84,.60)*.018*sp.z; }
-      c*=ex*zc; float l0=max(dot(c,vec3(.2126,.7152,.0722)),1e-4); vec3 a=aces(c), k=c/l0*aces(vec3(l0)); c=mix(a,min(k,vec3(1.)),.20);
-      float l=dot(c,vec3(.2126,.7152,.0722)); c=max(mix(vec3(l),c,zs),0.); { float gr=smoothstep(.02,.24,c.g-c.r*.92)*smoothstep(.02,.30,c.g-c.b); c=mix(c,vec3(c.r*.80,c.g*.90,c.b*1.10+.012),gr*(1.-ni)*.85); } c=mix(c,mix(vec3(l)*vec3(.80,.93,1.22),c,.62),ni*(1.-smoothstep(.30,.75,l))); c=mix(c,c*c*(3.-2.*c),.22); c*=mix(vec3(.985,1.,1.02),vec3(1.01,1.,.985),smoothstep(.05,.7,l));
+      c*=ex*zc; float l0=max(dot(c,vec3(.2126,.7152,.0722)),1e-4); vec3 a=aces(c), k=c/l0*aces(vec3(l0)); c=mix(a,min(k,vec3(1.)),.38);
+      float l=dot(c,vec3(.2126,.7152,.0722)); c=max(mix(vec3(l),c,zs),0.); { float gr=smoothstep(.02,.24,c.g-c.r*.92)*smoothstep(.02,.30,c.g-c.b); c=mix(c,vec3(c.r*.80,c.g*.90,c.b*1.10+.012),gr*(1.-ni)*.85); } c=mix(c,mix(vec3(l)*vec3(.80,.93,1.22),c,.62),ni*(1.-smoothstep(.30,.75,l))); c=mix(c,c*c*(3.-2.*c),.30); c*=mix(vec3(.965,.995,1.05),vec3(1.03,1.005,.955),smoothstep(.05,.7,l));
       vec2 v=(vU-.5)*vec2(min(as,1.8)/1.6,1.); c*=1.-dot(v,v)*.34;
       c=mix(c*12.92,1.055*pow(max(c,vec3(1e-5)),vec3(1./2.4))-.055,step(.0031308,c));
       c=clamp((c-.5)*1.06+.5,0.,1.); c=clamp(mix(vec3(dot(c,vec3(.213,.715,.072))),c,1.15),0.,1.);
