@@ -2,7 +2,7 @@
    Antes a 1ª bomba desarmada encerrava tudo aos 90 s, sem combate. Agora:
    · os caças brigam no ar antes de saltar;  · quem morre volta de paraquedas enquanto o time tiver reforços;
    · os terroristas têm 3 cargas: desarmar uma não acaba o round, só gasta a carga;  · suprimentos caem no meio da cidade e viram disputa */
-const RVN={A:15,D:11}, CHG=3, RND={rv:{A:RVN.A,D:RVN.D},ch:CHG,next:0,rt:[],air:[],sup:[],supT:60,saved:0,hot:0,ov:0};
+const RVN={A:0,D:0}, CHG=3,   /* uma vida por round: sem reforço. Quem morre vira observador do time até o próximo round */ RND={rv:{A:RVN.A,D:RVN.D},ch:CHG,next:0,rt:[],air:[],sup:[],supT:60,saved:0,hot:0,ov:0};
 function roundInit(){ RND.rv={A:RVN.A,D:RVN.D}; RND.ch=CHG; RND.next=0; RND.rt=[]; RND.saved=0; RND.last=null; RND.supT=rand(70,85); RND.air=planes.map((p,i)=>(i===BOMB.holder||crewOf(i).indexOf(BOMB.holder)>=0)?rand(104,114):rand(80,118)); supClear(); }
 const airTime=i=>LIVE.start==='navio'&&LIVE.t<(RND.air[i]||0);
 function respawnIn(i){ return LIVE.mode[i]==='morto'&&RND.rv[planes[i].team]>0&&RND.rt[i]?Math.max(0,RND.rt[i]-LIVE.t):-1; }
@@ -58,5 +58,5 @@ function supGoal(f){ if(!RND.sup.length||BOMB.holder===fighters.indexOf(f)) retu
 /* ---------- placar extra: reforços, cargas e a contagem de quem caiu ---------- */
 function roundHud(){ let e=document.getElementById('rvb'); if(!e){ const st=document.createElement('style'); st.textContent='#rvb{display:none;align-items:center;justify-content:space-between;gap:18px;margin-top:5px;font-size:12px;font-weight:700}#rvb span b{font-size:15px;margin:0 3px}#rvb .c i{display:inline-block;width:11px;height:11px;margin:0 2px;border-radius:3px;background:#ffb02e}#rvb .c i.x{background:rgba(255,255,255,.18)}#rvw{position:fixed;left:50%;top:34%;transform:translateX(-50%);z-index:7;text-align:center;color:#fff;font-weight:800;font-size:16px;text-shadow:0 2px 8px #000;pointer-events:none;display:none}#rvw b{display:block;font-size:64px;line-height:1;color:#ffc53d;font-variant-numeric:tabular-nums}'; document.head.appendChild(st); e=document.createElement('div'); e.id='rvb'; const sb=$('sb'); if(sb) sb.appendChild(e); const w=document.createElement('div'); w.id='rvw'; document.body.appendChild(w); }
   const w=document.getElementById('rvw'); const on=R.stage==='live'&&R.phase==='play'&&RND.hot; e.style.display=on?'flex':'none'; if(!on){ w.style.display='none'; return; }
-  const me=player.team, fo=me==='A'?'D':'A'; let c=''; for(let i=0;i<CHG;i++) c+='<i class="'+(i<RND.ch?'':'x')+'"></i>'; setH('rvb','<span>Reforços <b>'+RND.rv[me]+'</b></span><span class="c">Bombas '+c+'</span><span><b>'+RND.rv[fo]+'</b> Reforços</span>');
-  if(LIVE.auto||LIVE.mode[0]!=='morto'){ w.style.display='none'; return; } w.style.display='block'; const s=respawnIn(0); setH('rvw',s>=0?'<b>'+Math.ceil(s)+'</b>Você volta de paraquedas · '+RND.rv[me]+' reforços do time':'Sem reforços: você assiste até o fim do round'); }
+  const me=player.team, fo=me==='A'?'D':'A'; let c=''; for(let i=0;i<CHG;i++) c+='<i class="'+(i<RND.ch?'':'x')+'"></i>'; setH('rvb','<span>Vivos <b>'+teamAlive(me)+'</b></span><span class="c">Bombas '+c+'</span><span><b>'+teamAlive(fo)+'</b> Vivos</span>');
+  if(LIVE.auto||LIVE.mode[0]!=='morto'){ w.style.display='none'; return; } w.style.display='block'; setH('rvw','Uma vida por round · você acompanha o time até o próximo'); }

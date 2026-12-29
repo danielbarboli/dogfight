@@ -3,11 +3,14 @@
    3) pedaços pequenos instanciados  4) onda de choque  5) voo com sustentação/arrasto/estol  6) contato do avião com o mundo */
 const PV=Array.from({length:14},()=>new V3()), PQ=new Q(), PQ2=new Q(), PMX=new THREE.Matrix4(), UPY=new V3(0,1,0);
 const GR=24;                    // gravidade de objetos soltos (mesma escala de antes)
-let TRNHI=null;                 // o trem preenche: diz onde o viaduto sobe muito (o avião consulta o mundo mesmo longe do chão)
+let TRNHI=null, TRLTOP=null;   /* o trem preenche */                 // o trem preenche: diz onde o viaduto sobe muito (o avião consulta o mundo mesmo longe do chão)
 /* ---------- 1. mundo ---------- */
 const CGR={n:-1,m:new Map()}, CGS=24;
+/* a grade cresce de pouco em pouco: antes refazia as 2000+ caixas toda vez que a lista mudava, e isso comia um quadro inteiro */
+function cgrPut(o){ if(o.dyn) return; const x0=Math.floor((o.x-o.hx)/CGS),x1=Math.floor((o.x+o.hx)/CGS),z0=Math.floor((o.z-o.hz)/CGS),z1=Math.floor((o.z+o.hz)/CGS);
+  for(let i=x0;i<=x1;i++) for(let j=z0;j<=z1;j++){ const k=i*4096+j; let L=CGR.m.get(k); if(!L) CGR.m.set(k,L=[]); L.push(o); } }
 function colNear(x,z){ if(!inZone(x,z)||!COL.length) return null;
-  if(CGR.n!==COL.length){ CGR.n=COL.length; CGR.m.clear(); for(const o of COL){ if(o.dyn) continue; const x0=Math.floor((o.x-o.hx)/CGS),x1=Math.floor((o.x+o.hx)/CGS),z0=Math.floor((o.z-o.hz)/CGS),z1=Math.floor((o.z+o.hz)/CGS); for(let i=x0;i<=x1;i++) for(let j=z0;j<=z1;j++){ const k=i*4096+j; let L=CGR.m.get(k); if(!L) CGR.m.set(k,L=[]); L.push(o); } } }
+  if(CGR.n!==COL.length){ if(CGR.n>=0&&COL.length>CGR.n){ for(let i=CGR.n;i<COL.length;i++) cgrPut(COL[i]); } else { CGR.m.clear(); for(const o of COL) cgrPut(o); } CGR.n=COL.length; }
   return CGR.m.get(Math.floor(x/CGS)*4096+Math.floor(z/CGS))||null; }
 // caixas do navio em coordenadas do convés [x, z, meia-largura, meio-comprimento, y0, y1] (altura contada a partir da base do navio)
 const SHIPB=[[24,30,4.8,23,12,21.5],[24,26,4.4,15,21,29],[24,22,5,11,29,40],[24,43,3.8,6.6,21,37],[24,20,1.1,1.1,40,60],[-25,-40,1.4,1.4,12,17]];
@@ -204,7 +207,7 @@ Plane.prototype.fly=function(dt){
     rollIn=(_v2.y<-.1&&Math.abs(I.roll)<.1&&this.np>.9)?(_v1.y>0?1:-1):clamp((clamp(rc,-1,1)*1.25-bank)*2.2,-1,1);
     this.np=Math.abs(I.pitch)<.08?this.np+dt:0; if(!locked&&this.np>.3&&_v2.y>.3) pc=clamp(-_v3.y*.6,-.3,.3)*Math.min(1,(this.np-.3)*2.5);
     pitchIn=pc;
-    if((this.pos.y-Math.max(0,terrainH(this.pos.x,this.pos.z))<45||terrainH(this.pos.x+_v3.x*110,this.pos.z+_v3.z*110)>this.pos.y-30)&&_v3.y<.4&&!nearOwnDeck(this,1300)) pitchIn=Math.max(pitchIn,.7); }
+    if((this.pos.y-Math.max(0,terrainH(this.pos.x,this.pos.z))<45||Math.max(terrainH(this.pos.x+_v3.x*110,this.pos.z+_v3.z*110),TRLTOP?TRLTOP(this.pos.x+_v3.x*110,this.pos.z+_v3.z*110)+6:-1e9)>this.pos.y-30||(TRLTOP&&TRLTOP(this.pos.x+_v3.x*190,this.pos.z+_v3.z*190)+6>this.pos.y-40))&&_v3.y<.4&&!nearOwnDeck(this,1300)) pitchIn=Math.max(pitchIn,.7); }
   if((this.flipT||0)>0) rollIn=0;
   const wA=(P.wingL.alive?1:0)+(P.wingR.alive?1:0);
   S.p+=(pitchIn*auth-S.p)*k; S.r+=(rollIn*(.3+.7*lift)*(wA>=2?1:.5)-S.r)*k; S.y+=(I.yaw*auth-S.y)*k;

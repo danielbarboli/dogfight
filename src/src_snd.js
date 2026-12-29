@@ -22,14 +22,22 @@ function sndAt(p,fn,wetK){ if(!AC||muted||!SND.on||!p){ fn(); return; }
     out.connect(m0); if(SND.verb){ const s=AC.createGain(); s.gain.value=clamp(.25+d/260,.25,1.4)*(wetK||1); out.connect(s); s.connect(SND.verb); }
     master=g; fn(); }catch(e){ fn(); } finally{ master=m0; } }
 { const s0=shotSfx; shotSfx=function(f,W){ if(!AC||muted) return; const fn=()=>{ if(!smpShot(f,W)) s0(f,W); }; if(f.isPlayer&&!f.botCtl) sndAt(f.pos,fn,.8); else sndAt(f.pos,fn); }; }
+/* ---------- som da interface: clique de verdade no lugar do bip de onda quadrada ---------- */
+function uiSnd(k,v){ if(!AC||muted) return; const V=v===undefined?.85:v;
+  if(k==='sel'){ if(!smp(Math.random()<.5?'uiSel1':'uiSel2',.62*V,rand(.94,1.07))) tone(430,300,.05,'triangle',.03*V); return; }
+  if(k==='tick'){ if(!smp('uiTick',.5*V,rand(.9,1.12))) tone(1200,900,.02,'sine',.012*V); return; }
+  if(k==='buy'){ if(!smp('uiBuy',.75*V,rand(.97,1.04))) { tone(190,150,.12,'triangle',.05*V); tone(1180,900,.10,'sine',.02*V,.02); } return; }
+  if(k==='err'){ if(!smp('uiErr',.7*V,rand(.96,1.05))) tone(120,80,.18,'triangle',.05*V); return; }
+  if(k==='done'){ if(!smp('uiDone',.7*V,rand(.99,1.02))) { tone(523,523,.18,'sine',.05*V); tone(784,784,.3,'sine',.04*V,.13); } return; } }
+Object.assign(sfx,{ui:uiSnd, buy(){ uiSnd('sel'); }, uiBuy(){ uiSnd('buy'); }, uiErr(){ uiSnd('err'); }, uiDone(){ uiSnd('done'); }});
 { const b0=sfx.boom, h0=sfx.hit, c0=sfx.crunch, g0=sfx.gun;
   sfx.boom=function(p,sc){ sndAt(p,()=>{ const a=attB(p)*Math.min(1.5,sc||1); if(smp((sc||1)>=.85?'boom':'boom2',Math.min(1.5,1.3*a),clamp(1.12-(sc||1)*.12,.72,1.15)*rand(.95,1.05),.05)){ tone(60,24,.6,'sine',.3*a); return; } b0(p,sc); tone(72,24,.7,'sine',.5*a); noise(.3*a,2.1,260,.6,'lowpass',45); },1.3); };
   sfx.hit=function(p){ sndAt(p,()=>{ if(!smp(Math.random()<.6?'thud':'ric',.42*att(p),rand(.9,1.15),.035)) h0(p); }); }; sfx.crunch=function(p){ sndAt(p,()=>{ if(!smp('crash',.75*att(p),rand(.85,1.1),.07)) c0(p); }); }; sfx.gun=function(p,big){ sndAt(p,()=>g0(p,big)); }; } // metralhadora de avião e helicóptero: o som sintético de antes (a amostra gravada ficou feia)
 /* bala passando rente: estalo e assovio do lado certo */
 { const r0=fireRay; fireRay=function(sh,o,d,W){ const me=fighters[0]; if(AC&&!muted&&me&&me.alive&&sh!==me&&!sh.isPlayer&&time>SND.wh){ const e=me.eye(_sdv); const along=(e.x-o.x)*d.x+(e.y-o.y)*d.y+(e.z-o.z)*d.z; if(along>12&&along<600){ const q=new V3(o.x+d.x*along,o.y+d.y*along,o.z+d.z*along), miss=q.distanceTo(e); if(miss<7&&miss>1.2){ SND.wh=time+.09; const k=1-miss/7; const near=camera.position.clone().addScaledVector(_sdr.set(1,0,0).applyQuaternion(camera.quaternion),(q.clone().sub(e).dot(_sdr)>0?1:-1)*16); sndAt(near,()=>{ if(smp('whiz',.6*k,rand(.9,1.25))) return; noise(.22*k,.035,4200,1.2,'highpass'); noise(.14*k,.16,2600,1.4,'bandpass',700); }); } } } return r0.apply(this,arguments); }; }
 /* resposta ao acertar e ao eliminar */
-{ const h0=hitMark; hitMark=function(head){ h0(head); if(head) tone(2600,2300,.09,'triangle',.05,.02); }; }
-{ const d0=Fighter.prototype.die; Fighter.prototype.die=function(by){ const was=this.alive, r=d0.apply(this,arguments); if(was&&!this.alive&&by&&by===fighters[0]&&!by.botCtl&&this!==by){ tone(880,880,.07,'triangle',.07); tone(1320,1320,.12,'triangle',.07,.07); } return r; }; }
+{ const h0=hitMark; hitMark=function(head){ h0(head); if(!AC||muted) return; if(!smp('uiTick',head?.9:.55,head?1.55:1.25)&&head) tone(2600,2300,.09,'triangle',.05,.02); }; }
+{ const d0=Fighter.prototype.die; Fighter.prototype.die=function(by){ const was=this.alive, r=d0.apply(this,arguments); if(was&&!this.alive&&by&&by===fighters[0]&&!by.botCtl&&this!==by){ if(!smp('uiBuy',.6,1.18)){ tone(880,880,.07,'triangle',.07); tone(1320,1320,.12,'triangle',.07,.07); } } return r; }; }
 /* passos e aterrissagem do jogador, com o som do piso */
 const SND_STEP=[[330,'lowpass',.09],[1500,'bandpass',.05],[2400,'bandpass',.075],[760,'lowpass',.085]];
 function sndStep(f,k){ const x=f.pos.x-CITY.x, z=f.pos.z-CITY.z, y=f.pos.y-ZY(f.pos.x); let t=0; if(f.pos.x<330) t=1; else if(y>5.5) t=2; else if(y<1.2&&!(Math.abs(x)<7.5||Math.abs(z)<7.5)&&!inBase(f.pos.x,f.pos.z)) t=3; { const nm=(t===3?'stepg':'stepc')+((SND.sn=(SND.sn||0)+1)%2?1:2); if(smp(nm,Math.min(.95,.42*k),rand(.92,1.1))){ if(k>2) smp('land',.6,rand(.9,1.05)); return; } } const S=SND_STEP[t]; noise(S[2]*k,.075,S[0]*rand(.85,1.2),.9,S[1],S[0]*.45); }

@@ -21,7 +21,16 @@ function trnTrack(){ const a=new V3(), b=new V3(), L=TRN.len, CH=24, BG=[]; for(
     if(air){ B.box(mx,my-.3,mz,4.6,.66,len,0xcfc6b0,ry,rx); B.box(mx,my-.68,mz,4.24,.16,len,0x9c917c,ry,rx);   /* sombra sob o tabuleiro */
       for(const e of [-2.22,2.22]){ B.box(mx+sx*e,my+.38,mz+sz*e,.26,.68,len,0xb9ae96,ry,rx); B.box(mx+sx*e,my+.8,mz+sz*e,.44,.16,len,0xe0d8c4,ry,rx); B.box(mx+sx*e,my+.1,mz+sz*e,.4,.16,len,0xc9bfa7,ry,rx);
         if(i%3===0) B.box(mx+sx*e,my+.4,mz+sz*e,.42,.9,.52,0xc6bba3,ry,rx); } }   /* pilaretes do guarda-corpo */
-    else { const g=Math.min(T,my)-1.6; B.box(mx,(my+.08+g)/2,mz,3.6,my+.08-g,len,0x857d70,ry,rx); if(my-T>.8) for(const e of [-2.5,2.5]) B.box(mx+sx*e,my-1.3,mz+sz*e,1.9,.5,len,0x756d60,ry,rx,e>0?-.6:.6); } }
+    else { /* aterro de verdade: núcleo de balastro e saia que desce até encostar no chão dos dois lados (antes era uma caixa solta que ficava boiando na encosta) */
+      B.box(mx,my-.42,mz,3.7,1.1,len,0x8a8172,ry,rx);
+      const gy=(u,v)=>Math.max(terrainH(u,v),-1.2), SH=1.85;
+      for(const e of [-1,1]){ const oA=a.x+sx*e*SH, oAz=a.z+sz*e*SH, oB=b.x+sx*e*SH, oBz=b.z+sz*e*SH,
+          hA=gy(oA,oAz), hB=gy(oB,oBz), dA=a.y-.95-hA, dB=b.y-.95-hB;
+        if(dA<.25&&dB<.25) continue;                                   /* em corte o próprio terreno faz a parede */
+        const rA=Math.min(15,Math.max(.7,dA*1.7)), rB=Math.min(15,Math.max(.7,dB*1.7)),
+          tAx=a.x+sx*e*(SH+rA), tAz=a.z+sz*e*(SH+rA), tBx=b.x+sx*e*(SH+rB), tBz=b.z+sz*e*(SH+rB),
+          sA=[oA,a.y-.9,oAz], sB=[oB,b.y-.9,oBz], tA=[tAx,gy(tAx,tAz)-.35,tAz], tB=[tBx,gy(tBx,tBz)-.35,tBz];
+        if(e>0) B.quad(sA,sB,tB,tA,0x7d6f52); else B.quad(sB,sA,tA,tB,0x7d6f52); } } }
   /* trechos no ar: pilares de pedra e arcos */
   let i0=AIR.indexOf(false); if(i0<0) return;
   for(let k=0;k<n;){ const i=(i0+k)%n; if(!AIR[i]){ k++; continue; } let m=0; while(m<n-k&&AIR[(i0+k+m)%n]) m++; trnViaduct(bag,i*h,m*h); k+=m; }
@@ -29,8 +38,8 @@ function trnTrack(){ const a=new V3(), b=new V3(), L=TRN.len, CH=24, BG=[]; for(
      No cruzamento com rua e estrada fica passagem de nível (sem caixa) para o carro não tropeçar num degrau. */
   const cross=(x,z)=>{ if(roadNear(x,z).d<7) return true; const lx=x-CITY.x, lz=z-CITY.z; return Math.abs(lx)<300&&Math.abs(lz)<300&&STREETS.some(s=>Math.abs(lx-s[0])<s[2]/2+4&&Math.abs(lz-s[1])<s[3]/2+4); };
   for(let s=0;s<L-2;s+=15){ const l=Math.min(15,L-s); trnAt(s,a); trnAt(s+l,b); const mx=(a.x+b.x)/2, mz=(a.z+b.z)/2, my=Math.max(a.y,b.y), lo=Math.min(a.y,b.y), ry=Math.atan2(b.x-a.x,b.z-a.z), T=Math.max(terrainH(mx,mz),0), air=my-T>2.6;
-    if(air&&my-T>18) for(let i=-1;i<=1;i++) for(let j=-1;j<=1;j++){ const k=(Math.floor(mx/32)+i)*4096+Math.floor(mz/32)+j, q=THI.get(k); if(q===undefined||my>q) THI.set(k,my); }
-    if(!air&&cross(mx,mz)) continue; xbox(mx,mz,2.15,l/2+.5,air?lo-1.4:Math.min(T,lo)-1.6,my+.42,{ang:ry}); }  /* em rampa a caixa desce até a ponta baixa do trecho */
+    if(air&&my-T>12) for(let i=-1;i<=1;i++) for(let j=-1;j<=1;j++){ const k=(Math.floor(mx/32)+i)*4096+Math.floor(mz/32)+j, q=THI.get(k); if(q===undefined||my>q) THI.set(k,my); }
+    if(!air&&cross(mx,mz)) continue; xbox(mx,mz,2.15,l/2+.5,air?lo-1.4:Math.min(T,lo)-1.6,my+.42,{ang:ry}).rail=1; }  /* em rampa a caixa desce até a ponta baixa do trecho */
   for(const B of BG) TRN.grp.add(B.mesh(TRM())); }
 function trnViaduct(bag,s0,len){ const a=new V3(), nb=Math.max(1,Math.round(len/30)), bay=len/nb, stone=0xc4b89e, dark=0x9c917c, trim=0xded5bf;
   const info=s=>{ trnAt(s,a); const x=a.x, y=a.y, z=a.z; trnAt(s+2,a); const l=Math.hypot(a.x-x,a.z-z)||1, tx=(a.x-x)/l, tz=(a.z-z)/l; return {s,x,y,z,tx,tz,nx:tz,nz:-tx}; };
@@ -44,7 +53,7 @@ function trnViaduct(bag,s0,len){ const a=new V3(), nb=Math.max(1,Math.round(len/
     /* fiadas de pedra: sombra horizontal que dá escala ao pilar */
     for(let y=p.g+3.2;y<top-1.4;y+=3.4){ const t=(y-p.g)/Math.max(1,top-p.g), k=Math.min(nl-1,Math.floor(t*nl)), f=1+(nl-1-k)*.11; B.box(p.x,y,p.z,p.wt*f+.05,.18,p.wl*f+.05,crs,ry); if(y+1.7<top-1.4) B.box(p.x,y+1.7,p.z,p.wt*f+.03,.09,p.wl*f+.03,TMIX(st,0xffffff,.08),ry); }
     B.box(p.x,p.g+2.2,p.z,p.wt*(1+nl*.11)+1,4.4,p.wl*(1+nl*.11)+1,dark,ry);
-    xbox(p.x,p.z,p.wt/2,p.wl/2,p.g,top,{noplat:1,ang:ry}); }
+    xbox(p.x,p.z,p.wt/2,p.wl/2,p.g,top,{noplat:1,ang:ry}).rail=1; }
   for(let i=0;i+1<P.length;i++){ const A=P[i], C=P[i+1], span=C.s-A.s; if(span>100) continue; const low=Math.min(A.H,C.H), half=(span-(A.wl+C.wl)/2)/2, x0=A.s+A.wl/2;
     const tiers=low>70?[0,Math.min(low*.45,half+14)]:[0];
     for(const drop of tiers){ const R=Math.min(half,drop?half:Math.max(1.2,low*.72-1.5)), w=(drop?3.2:4.2)+Math.min(2.4,low*.012), N=14; let prev=null;
@@ -65,7 +74,7 @@ function trnStations(){ for(const [cx,cz,y,name,hl] of [[1153,326,CITY.y+GROUND_
     TRN.grp.add(B.mesh(TRM()));
     const c=document.createElement('canvas'); c.width=512; c.height=96; const g=c.getContext('2d'); g.fillStyle='#16324a'; g.fillRect(0,0,512,96); g.strokeStyle='#f1ead8'; g.lineWidth=6; g.strokeRect(6,6,500,84); g.fillStyle='#f1ead8'; g.font='bold 46px sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(name,256,50);
     const tx=new THREE.CanvasTexture(c); tx.encoding=THREE.sRGBEncoding; const sg=new THREE.Mesh(new THREE.PlaneGeometry(9,1.7),new THREE.MeshBasicMaterial({map:tx,side:THREE.DoubleSide})); sg.position.set(cx,top+4.6,z); TRN.grp.add(sg);
-    xbox(cx,z,hl,1.55,y-.5,top,{}); for(const e of [-1,1]) RAMPS.push({x:cx+e*(hl+2.25),z,hx:2.25,hz:1.55,ax:'x',sgn:-e,y0:y,y1:top,stn:1}); TRN.st.push({x:cx,z:cz,y}); } }
+    xbox(cx,z,hl,1.55,y-.5,top,{}).rail=1; for(const e of [-1,1]) RAMPS.push({x:cx+e*(hl+2.25),z,hx:2.25,hz:1.55,ax:'x',sgn:-e,y0:y,y1:top,stn:1}); TRN.st.push({x:cx,z:cz,y}); } }
 /* um carro: locomotiva ou vagão aberto (dá para subir, andar e atirar de cima) */
 const TMIX=(a,b,t)=>new THREE.Color(a).lerp(new THREE.Color(b),t).getHex();
 let TGEO=null; function trnGeo(){ if(TGEO) return TGEO; const wh=new THREE.CylinderGeometry(.56,.56,.26,16).toNonIndexed(); wh.rotateZ(Math.PI/2); wh.computeVertexNormals();
@@ -158,15 +167,17 @@ const TLO={u:0,w:0};
 function trnFloor(x,z,feet){ for(const T of TRN.L){ if(T.der) continue; if(Math.abs(x-T.C[2].p.x)>50||Math.abs(z-T.C[2].p.z)>50) continue; for(const C of T.C){ trnLocal(C,x,z,TLO); if(Math.abs(TLO.u)<(C.i?2.2:1.9)&&Math.abs(TLO.w)<7.5){ const y=C.p.y+T_FLOOR+C.py*TLO.w; if(y<=feet+STEPUP+.15) return {y,C,T,u:TLO.u,w:TLO.w}; } } } return null; }
 { const g0=mGroundY; mGroundY=function(x,z,feet){ const g=g0(x,z,feet); if(!TRN.built) return g; const f=trnFloor(x,z,feet); return f&&f.y>g?f.y:g; }; }
 /* ---------- andar, parar, levar quem está em cima ---------- */
-function trnList(){ return [fighters,GUARDS]; }
-function trnTick(dt){ if(!TRN.built) return; const R2=[];
+const TLST=[], TLS3=[], TR2=[];   /* listas fixas: antes eram arrays novos a cada quadro (lixo para o coletor) */
+function trnList(){ if(!TLST.length) TLST.push(fighters,GUARDS); return TLST; }
+function trnAll(){ if(!TLS3.length) TLS3.push(fighters,GUARDS,civs); return TLS3; }
+function trnTick(dt){ if(!TRN.built) return; const R2=TR2; R2.length=0;
   for(const L of trnList()) for(const f of L){ if(!f.alive||f.car||f.hk||f.deck) continue; const hit=trnFloor(f.pos.x,f.pos.z,f.pos.y+.3); if(hit&&f.pos.y>hit.y-.7&&f.pos.y<hit.y+(f.trc===hit.C?4.5:1.2)){ f.trc=hit.C; R2.push([f,hit.C,hit.u,hit.w,f.pos.y-hit.y,hit.C.yaw]); } else f.trc=null; }
   for(const T of TRN.L){ if(T.der){ trnWreck(T,dt); continue; }
     if(T.wait>0){ T.wait-=dt; T.v=0; }
     else { const L=TRN.len, st=TRN.stop[T.next]; let d=((st-T.s)%L+L)%L; const sl=T.C[0].py||0, vmax=Math.min(TRN.V*clamp(1-sl*2.1,.34,1.18),Math.sqrt(2*3.2*d)+.8), v0=T.v;   /* ladeira pesa: sobe devagar, desce solto */ T.v=Math.min(vmax,T.v+4*dt); T.acc=dt>0?(T.v-v0)/dt:0;
       if(T.acc<-3&&Math.random()<dt*2.2) trnScreech(T.C[0].p,.5);
       if(d<=Math.max(.6,T.v*dt)){ T.s=st; T.v=0; T.wait=9; T.next=(T.next+1)%TRN.stop.length; trnHorn(T.C[0].p); } else T.s=(T.s+T.v*dt)%L; }
-    trnPose(T); trnFeel(T,dt); if(T.v>6) trnRun(T); if(T.v>1) trnShove(T); }
+    trnPose(T); trnFeel(T,dt); trnBurn(T,dt); if(T.v>6) trnRun(T); if(T.v>1) trnShove(T); }
   /* dois trens na mesma linha: encostou, os dois descarrilam */
   if(TRN.L.length>1){ const A=TRN.L[0], B=TRN.L[1]; if(!A.der&&!B.der&&!(A.x1<B.x0||B.x1<A.x0||A.z1<B.z0||B.z1<A.z0)) for(const a of A.C){ let bad=null; for(const b of B.C) if(Math.abs(a.p.x-b.p.x)<9&&Math.abs(a.p.z-b.p.z)<9&&Math.abs(a.p.y-b.p.y)<6){ bad=b; break; } if(bad){ const p=TRV[5].addVectors(a.p,bad.p).multiplyScalar(.5); trnBoom(p.clone(),1); trnDerail(A,a.i,p); trnDerail(B,bad.i,p); break; } } }
   for(const [f,C,u,w,dy,y0] of R2){ const c=Math.cos(C.yaw), s=Math.sin(C.yaw); f.pos.x=C.p.x+u*c+w*s; f.pos.z=C.p.z-u*s+w*c; f.pos.y=C.p.y+T_FLOOR+C.py*w+Math.max(0,dy); const d=angTo(C.yaw-y0); if(d){ f.yaw+=d; if(f===fighters[0]&&typeof TPC!=='undefined') TPC.yaw+=d; } } }
@@ -178,7 +189,7 @@ function trnFeel(T,dt){ const C0=T.C[0];
   if(T.v>2&&camera.position.distanceToSquared(C0.p)<340*340&&Math.random()<dt*(5+T.v*.35)) smokeS.add(C0.p.x+Math.sin(C0.yaw)*3.2,C0.p.y+5.4,C0.p.z+Math.cos(C0.yaw)*3.2,rand(-1,1)-Math.sin(C0.yaw)*T.v*.1,rand(3,6),rand(-1,1)-Math.cos(C0.yaw)*T.v*.1,rand(.9,1.6),2,8,SB0,SB1,.3,2.2,.55); }
 /* atropela quem está no trilho */
 function trnRun(T){ const C=T.C[0], s=Math.sin(C.yaw), c=Math.cos(C.yaw);
-  for(const L of [fighters,GUARDS,civs]) for(const f of L){ if(!f.alive||f.deck||f.car||f.hk||f.trc) continue; if(Math.abs(f.pos.x-C.p.x)>16||Math.abs(f.pos.z-C.p.z)>16) continue; trnLocal(C,f.pos.x,f.pos.z,TLO);
+  for(const L of trnAll()) for(const f of L){ if(!f.alive||f.deck||f.car||f.hk||f.trc) continue; if(Math.abs(f.pos.x-C.p.x)>16||Math.abs(f.pos.z-C.p.z)>16) continue; trnLocal(C,f.pos.x,f.pos.z,TLO);
     if(f.pos.y<C.p.y-1.2||f.pos.y>C.p.y+3.6) continue;
     if(Math.abs(TLO.u)<2&&TLO.w>5&&TLO.w<9.6){ if(!f.die) continue; if(f===fighters[0]&&!LIVE.auto) alertMsg('O TREM TE PEGOU!'); sfx.crunch(f.pos); for(let k=0;k<6;k++) pSpark(f.pos.x,f.pos.y+1,f.pos.z,24); f.die(null,'trem');
       const G=f.rag; if(G&&G.b){ G.b.sleep=false; G.b.moved=true; G.b.v.set(s*T.v*1.05+rand(-4,4),rand(7,14),c*T.v*1.05+rand(-4,4)); G.b.w.set(rand(-6,6),rand(-6,6),rand(-6,6)); } }
@@ -224,13 +235,13 @@ function trnWreck(T,dt){ const D=T.der; D.t+=dt; if(D.t>26){ trnReset(T); return
     for(const e of [6.6,0,-6.6]){ pt.set(C.p.x+s*e,C.p.y+2,C.p.z+c*e); const o=boxAt(pt,1.2); if(!o||o.trn) continue; /* o.trn seria o próprio vagão */ const sp=Math.hypot(C.v.x,C.v.z); if(sp<4) { C.v.x*=.5; C.v.z*=.5; break; }
       if(o.house&&C.cd<=0){ C.cd=.6; damageHousesAt(pt,6,Math.min(46,sp*1.5),null); if(D.boom<6&&sp>16){ D.boom++; trnBoom(pt,.8); } shake+=.25; }
       const nx=(pt.x-o.x)/(o.hx||1), nz=(pt.z-o.z)/(o.hz||1); if(Math.abs(nx)>Math.abs(nz)){ C.v.x=Math.abs(C.v.x)*Math.sign(nx||1)*.3; C.p.x+=Math.sign(nx||1)*.25; C.v.z*=.7; } else { C.v.z=Math.abs(C.v.z)*Math.sign(nz||1)*.3; C.p.z+=Math.sign(nz||1)*.25; C.v.x*=.7; } C.wy+=Math.sign(e||1)*rand(.2,.7); break; }
-    for(const L of [fighters,GUARDS,civs]) for(const f of L){ if(!f.alive||f.deck||C.v.lengthSq()<60) continue; if(Math.abs(f.pos.x-C.p.x)>8||Math.abs(f.pos.z-C.p.z)>8) continue; trnLocal(C,f.pos.x,f.pos.z,TLO); if(Math.abs(TLO.u)<2.6&&Math.abs(TLO.w)<7.4&&Math.abs(f.pos.y-C.p.y)<4&&f.die){ if(f===fighters[0]&&!LIVE.auto) alertMsg('O VAGÃO TE ACERTOU!'); f.die(null,'trem'); const G=f.rag; if(G&&G.b){ G.b.sleep=false; G.b.moved=true; G.b.v.set(C.v.x*.85+rand(-4,4),rand(6,12),C.v.z*.85+rand(-4,4)); G.b.w.set(rand(-7,7),rand(-7,7),rand(-7,7)); } } } }
+    for(const L of trnAll()) for(const f of L){ if(!f.alive||f.deck||C.v.lengthSq()<60) continue; if(Math.abs(f.pos.x-C.p.x)>8||Math.abs(f.pos.z-C.p.z)>8) continue; trnLocal(C,f.pos.x,f.pos.z,TLO); if(Math.abs(TLO.u)<2.6&&Math.abs(TLO.w)<7.4&&Math.abs(f.pos.y-C.p.y)<4&&f.die){ if(f===fighters[0]&&!LIVE.auto) alertMsg('O VAGÃO TE ACERTOU!'); f.die(null,'trem'); const G=f.rag; if(G&&G.b){ G.b.sleep=false; G.b.moved=true; G.b.v.set(C.v.x*.85+rand(-4,4),rand(6,12),C.v.z*.85+rand(-4,4)); G.b.w.set(rand(-7,7),rand(-7,7),rand(-7,7)); } } } }
   /* vagão empurra vagão (engate e sanfona) */
   for(let i=1;i<T.C.length;i++){ const a=T.C[i-1], b=T.C[i], d=TRV[3].subVectors(a.p,b.p), l=d.length()||1; let k=0; if(l<10) k=(10-l); else if(l>16&&D.t<1.4) k=-(l-16); if(!k) continue; d.multiplyScalar(k/l); if(!(a.rest>1.2)){ a.p.addScaledVector(d,.5); a.v.addScaledVector(d,2.2); } if(!(b.rest>1.2)){ b.p.addScaledVector(d,-.5); b.v.addScaledVector(d,-2.2); } }
   trnBB(T);
   for(const C of T.C){ C.m.position.copy(C.p); C.m.rotation.set(C.pit,C.yaw,C.roll); if(D.t<20&&C.i===0&&Math.random()<h*14) smokeS.add(C.p.x+rand(-1,1),C.p.y+3,C.p.z+rand(-1,1),rand(-1,1),rand(5,9),rand(-1,1),rand(2.5,4),3,14,SB0,SB1,.7,2,.5); } }
 /* volta à linha, longe de quem está olhando */
-function trnReset(T){ T.der=null; let best=0, bd=-1; for(let i=0;i<TRN.stop.length;i++){ const s=TRN.stop[i], p=trnAt(s,TRV[4]), other=TRN.L.some(o=>o!==T&&!o.der&&Math.abs(o.s-s)<120); const d=other?0:camera.position.distanceTo(p); if(d>bd){ bd=d; best=i; } } T.s=TRN.stop[best]; T.next=(best+1)%TRN.stop.length; T.v=0; T.wait=4; for(const C of T.C){ C.rest=0; C.v=null; C.m.rotation.set(0,0,0); } trnPose(T); }
+function trnReset(T){ T.der=null; let best=0, bd=-1; for(let i=0;i<TRN.stop.length;i++){ const s=TRN.stop[i], p=trnAt(s,TRV[4]), other=TRN.L.some(o=>o!==T&&!o.der&&Math.abs(o.s-s)<120); const d=other?0:camera.position.distanceTo(p); if(d>bd){ bd=d; best=i; } } T.s=TRN.stop[best]; T.next=(best+1)%TRN.stop.length; T.v=0; T.wait=4; for(const C of T.C){ C.rest=0; C.hp=undefined; C.dead=0; C.fire=0; C.v=null; C.m.rotation.set(0,0,0); } trnPose(T); }
 function trnBuild(){ if(TRN.built) return; trnProfile(); TRN.grp=new THREE.Group(); scene.add(TRN.grp); trnStations(); trnTrack();
   TRN.stop=TRN.st.map(st=>{ let b=0, bd=1e9; for(let i=0;i<TRK.P.length;i++){ const d=Math.hypot(TRK.P[i].x-st.x,TRK.P[i].z-st.z); if(d<bd){ bd=d; b=i; } } return (TRN.S[b]+TCAR_GAP*2)%TRN.len; });
   TRN.L=[trnMake(TRN.stop[0],0xb8321f),trnMake(TRN.stop[1],0x1f4f8a)]; TRN.L[0].next=1; TRN.L[1].next=0; TRN.built=true; }
@@ -244,11 +255,33 @@ function trnCarBox(p,r){ const m=r||0;
       TCB.x=C.p.x; TCB.z=C.p.z; TCB.y0=y0; TCB.y1=y1; TCB.ob.c=c; TCB.ob.s=s; TCB.ob.hx=2.3; TCB.ob.hz=7.2; TCB.hx=Math.abs(c)*2.3+Math.abs(s)*7.2; TCB.hz=Math.abs(s)*2.3+Math.abs(c)*7.2; TCB.C=C; TCB.T=T; TRN.hit=TCB; return TCB; } } return null; }
 /* viaduto alto: o avião só consulta o mundo perto do chão, então avisa onde a estrutura sobe muito */
 function trnHi(x,z,y){ const t=THI.get(Math.floor(x/32)*4096+Math.floor(z/32)); return t!==undefined&&y<t+9; }
+/* altura do viaduto naquele ponto (para o avião dos bots não voar reto contra ele) */
+function trlTop(x,z){ const t=THI.get(Math.floor(x/32)*4096+Math.floor(z/32)); return t===undefined?-1e9:t; }
+TRLTOP=trlTop;
 TRNHI=trnHi;
 /* ---------- tiro no trem: faísca, vazamento e, no fim, explosão e descarrilamento ---------- */
-function trnShot(T,C,b){ if(T.der||R.stage!=='live') return; if(T.hp===undefined) T.hp=TRN_HP; T.hp-=Math.max(1.5,(b&&b.dmg||4))*(C.i?.55:1);
-  if(T.hp<TRN_HP*.45&&Math.random()<.5) smokeS.add(T.C[0].p.x,T.C[0].p.y+4.2,T.C[0].p.z,rand(-1,1),rand(3,6),rand(-1,1),rand(1.4,2.2),2.5,10,SB0,SB1,.5,2,.6);
-  if(T.hp<=0){ const p=T.C[0].p.clone(); p.y+=2; trnBoom(p,1.15); trnDerail(T,0,p); } }
+/* dano por vagão: cada carro tem a sua vida, solta fumaça, pega fogo e explode. Quem atira precisa VER que está acertando. */
+const TCAR_HP=[300,190,190,190,190];
+function trnHurt(T,C,dmg,p,by){ if(T.der||R.stage!=='live') return; if(C.hp===undefined) C.hp=TCAR_HP[C.i]||190; if(C.hp<=0) return;
+  const was=C.hp; C.hp-=dmg;
+  if(p){ for(let k=0;k<3;k++) pSpark(p.x+rand(-.6,.6),p.y+rand(-.4,.4),p.z+rand(-.6,.6),26); }
+  const max=TCAR_HP[C.i]||190;
+  if(was>max*.7&&C.hp<=max*.7&&C.i===0&&!LIVE.auto&&by&&by.isPlayer) alertMsg('LOCOMOTIVA DANIFICADA');
+  if(was>max*.3&&C.hp<=max*.3){ C.fire=1; if(!LIVE.auto&&by&&by.isPlayer) alertMsg('<span class="bigcall">O TREM ESTÁ PEGANDO FOGO!</span>'); }
+  if(C.hp<=0){ C.dead=1; const q=C.p.clone(); q.y+=2; trnBoom(q,C.i?.9:1.25);
+    if(typeof fireAdd==='function') fireAdd(C.p.x,C.p.z,3.4);
+    for(let k=0;k<6;k++) flake(C.p.x+rand(-2,2),C.p.y+3,C.p.z+rand(-6,6),rand(-12,12),rand(6,16),rand(-12,12),rand(.6,1.2),rand(.5,.9),rand(.6,1.2),k%2?0x8a6a3e:0x6a5138,rand(8,13),0,false,.34);
+    const mortos=T.C.filter(c=>c.dead).length;
+    if(C.i===0||mortos>=2) trnDerail(T,C.i,q); } }
+function trnShot(T,C,b){ trnHurt(T,C,Math.max(2,(b&&b.dmg||4))*(C.i?1:.8),b&&b.pos,b&&b.owner);
+  if(b&&b.owner&&b.owner.isPlayer&&typeof hitMark==='function') hitMark(false); }
+/* fumaça e fogo de quem está machucado */
+function trnBurn(T,dt){ if(camera.position.distanceToSquared(T.C[2].p)>420*420) return;
+  for(const C of T.C){ if(C.hp===undefined) continue; const max=TCAR_HP[C.i]||190, f=C.hp/max;
+    if(C.dead){ if(Math.random()<dt*22) smokeS.add(C.p.x+rand(-2,2),C.p.y+2.6,C.p.z+rand(-5,5),rand(-1,1),rand(4,8),rand(-1,1),rand(1.6,2.6),2.6,12,SB0,SB1,.6,2.4,.5);
+      if(Math.random()<dt*26) pFire(C.p.x+rand(-1.6,1.6),C.p.y+2.2,C.p.z+rand(-5,5),1.3,5); continue; }
+    if(f<.3&&Math.random()<dt*14) pFire(C.p.x+rand(-1.2,1.2),C.p.y+3,C.p.z+rand(-4,4),.9,4);
+    if(f<.7&&Math.random()<dt*(f<.3?16:7)) smokeS.add(C.p.x+rand(-1.4,1.4),C.p.y+(C.i?3.4:4.6),C.p.z+rand(-4,4),rand(-1,1),rand(3,6),rand(-1,1),rand(1,1.8),2.2,9,SB0,SB1,f<.3?.5:.32,2.2,.55); } }
 /* ---------- som: buzina de dois tons, junta de trilho, guincho de freio e arrasto ---------- */
 function trnHorn(p){ if(!AC||muted||camera.position.distanceTo(p)>520) return; const a=Math.max(.05,att(p))*.9; sndAt(p,()=>{ for(const [f,g] of [[196,.26],[262,.3],[392,.14]]){ tone(f,f*.985,1.3,'sawtooth',g*a); tone(f*1.006,f*.99,1.25,'triangle',g*a*.5); } noise(.05*a,1.1,480,1.2,'bandpass',240); },1.3); }
 function trnClack(p,v){ if(!AC||muted||camera.position.distanceTo(p)>300) return; const a=Math.max(0,att(p))*Math.min(1,v/30); if(a<.015) return; sndAt(p,()=>{ noise(.3*a,.05,rand(300,480),1.4,'bandpass',rand(140,220)); tone(rand(80,110),rand(55,70),.08,'sine',.18*a); },.9); }
@@ -272,8 +305,14 @@ function trnBotGoal(f,goal){ const A=f.ai; if(!A||f.car||f.hk||f.deck||f.jumping
 /* ---------- ligações ---------- */
 { const b0=buildCol; buildCol=function(){ if(!COL.length) trnBuild(); b0(); };
   const t0=physTick; physTick=function(dt){ t0(dt); if(dt>0) trnTick(Math.min(dt,.05)); };
-  const r0=physReset; physReset=function(){ r0(); if(TRN.built) TRN.L.forEach((T,i)=>{ T.der=null; T.hp=undefined; T.s=TRN.stop[i]; T.next=(i+1)%2; T.v=0; T.acc=0; T.wait=8; for(const C of T.C){ C.rest=0; C.lean=C.lnS=C.pit2=0; C.yw0=undefined; C.m.rotation.set(0,0,0); } trnPose(T); }); };
+  const r0=physReset; physReset=function(){ r0(); if(TRN.built) TRN.L.forEach((T,i)=>{ T.der=null; T.hp=undefined; T.s=TRN.stop[i]; T.next=(i+1)%2; T.v=0; T.acc=0; T.wait=8; for(const C of T.C){ C.rest=0; C.hp=undefined; C.dead=0; C.fire=0; C.lean=C.lnS=C.pit2=0; C.yw0=undefined; C.m.rotation.set(0,0,0); } trnPose(T); }); };
   /* o trem entra na consulta do mundo: avião, bala, corpo e paraquedas batem nele */
   const bx0=boxAt; boxAt=function(p,r){ const o=bx0(p,r); return o||(TRN.built?trnCarBox(p,r):null); };
   const bw0=bulletWorld; bulletWorld=function(b,p0){ TRN.hit=null; const r=bw0(b,p0), h=TRN.hit; TRN.hit=null; if(r&&h&&h.T) trnShot(h.T,h.C,b); return r; };
-  const x0=physBlast; physBlast=function(p,sc){ x0(p,sc); if(!TRN.built||R.stage!=='live'||TRN.inb||!(sc>=.7)) return; for(const T of TRN.L){ if(T.der) continue; for(const C of T.C){ if(Math.hypot(p.x-C.p.x,p.z-C.p.z)<6+4*sc&&Math.abs(p.y-C.p.y-2)<6){ trnDerail(T,C.i,p); break; } } } }; }
+  /* explosão perto do trem machuca; em cima dele descarrila na hora (o foguete do avião explode com escala .4 e antes não fazia nada) */
+  const x0=physBlast; physBlast=function(p,sc){ x0(p,sc); if(!TRN.built||R.stage!=='live'||TRN.inb||!(sc>=.25)) return;
+    for(const T of TRN.L){ if(T.der) continue; if(p.x<T.x0-24||p.x>T.x1+24||p.z<T.z0-24||p.z>T.z1+24) continue;
+      const R0=9+11*sc;
+      for(const C of T.C){ const d=Math.hypot(p.x-C.p.x,p.z-C.p.z); if(d>R0||Math.abs(p.y-C.p.y-2)>9) continue;
+        if(d<7.5&&sc>=.33){ trnHurt(T,C,240*sc,p,null); if(!T.der) trnDerail(T,C.i,p); break; }
+        trnHurt(T,C,200*sc*(1-d/R0),p,null); if(T.der) break; } } }; }

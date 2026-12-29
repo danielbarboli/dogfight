@@ -103,7 +103,10 @@ const STACKS=[], STG=new Map(), STC=160;
     if(Math.abs(z-(300-(x+2600)*.105))<150) continue;                        // corredor de voo base -> cidade fica livre
     const big=r()<.3, R=(big?34:14)+r()*(big?26:16), Hh=R*(1.5+r()*1.9); if(STACKS.some(s=>Math.hypot(s.x-x,s.z-z)<(s.R+R)*(r()<.45?.95:2.2))) continue; STACKS.push({x,z,R,H:Hh,v:Math.floor(r()*4),ry:r()*6.283}); }
   STACKS.forEach(s=>{ for(let a=Math.floor((s.x-s.R)/STC);a<=Math.floor((s.x+s.R)/STC);a++) for(let b=Math.floor((s.z-s.R)/STC);b<=Math.floor((s.z+s.R)/STC);b++){ const k=a*1000+b; if(!STG.has(k)) STG.set(k,[]); STG.get(k).push(s); } }); })();
-function terrainH(x,z){ let h=gridH(x,z); if(x>-200&&x<920&&z>220&&z<1240){ const q=roadNear(x,z); if(q.d<13) h=q.d<8.6?q.y:lerp(q.y,h,(q.d-8.6)/4.4); } const L=STG.get(Math.floor(x/STC)*1000+Math.floor(z/STC)); if(L) for(let i=0;i<L.length;i++){ const s=L[i], d=Math.hypot(x-s.x,z-s.z)/s.R; if(d<1) h=Math.max(h,s.H*(d<.72?1:1-(d-.72)*2.6)); } return h; }
+function terrainH(x,z){ let h=gridH(x,z); if(x>-200&&x<920&&z>220&&z<1240){ const q=roadNear(x,z); if(q.d<13) h=q.d<8.6?q.y:lerp(q.y,h,(q.d-8.6)/4.4); }
+  /* leito do trem: a grade de altura tem célula de 20 m e o chão espetava dentro do vagão. Aqui a altura é refinada
+     rente ao eixo, do mesmo jeito que a estrada faz, e só onde o corte/aterro de fato existe (ponte fica de fora). */
+  if(TRL.y&&h>1&&trkNear(x,z)&&flatY(x,z)===null){ const q=trlNear(x,z); if(q.i>=0&&q.d<15&&Math.abs(q.y-h)<13){ const y=q.y-.8; h=q.d<8?y:lerp(y,h,(q.d-8)/7); } } const L=STG.get(Math.floor(x/STC)*1000+Math.floor(z/STC)); if(L) for(let i=0;i<L.length;i++){ const s=L[i], d=Math.hypot(x-s.x,z-s.z)/s.R; if(d<1) h=Math.max(h,s.H*(d<.72?1:1-(d-.72)*2.6)); } return h; }
 
 /* sombra do sol e oclusão do relevo, calculadas uma vez: montanha escurece vale, mata e mar sem custo por quadro */
 const HV=new Float32Array(TN*TN), HA=new Float32Array(TN*TN);

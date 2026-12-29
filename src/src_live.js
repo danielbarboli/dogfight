@@ -51,7 +51,13 @@ function setMode(i,m,o){
   else if(m==='heli') enterHeli(i,o.pad,o.deck);
   else if(m==='morto'){
     if(BOMB.state==='carried'&&BOMB.holder===i){ const bp=pos.clone(); bp.y=groundBelow(bp); bombDrop(bp); }
-    if(i===0){ R.deathT=3; R.spec=null; LIVE.spec=-1; LIVE.deadKind=(prev==='heli')?'heli':(F.spawned?'melee':'orbit'); if(prev!=='chao'&&prev!=='saltando') alertMsg('VOCÊ MORREU'); }
+    if(i===0){ R.deathT=3; R.spec=null; LIVE.spec=-1; LIVE.deadKind=(prev==='heli')?'heli':(F.spawned?'melee':'orbit');
+      /* quem me matou, a que distância e de que lado: com uma vida só, morrer sem saber de onde veio é o pior que tem */
+      let det=''; const by=F.lastAtt||(player&&player.lastAtt);
+      if(by&&by.pos&&by!==F){ const dx=by.pos.x-pos.x, dz=by.pos.z-pos.z, d=Math.hypot(dx,dz), c=Math.cos(F.yaw||0), sn=Math.sin(F.yaw||0),
+          fr=(dx/d)*sn+(dz/d)*c, lt=(dx/d)*c-(dz/d)*sn, lado=fr>.55?'pela frente':fr<-.55?'pelas costas':(lt>0?'pela direita':'pela esquerda');
+        det='<br>'+(by.name||'inimigo')+' · '+Math.round(d)+' m · '+lado; }
+      alertMsg('<span class="bigcall">VOCÊ MORREU</span>'+det); }
     if(LIVE.heliBot[planes[i].team]===i) LIVE.heliBot[planes[i].team]=-1;
   }
   if((prev==='aviao'||prev==='heli')&&m!=='passageiro') crewLeave(i,m,o);
@@ -367,7 +373,7 @@ function livePlayerHolds(dt){
   else if(m==='aviao'&&player.alive&&!player.landState&&(keys.KeyJ||cityDist(player.pos)<800||hpFrac(player)<.35)) LIVE.ePrompt='Segure <b>J</b> para saltar';
   if(act&&keys.KeyE){ LIVE.eHold+=dt; const need=act==='swap'?.6:act==='panel'?.12:act==='task'?PREP_T[LIVE.task][1]:act==='board'?.5:act==='engine'?.8:1; LIVE.eNeed=need; if(LIVE.eHold>=need){ LIVE.eHold=0;
       if(act==='swap'){ switchRole(LIVE.swapRole); alertMsg('AGORA VOCÊ É '+ROLE_INFO[LIVE.swapRole].nm); }
-      else if(act==='task'){ (LIVE.prep[0]||(LIVE.prep[0]={}))[LIVE.task]=true; sfx.buy&&sfx.buy(); alertMsg(PREP_T[LIVE.task][0]+' ✓'+(prepDone(0)?' — TUDO PRONTO, PODE EMBARCAR':'')); }
+      else if(act==='task'){ (LIVE.prep[0]||(LIVE.prep[0]={}))[LIVE.task]=true; sfx.uiDone&&sfx.uiDone(); alertMsg(PREP_T[LIVE.task][0]+' ✓'+(prepDone(0)?' — TUDO PRONTO, PODE EMBARCAR':'')); }
       else if(act==='panel') openPanel(); else if(act==='engine') LIVE.eStart=true; else if(act==='board'){ if(LIVE.veh[0]==='gun'){ closePanel(); if(!hostOnDeck(0)||!startBoard(0)) setMode(0,'passageiro',{why:'embarcou',deck:true}); } else if(LIVE.veh[0]==='heli'){ startBoard(0); } else startBoard(0); } else if(act==='heli') setMode(0,'heli',{pad:padNear(F,16),why:'pegou helicóptero'}); else setMode(0,'chao',{why:'saiu do helicóptero'}); } }
   else LIVE.eHold=0;
   if(m==='aviao'&&player.alive&&!player.landState&&player.fuel<=0) LIVE.ePrompt='SEM MOTOR: plane e pouse de barriga na praia ou na grama · segure <b>J</b> para saltar';

@@ -818,16 +818,16 @@ function renderLiveBuy(){
   const bg=$('bgo'); if(bg){ const want=LIVE.panel?'p':'b'; if(bg._lv!==want){ bg._lv=want; bg.innerHTML=LIVE.panel?'FECHAR PAINEL <small>E ou Esc · depois vá ao seu avião</small>':'COMEÇAR <small>Enter · <span id="btime">25</span> s</small>'; $C.delete('btime'); } }
 }
 function liveBuyClick(e){
-  const me=player, F=fighters[0], H=helis[0], pay=n=>{ if(DEV_FREE) return true; if(me.money<n) return false; me.money-=n; return true; }, refund=n=>{ if(!DEV_FREE) me.money+=n; };
+  const me=player, F=fighters[0], H=helis[0], pay=n=>{ if(DEV_FREE) { if(n>0) sfx.uiBuy(); return true; } if(me.money<n){ sfx.uiErr(); return false; } me.money-=n; if(n>0) sfx.uiBuy(); return true; }, refund=n=>{ if(!DEV_FREE) me.money+=n; sfx.ui('sel',.7); };
   const vh=e.target.closest('[data-role]'), tb=e.target.closest('[data-tab]'), lw=e.target.closest('[data-lw]'), lf=e.target.closest('[data-lf]'), lh=e.target.closest('[data-lh]'), c=e.target.closest('[data-c]'), s=e.target.closest('[data-s]'), u=e.target.closest('[data-u]');
   if(vh){ if(LIVE.mode[0]==='navio') switchRole(vh.dataset.role); else LIVE.wantRole=vh.dataset.role; sfx.buy(); }
   else if(tb) LIVE.tab=tb.dataset.tab;
-  else if(lw){ const k=lw.dataset.lw; if(F.weapon===k){ refund(WPRICE[k]); F.weapon='pistola'; } else { const old=F.weapon; refund(WPRICE[old]||0); if(pay(WPRICE[k])){ F.weapon=k; sfx.buy(); } else { pay(WPRICE[old]||0); } } }
-  else if(lf){ const it=FSHOP.find(x=>x.k===lf.dataset.lf); if(F.items[it.k]){ F.items[it.k]=false; refund(it.price); } else if(pay(it.price)){ F.items[it.k]=true; sfx.buy(); } }
-  else if(lh){ const it=HSHOP.find(x=>x.k===lh.dataset.lh); if(H.items[it.k]){ H.items[it.k]=false; refund(it.price); } else if(pay(it.price)){ H.items[it.k]=true; sfx.buy(); } }
+  else if(lw){ const k=lw.dataset.lw; if(F.weapon===k){ refund(WPRICE[k]); F.weapon='pistola'; } else { const old=F.weapon; refund(WPRICE[old]||0); if(pay(WPRICE[k])){ F.weapon=k; } else { pay(WPRICE[old]||0); } } }
+  else if(lf){ const it=FSHOP.find(x=>x.k===lf.dataset.lf); if(F.items[it.k]){ F.items[it.k]=false; refund(it.price); } else if(pay(it.price)){ F.items[it.k]=true; } }
+  else if(lh){ const it=HSHOP.find(x=>x.k===lh.dataset.lh); if(H.items[it.k]){ H.items[it.k]=false; refund(it.price); } else if(pay(it.price)){ H.items[it.k]=true; } }
   else if(c){ player.cls=c.dataset.c; assignAllyClasses(); }
-  else if(s){ const it=SHOP.find(x=>x.k===s.dataset.s); if(!it) return; if(me.items[it.k]){ me.items[it.k]=false; refund(it.price); } else if(pay(it.price)){ me.items[it.k]=true; sfx.buy(); } }
-  else if(u){ const d=UTIL(u.dataset.u); if(!d) return; const i=me.utils.findIndex(x=>x.k===d.k); if(i>=0){ const o=me.utils[i]; refund(Math.round(d.price*o.n/d.uses)); me.utils.splice(i,1); } else if(me.utils.length<2&&pay(d.price)){ me.utils.push({k:d.k,n:d.uses}); sfx.buy(); } }
+  else if(s){ const it=SHOP.find(x=>x.k===s.dataset.s); if(!it) return; if(me.items[it.k]){ me.items[it.k]=false; refund(it.price); } else if(pay(it.price)){ me.items[it.k]=true; } }
+  else if(u){ const d=UTIL(u.dataset.u); if(!d) return; const i=me.utils.findIndex(x=>x.k===d.k); if(i>=0){ const o=me.utils[i]; refund(Math.round(d.price*o.n/d.uses)); me.utils.splice(i,1); } else if(me.utils.length<2&&pay(d.price)){ me.utils.push({k:d.k,n:d.uses}); } }
   else return;
   if(lw||lf){ if(LIVE.mode[0]==='navio'||LIVE.mode[0]==='chao'){ const P=F.pos.clone(), y=F.yaw, dk=F.deck; F.spawn(P.x,P.z,y); F.deck=dk; F.spawned=true; } }
   renderLiveBuy();

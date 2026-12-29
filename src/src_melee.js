@@ -125,7 +125,8 @@ const COL=[], PLAT=[], RAMPS=[], STEPUP=2.4;
 const inOb=(o,x,z,m)=>{ const dx=x-o.x, dz=z-o.z, b=o.ob; return Math.abs(dx*b.c-dz*b.s)<=b.hx+m&&Math.abs(dx*b.s+dz*b.c)<=b.hz+m; };
 /* pisos em grade de 20 m; os que se mexem (carro, caixa) ficam numa lista à parte */
 const PGRD={n:-1,m:new Map(),dyn:[]};
-function platNear(x,z){ if(PGRD.n!==PLAT.length){ PGRD.n=PLAT.length; PGRD.m.clear(); PGRD.dyn.length=0; for(const p of PLAT){ if(p.dynp){ PGRD.dyn.push(p); continue; } const x0=Math.floor((p.x-p.hx)/20),x1=Math.floor((p.x+p.hx)/20),z0=Math.floor((p.z-p.hz)/20),z1=Math.floor((p.z+p.hz)/20); for(let i=x0;i<=x1;i++) for(let j=z0;j<=z1;j++){ const k=i*8192+j; let L=PGRD.m.get(k); if(!L) PGRD.m.set(k,L=[]); L.push(p); } } } return PGRD.m.get(Math.floor(x/20)*8192+Math.floor(z/20)); }
+function pgrPut(p){ if(p.dynp){ PGRD.dyn.push(p); return; } const x0=Math.floor((p.x-p.hx)/20),x1=Math.floor((p.x+p.hx)/20),z0=Math.floor((p.z-p.hz)/20),z1=Math.floor((p.z+p.hz)/20); for(let i=x0;i<=x1;i++) for(let j=z0;j<=z1;j++){ const k=i*8192+j; let L=PGRD.m.get(k); if(!L) PGRD.m.set(k,L=[]); L.push(p); } }
+function platNear(x,z){ if(PGRD.n!==PLAT.length){ if(PGRD.n>=0&&PLAT.length>PGRD.n){ for(let i=PGRD.n;i<PLAT.length;i++) pgrPut(PLAT[i]); } else { PGRD.m.clear(); PGRD.dyn.length=0; for(const p of PLAT) pgrPut(p); } PGRD.n=PLAT.length; } return PGRD.m.get(Math.floor(x/20)*8192+Math.floor(z/20)); }
 function mGroundY(x,z,feet){
   if(DECKS.length&&(Math.abs(x-CITY.x)>600)){ const D=deckAt(x,z); if(D) return D.B.deckY; }
   const base=(x>800&&(x-CITY.x)*(x-CITY.x)+(z-CITY.z)*(z-CITY.z)<352*352?Math.max(CITY.y,terrainH(x,z)):Math.max(APG.on?-.4:CITY.y,terrainH(x,z)))+GROUND_OFF, lim=feet+STEPUP; // piso segue a montanha fora do planalto: quem pousa de paraquedas na encosta fica em cima do terreno, não atravessa o mapa
@@ -421,7 +422,7 @@ class Fighter{
   shoot(){
     const W=MWEAP[this.weapon], a=this.ammo[this.weapon];
     if(this.reloadT>0||this.fireT>0) return false;
-    if(a.mag<=0){ this.reload(); if(this.isPlayer) tone(620,0,.04,'triangle',.03); this.fireT=.2; return false; }
+    if(a.mag<=0){ this.reload(); if(this.isPlayer&&!smp('uiSel2',.4,1.75)) tone(620,0,.04,'triangle',.03); this.fireT=.2; return false; }
     if(!this.canShoot()) return false;
     a.mag--; this.shotT=time; this.fireT=1/W.rate; this.shots++; this.kick=1;
     this.eye(_ro); this.aimDir(_rd); const tpv=this.isPlayer&&!this.botCtl&&R.stage==='live'&&!mcam.fp, mine=this.isPlayer&&!this.botCtl; if(tpv) camAim(_ro,_rd);
@@ -440,8 +441,8 @@ class Fighter{
     if(a.mag===0) this.reload();
     return true;
   }
-  reload(){ const W=MWEAP[this.weapon], a=this.ammo[this.weapon]; if(this.reloadT>0||a.mag>=W.mag||a.res<=0) return; this.reloadT=W.reload; this.scoped=false; this.magEjT=W.reload*.32; if(this.isPlayer) tone(520,0,.05,'square',.03); ejectMag(this); }
-  finishReload(){ const W=MWEAP[this.weapon], a=this.ammo[this.weapon], n=Math.min(W.mag-a.mag,a.res); a.mag+=n; a.res-=n; if(this.isPlayer) tone(560,0,.05,'triangle',.03); }
+  reload(){ const W=MWEAP[this.weapon], a=this.ammo[this.weapon]; if(this.reloadT>0||a.mag>=W.mag||a.res<=0) return; this.reloadT=W.reload; this.scoped=false; this.magEjT=W.reload*.32;  ejectMag(this); }
+  finishReload(){ const W=MWEAP[this.weapon], a=this.ammo[this.weapon], n=Math.min(W.mag-a.mag,a.res); a.mag+=n; a.res-=n;  }
   switchTo(w){ if(!w){ if(this.isPlayer) alertMsg('VOCÊ SÓ TEM A PISTOLA — COMPRE UMA ARMA NO AQUECIMENTO'); return; } if(this.weapon===w||!this.alive) return; this.reloadT=0; this.scoped=false; this.setWeapon(w); this.fireT=.45; }
   /* ---------- animação ---------- */
   animate(dt){
