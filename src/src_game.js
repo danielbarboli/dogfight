@@ -513,6 +513,7 @@ function drawRadar(){
 function teamDots(t){ let s=''; if(R.stage==='live'){ planes.forEach((p,i)=>{ if(p.team===t) s+='<i class="'+(personAlive(i)?'on':'')+(BOMB.state==='carried'&&BOMB.holder===i?' bomb':'')+'"></i>'; }); return s; } (R.stage==='melee'?fighters:R.stage==='heli'?planes.map((p,i)=>unitAt(i)):planes).forEach(p=>{ if(p.team===t) s+='<i class="'+(p.alive?'on':'')+(p.hasBomb?' bomb':'')+'"></i>'; }); return s; }
 function hud(dt){
   const me=player, enemyT=me.team==='A'?'D':'A';
+  if(DEV_FREE) me.money=99999; /* repõe o saldo a cada quadro: comprar não gasta */
   $('hud').dataset.stage=pMode()==='plane'?'air':R.stage==='live'?(pMode()==='heli'?'heli':'melee'):R.stage; $('sA').textContent=R.mA; $('sE').textContent=R.mE;
   $('tA').textContent=TEAMNAME[me.team]; $('tE').textContent=TEAMNAME[enemyT]; $('tA').className='tn '+me.team; $('tE').className='tn '+enemyT;
   $('dA').innerHTML=teamDots(me.team); $('dE').innerHTML=teamDots(enemyT);

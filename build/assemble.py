@@ -170,5 +170,5 @@ assert out.count(_a2)==1; out=out.replace(_a2,"if(t.landState){ if(R.stage==='li
 out=out.replace('Math.hypot(','HYP('); _u=out.rindex("'use strict';")+len("'use strict';"); out=out[:_u]+'\nfunction HYP(a,b,c,d){ return c===undefined?Math.sqrt(a*a+b*b):d===undefined?Math.sqrt(a*a+b*b+c*c):Math.sqrt(a*a+b*b+c*c+d*d); }'+out[_u:]
 open(OUT_HTML,'w',encoding='utf8').write(out)
 i=out.rfind('<script>'); j=out.rfind('</script>')
-open(OUT_JS,'w',encoding='utf8').write(out[i+8:j])
+open(OUT_JS,'w',encoding='utf8').write(out[i+8:j].replace('const DEV_FREE=true;','const DEV_FREE=false;'))
 print(len(out.splitlines()))
