@@ -1,0 +1,6 @@
+// TELA LIMPA: sem palavra pulando, aviso de uma linha, marcador sem nome, e volta para a tela completa
+process.env.APG='1'; const {T,step}=require('./run_real.js'); const errs=[]; console.error=(...a)=>errs.push(String(a[0])+String(a[1]&&a[1].stack||'').slice(0,200)); let ok=0,bad=0; const chk=(n,c,e)=>{ console.log((c?'  ✓ ':'  ✗ ')+n+(e!==undefined?' — '+e:'')); c?ok++:bad++; };
+T.newMatch('A'); step(5); T.startRound(); step(5); T.LIVE.auto=false; T.setMode(0,'chao',{pos:new T.THREE.Vector3(T.CITY.x+4,T.CITY.y+1,T.CITY.z+60)}); step(60);
+const n=()=>document.body.children?document.body.children.length:0; const b0=n(); T.popup('ABATIDO!',T.fighters[0].pos.clone()); chk('nenhuma palavra pula na tela',n()===b0); let got=null; const a=document.getElementById('alert'); T.alertMsg('PRIMEIRA<br>SEGUNDA'); got=a.innerHTML||a.textContent; chk('aviso tem uma linha só',/PRIMEIRA/.test(got)&&!/SEGUNDA/.test(got),got);
+chk('tela limpa é o padrão',T.CLN.on===true); step(120); chk('sem erro na tela limpa',!T.CLN.err&&!errs.length,errs[0]); T.CLN.on=false; T.alertMsg('PRIMEIRA<br>TERCEIRA'); chk('tela completa volta ao de antes',/TERCEIRA/.test(a.innerHTML||a.textContent)); step(30); chk('sem erro na completa',!errs.length,errs[0]);
+console.log('OK',ok,'· falhas',bad,'· erros',errs.length); process.exit(bad||errs.length?1:0);
