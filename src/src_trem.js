@@ -59,7 +59,9 @@ function tpzGround(p,dt){
 }
 /* ---------- painel de aproximação: só aparece com a roda para fora ---------- */
 function tpzHud(){ const p=player; let el=TPZ.el;
-  const on=p&&p.alive&&!LIVE.auto&&pMode()==='plane'&&!p.tko&&p.gw>.05&&!p.landState;
+  if(!p||!p.alive||LIVE.auto||pMode()!=='plane'||p.tko||p.landState){ if(el&&el.style.display!=='none') el.style.display='none'; return; }
+  const gy0=Math.max(0,typeof pGround==='function'?pGround(p.pos.x,p.pos.z,p.pos.y+3):terrainH(p.pos.x,p.pos.z));
+  const on=p.gw>.05||(p.pos.y-gy0<260&&p.speed<92);
   if(!on){ if(el&&el.style.display!=='none') el.style.display='none'; return; }
   if(!el){ el=TPZ.el=document.createElement('div'); el.id='gearhud'; document.body.appendChild(el); } el.style.display='block';
   const gy=Math.max(0,pGround?pGround(p.pos.x,p.pos.z,p.pos.y):terrainH(p.pos.x,p.pos.z)), alt=Math.max(0,p.pos.y-gy-1.5), vs=p.vel.y, kmh=Math.round(p.speed*3.6);
@@ -67,9 +69,9 @@ function tpzHud(){ const p=player; let el=TPZ.el;
   const cor=c=>c?'#46ff8c':'#ff6a5a';
   const ok=[p.speed<66,vs>-7,nivel>.86,alt<400];
   const linha=(l,t,c)=>'<div class="r"><span>'+l+'</span><b style="color:'+c+'">'+t+'</b></div>';
-  let dica=p.gw<.98?'RODA DESCENDO…':p.speed>TPZ.VMAX?'REDUZA':alt>160?'DESÇA':ok[0]&&ok[1]&&ok[2]?'PODE TOCAR':!ok[2]?'NIVELE AS ASAS':!ok[1]?'SUAVIZE A DESCIDA':'REDUZA';
+  let dica=p.gw<.02?'APERTE <b>Z</b> PARA POUSAR':p.gw<.98?'RODA DESCENDO…':p.speed>TPZ.VMAX?'REDUZA':alt>160?'DESÇA':ok[0]&&ok[1]&&ok[2]?'PODE TOCAR':!ok[2]?'NIVELE AS ASAS':!ok[1]?'SUAVIZE A DESCIDA':'REDUZA';
   if(pista<700&&alt<200) dica='PISTA A '+Math.round(pista)+' m · '+dica;
-  const html='<div class="h"><span>TREM DE POUSO</span><span>'+(p.gearGone?'ARREBENTADO':p.gw>.98?'EMBAIXO':'EM CURSO')+'</span></div>'
+  const html='<div class="h"><span>TREM DE POUSO · <b>Z</b></span><span style="color:'+(p.gearGone?'#ff6a5a':p.gw>.98?'#46ff8c':'#ffc94a')+'">'+(p.gearGone?'ARREBENTADO':p.gw>.98?'EMBAIXO':p.gw>.05?'EM CURSO':'RECOLHIDO')+'</span></div>'
     +linha('ALTURA',Math.round(alt)+' m',cor(alt<400))+linha('VELOCIDADE',kmh+' km/h',cor(ok[0]))
     +linha('DESCIDA',(vs<0?'':'+')+vs.toFixed(1)+' m/s',cor(ok[1]))+linha('ASAS',nivel>.97?'niveladas':nivel>.86?'quase':'tortas',cor(ok[2]))
     +'<div class="d">'+dica+'</div>';
@@ -97,5 +99,7 @@ if(typeof touchDown==='function'){ const t0=touchDown; touchDown=function(p){ co
 /* lembrete uma vez por aproximação: baixo e devagar, com a roda recolhida */
 function tpzLembra(){ const p=player; if(!p||!p.alive||LIVE.auto||pMode()!=='plane'||p.landState||p.tko||p.gearGone||p.gw>.05) return;
   const gy=Math.max(0,typeof pGround==='function'?pGround(p.pos.x,p.pos.z,p.pos.y+3):terrainH(p.pos.x,p.pos.z));
-  if(p.pos.y-gy<70&&p.speed<78&&p.vel.y<1&&time-(TPZ.lem||-99)>25){ TPZ.lem=time; alertMsg('<b>Z</b> ABAIXA O TREM DE POUSO'); } }
+  const agl=p.pos.y-gy;
+  if(agl<120&&p.speed<86&&p.vel.y<1&&time-(TPZ.lem||-99)>(agl<55?5:14)){ TPZ.lem=time;
+    alertMsg(agl<55?'<span class="bigcall">SEM TREM DE POUSO</span><br>aperte <b>Z</b> antes de tocar':'<b>Z</b> ABAIXA O TREM DE POUSO'); } }
 { const h0=tpzHud; tpzHud=function(){ h0(); tpzLembra(); }; }

@@ -12,8 +12,17 @@ function trnBag(){ const P=[],N=[],C=[], base=new THREE.BoxGeometry(1,1,1).toNon
 const TRM=()=>TRN.mat||(TRN.mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.72,metalness:.18,envMapIntensity:.7}));
 const TRMC=()=>TRN.matc||(TRN.matc=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.52,metalness:.34,envMapIntensity:.95}));
 const TRMG=()=>TRN.matg||(TRN.matg=new THREE.MeshBasicMaterial({vertexColors:true})); /* farol e lanterna: brilham de dia e de noite */ /* pintura do material rodante: reflete mais que a pedra do viaduto */
-function trnTrack(){ const a=new V3(), b=new V3(), L=TRN.len, CH=24, BG=[]; for(let c=0;c<CH;c++) BG.push(trnBag()); const bag=s=>BG[Math.floor((((s%L)+L)%L)/L*CH)%CH];
+function trnTrack(){ const a=new V3(), b=new V3(), L=TRN.len, CH=24, BG=[]; for(let c=0;c<CH;c++) BG.push(trnBag());
   const n=Math.ceil(L/3), h=L/n, AIR=[];
+  /* vãos destrutíveis: onde o trilho voa alto, cada vão ganha malha, pilar e caixa próprios */
+  VD.spans.length=0;
+  { const ALT=[]; for(let i=0;i<n;i++){ trnAt(i*h,a); trnAt(i*h+h,b); const mx=(a.x+b.x)/2, mz=(a.z+b.z)/2; ALT.push((a.y+b.y)/2-Math.max(terrainH(mx,mz),0)); }
+    let i=0; while(i<n){ if(ALT[i]<=14){ i++; continue; } let j=i; while(j<n&&ALT[j]>14) j++;
+      const len=(j-i)*h; if(len>=45){ const nb=Math.max(1,Math.round(len/34)), bay=len/nb;
+        for(let k=0;k<nb;k++){ const s0=i*h+k*bay, mid=new V3(); trnAt(s0+bay/2,mid);
+          VD.spans.push({s0,s1:s0+bay,mid,hp:VD.HP,dead:false,pousou:0,cols:[],bag:trnBag()}); } }
+      i=j; } }
+  const bag=s=>{ const V=VD.at(s); return V?V.bag:BG[Math.floor((((s%L)+L)%L)/L*CH)%CH]; };
   for(let i=0;i<n;i++){ const s=i*h, B=bag(s); trnAt(s,a); trnAt(s+h,b); const dx=b.x-a.x, dy=b.y-a.y, dz=b.z-a.z, l=Math.hypot(dx,dz), ry=Math.atan2(dx,dz), rx=-Math.atan2(dy,l), mx=(a.x+b.x)/2, my=(a.y+b.y)/2, mz=(a.z+b.z)/2, sx=Math.cos(ry), sz=-Math.sin(ry), len=Math.hypot(l,dy)+.08;
     const T=Math.max(terrainH(mx,mz),0), air=my-T>2.6; AIR.push(air);
     for(const e of [-.95,.95]) B.box(mx+sx*e,my+.32,mz+sz*e,.14,.18,len,0xaab0b6,ry,rx);
@@ -39,8 +48,11 @@ function trnTrack(){ const a=new V3(), b=new V3(), L=TRN.len, CH=24, BG=[]; for(
   const cross=(x,z)=>{ if(roadNear(x,z).d<7) return true; const lx=x-CITY.x, lz=z-CITY.z; return Math.abs(lx)<300&&Math.abs(lz)<300&&STREETS.some(s=>Math.abs(lx-s[0])<s[2]/2+4&&Math.abs(lz-s[1])<s[3]/2+4); };
   for(let s=0;s<L-2;s+=15){ const l=Math.min(15,L-s); trnAt(s,a); trnAt(s+l,b); const mx=(a.x+b.x)/2, mz=(a.z+b.z)/2, my=Math.max(a.y,b.y), lo=Math.min(a.y,b.y), ry=Math.atan2(b.x-a.x,b.z-a.z), T=Math.max(terrainH(mx,mz),0), air=my-T>2.6;
     if(air&&my-T>12) for(let i=-1;i<=1;i++) for(let j=-1;j<=1;j++){ const k=(Math.floor(mx/32)+i)*4096+Math.floor(mz/32)+j, q=THI.get(k); if(q===undefined||my>q) THI.set(k,my); }
-    if(!air&&cross(mx,mz)) continue; xbox(mx,mz,2.15,l/2+.5,air?lo-1.4:Math.min(T,lo)-1.6,my+.42,{ang:ry}).rail=1; }  /* em rampa a caixa desce até a ponta baixa do trecho */
-  for(const B of BG) TRN.grp.add(B.mesh(TRM())); }
+    if(!air&&cross(mx,mz)) continue; const cx=xbox(mx,mz,2.15,l/2+.5,air?lo-1.4:Math.min(T,lo)-1.6,my+.42,{ang:ry}); cx.rail=1;
+    { const V=VD.at(s+l/2); if(V){ cx.vd=V; cx._y0=cx.y0; cx._y1=cx.y1; V.cols.push(cx); } } }  /* em rampa a caixa desce até a ponta baixa do trecho */
+  for(const B of BG) TRN.grp.add(B.mesh(TRM()));
+  for(const V of VD.spans){ const m=V.bag.mesh(TRM()); m.position.set(-V.mid.x,-V.mid.y,-V.mid.z);
+    V.grp=new THREE.Group(); V.grp.position.copy(V.mid); V.grp.add(m); TRN.grp.add(V.grp); V.mesh=m; } }
 function trnViaduct(bag,s0,len){ const a=new V3(), nb=Math.max(1,Math.round(len/30)), bay=len/nb, stone=0xc4b89e, dark=0x9c917c, trim=0xded5bf;
   const info=s=>{ trnAt(s,a); const x=a.x, y=a.y, z=a.z; trnAt(s+2,a); const l=Math.hypot(a.x-x,a.z-z)||1, tx=(a.x-x)/l, tz=(a.z-z)/l; return {s,x,y,z,tx,tz,nx:tz,nz:-tx}; };
   const P=[]; for(let i=0;i<=nb;i++){ const p=info(s0+i*bay); p.g=Math.min(terrainH(p.x,p.z),p.y-1)-2.5; p.H=p.y-p.g; p.wl=2.6+Math.min(3.6,p.H*.022); p.wt=4.3+Math.min(5,p.H*.032); p.road=roadNear(p.x,p.z).d<7+p.wt/2; if(!p.road) P.push(p); }
@@ -53,7 +65,7 @@ function trnViaduct(bag,s0,len){ const a=new V3(), nb=Math.max(1,Math.round(len/
     /* fiadas de pedra: sombra horizontal que dá escala ao pilar */
     for(let y=p.g+3.2;y<top-1.4;y+=3.4){ const t=(y-p.g)/Math.max(1,top-p.g), k=Math.min(nl-1,Math.floor(t*nl)), f=1+(nl-1-k)*.11; B.box(p.x,y,p.z,p.wt*f+.05,.18,p.wl*f+.05,crs,ry); if(y+1.7<top-1.4) B.box(p.x,y+1.7,p.z,p.wt*f+.03,.09,p.wl*f+.03,TMIX(st,0xffffff,.08),ry); }
     B.box(p.x,p.g+2.2,p.z,p.wt*(1+nl*.11)+1,4.4,p.wl*(1+nl*.11)+1,dark,ry);
-    xbox(p.x,p.z,p.wt/2,p.wl/2,p.g,top,{noplat:1,ang:ry}).rail=1; }
+    { const cp=xbox(p.x,p.z,p.wt/2,p.wl/2,p.g,top,{noplat:1,ang:ry}); cp.rail=1; const V=VD.at(p.s+1); if(V){ cp.vd=V; cp._y0=cp.y0; cp._y1=cp.y1; V.cols.push(cp); } } }
   for(let i=0;i+1<P.length;i++){ const A=P[i], C=P[i+1], span=C.s-A.s; if(span>100) continue; const low=Math.min(A.H,C.H), half=(span-(A.wl+C.wl)/2)/2, x0=A.s+A.wl/2;
     const tiers=low>70?[0,Math.min(low*.45,half+14)]:[0];
     for(const drop of tiers){ const R=Math.min(half,drop?half:Math.max(1.2,low*.72-1.5)), w=(drop?3.2:4.2)+Math.min(2.4,low*.012), N=14; let prev=null;

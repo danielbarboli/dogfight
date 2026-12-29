@@ -544,7 +544,8 @@ function fireRay(sh,o,d,W){
   if(sh.isPlayer||Math.random()<.3||W===MWEAP.sniper) tracer(_ka,end);
   if(hitF){ const dm=R.stage==='live'?(sh.mor?.14:sh.guard?.12:sh.isPlayer&&!sh.botCtl?1:.8):1; const fl=W.fall, fk=fl?1-(1-fl[2])*clamp((best-fl[0])/(fl[1]-fl[0]),0,1):1-Math.min(.35,best/W.range*.35), pk=W.pen&&hitP.name==='torso'&&hitF.items&&hitF.items.armor?W.pen/.6:1; hitF.hit(hitP,W.dmg*dm*fk*pk,sh,end,d); sfx.hit(end); }
   else if(w.hit&&!hitH){ const n=w.hit==='ground'?_kb.set(0,1,0):boxNormal(w.hit,end); bulletHole(end,n.clone()); if(camera.position.distanceToSquared(end)<62500){ const gd=w.hit==='ground', mt=!gd&&METAL(w.hit), wd=!gd&&!mt&&w.hit.dyn, D0=gd||wd?DUST0:[.6,.57,.52], D1=gd||wd?DUST1:[.68,.66,.62]; for(let i=0,k=mt?9:gd||wd?0:3;i<k;i++) starFx(end.x,end.y,end.z,n.x*rand(4,16)+rand(-9,9),n.y*rand(4,16)+rand(-3,8),n.z*rand(4,16)+rand(-9,9),rand(.12,.35),rand(.2,.5)); for(let i=0,k=mt?1:3;i<k;i++) smokeS.add(end.x,end.y,end.z,n.x*rand(2,9)+rand(-1.5,1.5),n.y*rand(2,9)+rand(0,2),n.z*rand(2,9)+rand(-1.5,1.5),rand(.35,.8),.35,rand(1.4,2.6),D0,D1,.42,-3,2.2); if(!mt&&camera.position.distanceToSquared(end)<8100) flake(end.x+n.x*.2,end.y+n.y*.2,end.z+n.z*.2,n.x*rand(4,9)+rand(-3,3),n.y*rand(4,9)+rand(1,5),n.z*rand(4,9)+rand(-3,3),rand(.08,.2),rand(.05,.1),rand(.08,.2),gd?0x5a5045:wd?0xa87a48:0xb9b0a0,1,0,false,.25); } if(camera.position.distanceTo(end)<120) sfx.hit(end);
-    if(w.hit!=='ground'&&w.hit.house) hitHouseWall(w.hit.house,end); if(w.hit.dyn) dynShot(w.hit.dyn,end,d); if(w.hit.wl) wallShot(w.hit.wl,end,W.dmg,d); }
+    if(w.hit!=='ground'&&w.hit.house) hitHouseWall(w.hit.house,end); if(w.hit.dyn) dynShot(w.hit.dyn,end,d); if(w.hit.wl) wallShot(w.hit.wl,end,W.dmg,d);
+    if(typeof shotHit==='function') shotHit(w.hit,end,W,sh,d); }
 }
 /* ---------- parede da casa racha e desmorona em pedaços conforme leva tiro ---------- */
 function hitHouseWall(house,end,k){
