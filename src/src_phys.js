@@ -273,6 +273,7 @@ const CPT=[['nose',0,-.35,-4],['belly',0,-1,-.6],['tail',0,-.1,4],['wingL',-5.5,
 function planeKick(p,r,q){ p.kr=clamp((p.kr||0)+r,-5,5); p.kp=clamp((p.kp||0)+q,-2.5,2.5); }
 function planeContact(p,dt){
   const x=p.pos.x, z=p.pos.z, g0=Math.max(0,terrainH(x,z)), agl=p.pos.y-g0, city=flatY(x,z)!==null;
+  const GOF=g0>.3?tpzOff(p):0; /* com o trem embaixo o pneu encosta antes da barriga */
   let ship=false; for(const D of DECKS) if(Math.abs(x-D.B.pos.x)<380&&Math.abs(z-D.B.pos.z)<380&&p.pos.y<D.B.deckY+60) ship=true;
   // rasante: o vácuo do avião levanta uma esteira de água ou de poeira
   if(agl<13&&p.speed>45&&camera.position.distanceToSquared(p.pos)<700*700){ const wt=terrainH(x,z)<0, k=1-agl/13; p.lwA=(p.lwA||0)+dt*(wt?130:46)*k; while(p.lwA>=1){ p.lwA-=1; const sd=Math.random()<.5?-1:1, w=PV[8]; p.root.localToWorld(w.set(sd*rand(1.5,4.5),0,rand(3,7))); const rt=PV[7].set(1,0,0).applyQuaternion(p.q); if(wt) smokeS.add(w.x,.4,w.z,rt.x*sd*rand(3,9)+p.vel.x*.12,rand(3,11)*k+1,rt.z*sd*rand(3,9)+p.vel.z*.12,rand(.6,1.5),2.2,rand(6,10),[.96,.98,1],[.80,.90,.97],.20*k+.05,-10,.8); else smokeS.add(w.x,g0+.5,w.z,rt.x*sd*rand(3,8)+p.vel.x*.1,rand(2,6)*k+1,rt.z*sd*rand(3,8)+p.vel.z*.1,rand(1,2),1.8,9,DUST0,DUST1,.34*k+.06,-1,.9); } }
@@ -285,7 +286,7 @@ function planeContact(p,dt){
     if(o){ if(o.tree) treeFell(o.tree,p.vel.x,p.vel.z,2); if(o.wl) wallHit(w,wing?3:5,12,p.speed*.25,PV[9].copy(p.vel).normalize()); if(o.house){ const q=o.house; if(q.tower&&(q.hp-=wing?5:15)>0){ wreckHit(q,w,wing?3.2:6.5,wing?9:16,10); } else { q.hp=0; q.wp=w.clone(); collapseHouse(q); } }
       if(wing){ p.breakPart(part,false); p.vel.multiplyScalar(.8); planeKick(p,(c[1]<0?-1:1)*3.4,0); _q1.setFromAxisAngle(AY,(c[1]<0?1:-1)*.28); p.q.multiply(_q1); if(p.isPlayer) shake+=.7; if(!p.alive) return; continue; }
       if(!p.alive) return; if(i===2&&p.parts.tail.alive){ p.breakPart(p.parts.tail,false); p.vel.multiplyScalar(.8); continue; } p.kill(null,'crash'); return; }
-    if(i>4) continue; let gy=pGround(w.x,w.z,w.y+3); const terr=PGx.terr, wat=gy<0; if(wat) gy=0; const d=gy-w.y; if(d<=0) continue;
+    if(i>4) continue; let gy=pGround(w.x,w.z,w.y+3); const terr=PGx.terr, wat=gy<0; if(wat) gy=0; const d=gy+(wing||wat?0:GOF)-w.y; if(d<=0) continue;
     if(wat) n.set(0,1,0); else if(terr&&!city) pNormal(w.x,w.z,n); else n.set(0,1,0);
     if(wing){ // ponta da asa raspa: solta faísca/espuma, puxa o nariz e desgasta; muito fundo, arranca
       if(wat) for(let q=0;q<2;q++) smokeS.add(w.x,.4,w.z,rand(-3,3),rand(6,15),rand(-3,3),rand(.5,1),1.2,4,[1,1,1],[.85,.93,1],.7,-22,.4); else { for(let q=0;q<2;q++) pSpark(w.x,gy+.2,w.z,26); if(Math.random()<.5) smokeS.add(w.x,gy+.4,w.z,rand(-3,3),rand(2,6),rand(-3,3),rand(.7,1.3),1.5,6,DUST0,DUST1,.5,-1,.8); }
@@ -295,15 +296,17 @@ function planeContact(p,dt){
   if(!bodyHit){ p.gnd=Math.max(0,(p.gnd||0)-dt*.5); if(p.pos.y<g0-2) p.crash(g0>2.8?'land':'water',g0); return; }
   n.set(nx,ny,nz); const vn=p.vel.dot(n), fw=PV[9].set(0,0,-1).applyQuaternion(p.q), up=PV[10].set(0,1,0).applyQuaternion(p.q), dive=-fw.dot(n), wings=(p.parts.wingL.alive?1:0)+(p.parts.wingR.alive?1:0);
   // batida de verdade (mergulho, de lado, capotado ou rápido demais contra o plano) explode; raso e nivelado raspa, quica e desliza de barriga
+  if(GOF&&vn<-8.6&&kind!==2) tpzRip(p); /* pancada forte demais para o pneu aguentar */
   if(vn<(kind===2?-15:-17)||dive>.42||up.dot(n)<.5||!wings||(kind===2&&(p.skips||0)>4)){ p.crash(kind===2?'water':'land',g0); return; }
+  const rodando=GOF>0&&!p.gearGone&&kind!==2&&dive<.34&&up.dot(n)>.72; /* pousou de roda: rola, não arrasta */
   const hard=Math.max(0,-vn); p.pos.addScaledVector(n,deep+.02); if(vn<0) p.vel.addScaledVector(n,-vn*(1+(hard>3?.32:0)));
-  if(hard>2.5&&time-(p.bT||-9)>.25){ p.bT=time; const b=p.parts.body; b.hp-=hard*(kind===2?2.2:3.2); p.shade(b); if(p.isPlayer){ shake+=Math.min(.8,hard*.07); alertMsg(kind===2?'QUICOU NA ÁGUA!':'BARRIGA NO CHÃO!'); } sfx.crunch(p.pos); if(kind===2){ p.skips=(p.skips||0)+1; pSplash(p.pos.x,p.pos.z,1.8); p.vel.multiplyScalar(.86); } else { chunks(p.pos,partCol(b),5,14,false,p.vel); smokeS.add(p.pos.x,p.pos.y,p.pos.z,0,4,0,1.6,3,12,DUST0,DUST1,.55,-1,.9); }
+  if(hard>2.5&&time-(p.bT||-9)>.25&&!rodando){ p.bT=time; const b=p.parts.body; b.hp-=hard*(kind===2?2.2:3.2); p.shade(b); if(p.isPlayer){ shake+=Math.min(.8,hard*.07); alertMsg(kind===2?'QUICOU NA ÁGUA!':'BARRIGA NO CHÃO!'); } sfx.crunch(p.pos); if(kind===2){ p.skips=(p.skips||0)+1; pSplash(p.pos.x,p.pos.z,1.8); p.vel.multiplyScalar(.86); } else { chunks(p.pos,partCol(b),5,14,false,p.vel); smokeS.add(p.pos.x,p.pos.y,p.pos.z,0,4,0,1.6,3,12,DUST0,DUST1,.55,-1,.9); }
     if(hard>6&&!p.parts.engine.propGone&&p.parts.engine.alive){ p.detachProp(); p.propOut=true; if(p.isPlayer) alertMsg('A HÉLICE BATEU! SEM MOTOR'); } if(b.hp<=0){ p.breakPart(b,false); return; } }
   // atrito e alinhamento com o piso
-  const V=p.vel.length(), fr=(kind===2?20:g0<9&&!city?21:13)*dt; /* areia da praia freia mais */ p.vel.multiplyScalar(Math.max(0,1-fr/Math.max(V,.5))); const ax=PV[11].crossVectors(up,n), s=ax.length(); if(s>1e-3){ ax.multiplyScalar(1/s); _q1.setFromAxisAngle(ax,Math.min(Math.asin(Math.min(1,s)),2.6*dt)); p.q.premultiply(_q1); }
-  p.speed=p._sp=Math.max(4,p.vel.length()); p.gnd=(p.gnd||0)+dt; p.parts.body.hp-=dt*4*(V/50); if(p.isPlayer) shake=Math.max(shake,.05+.1*Math.min(1,V/60));
-  if(kind===2){ for(let q=0;q<3;q++) smokeS.add(p.pos.x+rand(-3,3),.4,p.pos.z+rand(-3,3),rand(-5,5),rand(6,16),rand(-5,5),rand(.6,1.2),1.4,6,[1,1,1],[.85,.93,1],.7,-22,.4); } else { for(let q=0;q<3;q++) pSpark(p.pos.x+rand(-1.5,1.5),p.pos.y-1.4,p.pos.z+rand(-1.5,1.5),24); if(Math.random()<.6) smokeS.add(p.pos.x,p.pos.y-1,p.pos.z,rand(-4,4),rand(2,7),rand(-4,4),rand(1,2),2,9,DUST0,DUST1,.5,-1,.9); }
-  if(V<11||p.parts.body.hp<=0){ p.stopT=(p.stopT||0)+dt; if(p.stopT>(kind===2?.9:1.1)||p.parts.body.hp<=0){ if(kind===1&&p.parts.body.hp>0&&emergStop(p)) return; p.crash(kind===2?'water':'land',g0); } } else p.stopT=0;
+  const V=p.vel.length(), fr=(rodando?.5:kind===2?20:g0<9&&!city?21:13)*dt; /* areia da praia freia mais */ p.vel.multiplyScalar(Math.max(0,1-fr/Math.max(V,.5))); const ax=PV[11].crossVectors(up,n), s=ax.length(); if(s>1e-3){ ax.multiplyScalar(1/s); _q1.setFromAxisAngle(ax,Math.min(Math.asin(Math.min(1,s)),2.6*dt)); p.q.premultiply(_q1); }
+  p.speed=p._sp=Math.max(rodando?0:4,p.vel.length()); p.gnd=(p.gnd||0)+dt; if(!rodando) p.parts.body.hp-=dt*4*(V/50); if(p.isPlayer) shake=Math.max(shake,.05+.1*Math.min(1,V/60));
+  if(kind===2){ for(let q=0;q<3;q++) smokeS.add(p.pos.x+rand(-3,3),.4,p.pos.z+rand(-3,3),rand(-5,5),rand(6,16),rand(-5,5),rand(.6,1.2),1.4,6,[1,1,1],[.85,.93,1],.7,-22,.4); } else if(!rodando){ for(let q=0;q<3;q++) pSpark(p.pos.x+rand(-1.5,1.5),p.pos.y-1.4,p.pos.z+rand(-1.5,1.5),24); if(Math.random()<.6) smokeS.add(p.pos.x,p.pos.y-1,p.pos.z,rand(-4,4),rand(2,7),rand(-4,4),rand(1,2),2,9,DUST0,DUST1,.5,-1,.9); }
+  if((V<11&&!rodando)||p.parts.body.hp<=0){ p.stopT=(p.stopT||0)+dt; if(p.stopT>(kind===2?.9:1.1)||p.parts.body.hp<=0){ if(kind===1&&p.parts.body.hp>0&&emergStop(p)) return; p.crash(kind===2?'water':'land',g0); } } else p.stopT=0;
   p.root.updateMatrixWorld(true); }
 function planeTrees(p,dt,cz){ const L=cz?city.trunks:treesNear(p.pos.x,p.pos.z); if(!L) return; const rt=PV[7].set(1,0,0).applyQuaternion(p.q);
   for(let i=0;i<L.length;i++){ const t=L[i], tx=cz?CITY.x+t[0]:t[0], tz=cz?CITY.z+t[1]:t[1], dx=tx-p.pos.x, dz=tz-p.pos.z, d2=dx*dx+dz*dz; if(d2>110||t.dead||p.trT===t) continue; const ty=cz?ZY(tx):t[2], tr=cz?t[2]:t[4]; if(p.pos.y>ty+t[3]*1.15) continue; const s=dx*rt.x+dz*rt.z, along=Math.sqrt(Math.max(0,d2-s*s)); if(along>3+tr) continue;

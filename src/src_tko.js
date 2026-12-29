@@ -45,7 +45,7 @@ const HNC={ok:false,tut:null,mode:'',t:0,seen:{},thr:-1};
 const TUT={
   melee:['NO CHÃO',[['W A S D','andar'],['MOUSE','olhar'],['CLIQUE','atirar'],['BOTÃO DIR.','mirar'],['ESPAÇO','pular'],['C','agachar · correndo, desliza'],['SHIFT','andar devagar'],['R','recarregar'],['E','entrar · pegar · plantar'],['G','granada'],['N','sinalizador de ataque aéreo']]],
   tko:['DECOLAGEM',[['R / SHIFT','acelerar aos poucos'],['X','reduzir'],['A D','virar no chão'],['S','freio'],['W','puxar a '+Math.round(TKO.VR*3.6)+' km/h']]],
-  plane:['VOANDO',[['MOUSE','aponta: o avião segue a mira'],['W S','nariz para cima e para baixo'],['A D','rolar'],['Q E','leme'],['R X','motor'],['SHIFT','turbo'],['CLIQUE','atirar'],['T','mouse ou só teclado'],['V','câmera']]],
+  plane:['VOANDO',[['MOUSE','aponta: o avião segue a mira'],['W S','nariz para cima e para baixo'],['A D','rolar'],['Q E','leme'],['R X','motor'],['SHIFT','turbo'],['CLIQUE','atirar'],['Z','trem de pouso: desce e sobe'],['T','mouse ou só teclado'],['V','câmera']]],
   heli:['HELICÓPTERO',[['W S','frente e trás'],['A D','lados'],['ESPAÇO / X','subir e descer'],['MOUSE','virar e mirar'],['CLIQUE','metralhadora'],['BOTÃO DIR.','foguetes'],['G','flares']]],
   jump:['NO AR',[['MOUSE / W A S D','direção'],['ESPAÇO','abrir o paraquedas']]]};
 function hudNice(){ if(!HNC.ok){ HNC.ok=true; const t=HNC.tut=document.createElement('div'); t.id='tut'; document.body.appendChild(t); addEventListener('keydown',e=>{ if(e.code==='F1'){ e.preventDefault(); HNC.pin=!HNC.pin; HNC.t=HNC.pin?1e9:0; } }); }

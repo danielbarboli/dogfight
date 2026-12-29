@@ -394,6 +394,10 @@ html,body{font-family:"Inter","Segoe UI",system-ui,-apple-system,Roboto,sans-ser
 #inst .ik{font-size:10px;opacity:.7;margin-top:6px;text-align:center;transition:opacity 1.2s}
 #inst .ik.off{opacity:0}
 #inst .k,#tkohud .m b,#tut b{display:inline-block;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-bottom-width:2px;border-radius:5px;padding:0 6px;font-weight:800;font-size:10.5px;color:#fff;letter-spacing:.02em}
+#gearhud{position:fixed;right:18px;bottom:168px;width:208px;z-index:6;font:700 12px Inter,"Segoe UI",system-ui,sans-serif;color:#e9eef5;background:linear-gradient(180deg,rgba(10,14,20,.82),rgba(10,14,20,.62));border:1px solid rgba(255,255,255,.13);border-radius:9px;padding:8px 10px;backdrop-filter:blur(5px)}
+#gearhud .h{display:flex;justify-content:space-between;letter-spacing:.12em;font-size:9px;color:#ffc94a;margin-bottom:5px}
+#gearhud .r{display:flex;justify-content:space-between;margin:3px 0;font-size:11px;color:#9fb0c4}
+#gearhud .d{margin-top:6px;padding-top:5px;border-top:1px solid rgba(255,255,255,.12);font-size:10px;letter-spacing:.08em;color:#ffd874;text-align:center}
 #tkohud{position:fixed;left:50%;bottom:124px;transform:translateX(-50%);width:440px;z-index:6;font:600 12px Inter,"Segoe UI",system-ui,sans-serif;color:#e9eef5;background:linear-gradient(180deg,rgba(14,20,30,.82),rgba(6,9,14,.88));border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:11px 15px;pointer-events:none;display:none;box-shadow:0 12px 34px rgba(0,0,0,.45);zoom:var(--ui,1)}
 #tkohud .h{display:flex;justify-content:space-between;letter-spacing:.14em;font-size:10px;color:#ffc94a;margin-bottom:6px}
 #tkohud .r{display:grid;grid-template-columns:96px 1fr 74px;gap:9px;align-items:center;margin:4px 0}
@@ -2562,7 +2566,7 @@ function pgrPut(p){ if(p.dynp){ PGRD.dyn.push(p); return; } const x0=Math.floor(
 function platNear(x,z){ if(PGRD.n!==PLAT.length){ if(PGRD.n>=0&&PLAT.length>PGRD.n){ for(let i=PGRD.n;i<PLAT.length;i++) pgrPut(PLAT[i]); } else { PGRD.m.clear(); PGRD.dyn.length=0; for(const p of PLAT) pgrPut(p); } PGRD.n=PLAT.length; } return PGRD.m.get(Math.floor(x/20)*8192+Math.floor(z/20)); }
 function mGroundY(x,z,feet){
   if(DECKS.length&&(Math.abs(x-CITY.x)>600)){ const D=deckAt(x,z); if(D) return D.B.deckY; }
-  const base=(x>800&&(x-CITY.x)*(x-CITY.x)+(z-CITY.z)*(z-CITY.z)<352*352?Math.max(CITY.y,terrainH(x,z)):Math.max(APG.on?-.4:CITY.y,terrainH(x,z)))+GROUND_OFF, lim=feet+STEPUP; // piso segue a montanha fora do planalto: quem pousa de paraquedas na encosta fica em cima do terreno, não atravessa o mapa
+  const base=(x>800&&(x-CITY.x)*(x-CITY.x)+(z-CITY.z)*(z-CITY.z)<352*352?Math.max(CITY.y,terrainH(x,z)):Math.max(-.4,terrainH(x,z)))+GROUND_OFF, lim=feet+STEPUP; // piso segue a montanha fora do planalto: quem pousa de paraquedas na encosta fica em cima do terreno, não atravessa o mapa
   // a rampa manda: enquanto estiver na rampa, os terraços não "puxam" ninguém para cima
   let rh=-1e9, onRamp=false;
   for(let i=0;i<RAMPS.length;i++){ const r=RAMPS[i]; if(Math.abs(x-r.x)>r.hx||Math.abs(z-r.z)>r.hz) continue;
@@ -2841,7 +2845,7 @@ class Fighter{
     if(this.vt){ mvVaultStep(this,dt); this.sprinting=false; this.g.rotation.set(this.vt?.30:0,this.yaw,0); this.animate(dt); return; }
     if(!mvStep(this,dir?dir[0]:wx,dir?dir[1]:wz,sp,dt)) return;
     if(R.stage==='live'&&this.grounded2){ this.lastG=time; if(this.jumpBuf&&time-this.jumpBuf<.16){ this.jumpBuf=0; jJump(this); } else if(wasAir&&landV<-9) liveLandFx(this,landV); }
-    if(this.deck) deckClamp(this); else { const lx=this.pos.x-CITY.x, lz=this.pos.z-CITY.z, dc=HYP(lx,lz); if(dc>326&&!APG.on){ this.pos.x=CITY.x+lx*326/dc; this.pos.z=CITY.z+lz*326/dc; } }
+    if(this.deck) deckClamp(this); else if(!(this.isPlayer&&!this.botCtl)){ const lx=this.pos.x-CITY.x, lz=this.pos.z-CITY.z, dc=HYP(lx,lz); if(dc>326&&!APG.on){ this.pos.x=CITY.x+lx*326/dc; this.pos.z=CITY.z+lz*326/dc; } }
     this.sprinting=!this.in.walk&&!this.in.crouch&&HYP(this.vel.x,this.vel.z)>RUN*.7;
     if(!this.civ&&!(this.isPlayer&&!this.botCtl)&&this.sprinting&&this.grounded()){ const st=Math.floor(this.walk/Math.PI); if(st!==this.stepN){ this.stepN=st; /* passo de bot: bem mais baixo, no máximo um a cada 0,14 s no total (dez correndo juntos no convés viravam uma metralhadora de bipes) e com o som gravado de passo */ if(AC&&!muted){ /* passo do inimigo tem lado, distância e piso; o do aliado é baixo e tem relógio próprio */ const en=this.team!==fighters[0].team, sk=en?'stE':'stF', sr=en?130:70, sd=camera.position.distanceTo(this.pos); if(sd<sr&&Math.abs(time-(Fighter[sk]||-9))>(en?(sd<50?0:.1):.2)){ Fighter[sk]=time; const k=(en?1:.3)*Math.pow(1-sd/sr,1.3); sndAt(this.pos,()=>sndStep(this,k),.5); } } } }
     this.g.rotation.set(0,this.yaw,0);
@@ -4194,7 +4198,7 @@ function jumpUpdate(i,dt){
   if(!F.alive){ // corpo caindo
     F.vel.x*=Math.max(0,1-dt*.6); F.vel.z*=Math.max(0,1-dt*.6); F.vel.y=Math.max(-55,F.vel.y-30*dt); F.pos.addScaledVector(F.vel,dt);
     F.g.rotation.set(F.g.rotation.x+dt*2.2,F.yaw,F.g.rotation.z+dt*.7); if(J.gear) J.gear.can.visible=false;
-    if(F.pos.y<=gy){ clampCity(F.pos); F.pos.y=mGroundY(F.pos.x,F.pos.z,F.pos.y+3); endJumpFx(F); F.jumping=null; F.deathT=0; F.vel.set(0,0,0); }
+    if(F.pos.y<=gy){ if(isBotP(i)) clampCity(F.pos); F.pos.y=mGroundY(F.pos.x,F.pos.z,F.pos.y+3); endJumpFx(F); F.jumping=null; F.deathT=0; F.vel.set(0,0,0); }
     return; }
   const bot=isBotP(i); let steer=0, dive=0;
   if(!bot){ steer=(keys.KeyA?1:0)-(keys.KeyD?1:0); dive=(keys.KeyW?1:0)-(keys.KeyS?1:0);
@@ -4215,10 +4219,11 @@ function jumpUpdate(i,dt){
     { const lo=!bot&&alt<30&&J.sp>58&&J.t>1.5; J.sk=lo?(J.sk||0)+dt:0; /* rasante: o colchão de ar empurra */ J.sp=Math.max(38,J.sp+(41*Math.sin(J.ga)-.00100*J.sp*J.sp-Math.abs(steer)*6+(lo?17*(1-alt/40):0))*dt); if(lo){ shake=Math.max(shake,.05+J.sp*.0006); if(J.sk>.8&&!J.skd){ J.skd=true; popup('RASANTE!',F.pos.clone()); } if(Math.random()<dt*22){ const g=terrainH(F.pos.x,F.pos.z); smokeS.add(F.pos.x+rand(-4,4),Math.max(.3,g+.6),F.pos.z+rand(-4,4),F.vel.x*.2,rand(2,5),F.vel.z*.2,rand(.6,1.1),1.4,5,g<1?[.9,.95,1]:[.62,.55,.42],g<1?[.8,.88,.95]:[.6,.55,.45],.42,-.3,.8); } } else if(alt>60) J.skd=false; } spd=J.sp*Math.cos(J.ga); fall=J.sp*Math.sin(J.ga); if(bot) spd=J.sp=APG.on?122:108; }
   if(wing&&bot&&J.goal){ const dg=HYP(J.goal.x-F.pos.x,J.goal.z-F.pos.z); fall=clamp((alt-95)/Math.max(4,dg/(spd*.85)),4,78); }
   // sempre dá para chegar na cidade: quanto mais longe, menos cai
-  if(hd>150&&alt>8&&!J.torn&&!(wing&&!bot&&dive>0)){ const need=(hd-120)/spd; fall=Math.min(fall,Math.max(wing?.8:1.2,(alt-15)/Math.max(1,need))); if(!wing) spd=Math.max(spd,Math.min(30,(hd-120)/Math.max(1,(alt-10)/fall))); }
+  const solto=bot||(!steer&&!dive&&!(J.kind==='wing'&&keys.Space)); /* mão fora do comando */
+  if(solto&&hd>150&&alt>8&&!J.torn){ const need=(hd-120)/spd; fall=Math.min(fall,Math.max(wing?.8:1.2,(alt-15)/Math.max(1,need))); if(!wing) spd=Math.max(spd,Math.min(30,(hd-120)/Math.max(1,(alt-10)/fall))); }
   // perto da borda e baixo: curva automática de volta para a cidade
   const pland=LV4.set(F.pos.x+Math.sin(F.yaw)*spd*alt/fall,0,F.pos.z+Math.cos(F.yaw)*spd*alt/fall);
-  if(!bot&&!APG.on&&cityDist(pland)>CITY_R&&alt<(wing?220:140)){ const want=Math.atan2(CITY.x-F.pos.x,CITY.z-F.pos.z); F.yaw+=clamp(angTo(want-F.yaw),-1,1)*(bot?1.5:.9)*dt; }
+  if(solto&&!APG.on&&cityDist(pland)>CITY_R&&alt<(wing?220:140)){ const want=Math.atan2(CITY.x-F.pos.x,CITY.z-F.pos.z); F.yaw+=clamp(angTo(want-F.yaw),-1,1)*(bot?1.5:.8)*dt; }
   const kk=Math.min(1,dt*(J.open<1?1.6:1.2)); J.open=Math.min(1,(J.open||0)+dt);
   F.vel.x+=(Math.sin(F.yaw)*spd-F.vel.x)*kk; F.vel.z+=(Math.cos(F.yaw)*spd-F.vel.z)*kk; F.vel.y+=(-fall-F.vel.y)*Math.min(1,dt*(wing?2.6:2.2));
   F.pos.addScaledVector(F.vel,dt);
@@ -4230,7 +4235,7 @@ function jumpUpdate(i,dt){
   if(F.pos.y<=gy+.05) landJump(i);
 }
 function landJump(i){ const F=fighters[i]; endJumpFx(F); F.jumping=null;
-  const far=cityDist(F.pos)>CITY_R; clampCity(F.pos); F.pos.y=mGroundY(F.pos.x,F.pos.z,F.pos.y+3); F.vel.set(0,0,0); F.vy=0; F.g.rotation.set(0,F.yaw,0); F.pitch=0;
+  const far=cityDist(F.pos)>CITY_R; if(isBotP(i)) clampCity(F.pos); /* o jogador pousa onde pousou: nada de puxão para a borda */ F.pos.y=mGroundY(F.pos.x,F.pos.z,F.pos.y+3); F.vel.set(0,0,0); F.vy=0; F.g.rotation.set(0,F.yaw,0); F.pitch=0;
   if(F.gunG) F.gunG.visible=true; if(F.an) F.an.land=1; F.ai.path=null; F.ai.repath=0;
   LIVE.mode[i]='chao'; LIVE.landT[i]=time; lvLog(i,'saltando','chao',far?'pousou (borda)':'pousou');
   if(i===0&&!LIVE.auto) alertMsg(BOMB.holder===0&&BOMB.state==='carried'?'NO CHÃO! LEVE A BOMBA ATÉ O PONTO A, B OU C':'NO CHÃO!');
@@ -5527,6 +5532,7 @@ const CPT=[['nose',0,-.35,-4],['belly',0,-1,-.6],['tail',0,-.1,4],['wingL',-5.5,
 function planeKick(p,r,q){ p.kr=clamp((p.kr||0)+r,-5,5); p.kp=clamp((p.kp||0)+q,-2.5,2.5); }
 function planeContact(p,dt){
   const x=p.pos.x, z=p.pos.z, g0=Math.max(0,terrainH(x,z)), agl=p.pos.y-g0, city=flatY(x,z)!==null;
+  const GOF=g0>.3?tpzOff(p):0; /* com o trem embaixo o pneu encosta antes da barriga */
   let ship=false; for(const D of DECKS) if(Math.abs(x-D.B.pos.x)<380&&Math.abs(z-D.B.pos.z)<380&&p.pos.y<D.B.deckY+60) ship=true;
   // rasante: o vácuo do avião levanta uma esteira de água ou de poeira
   if(agl<13&&p.speed>45&&camera.position.distanceToSquared(p.pos)<700*700){ const wt=terrainH(x,z)<0, k=1-agl/13; p.lwA=(p.lwA||0)+dt*(wt?130:46)*k; while(p.lwA>=1){ p.lwA-=1; const sd=Math.random()<.5?-1:1, w=PV[8]; p.root.localToWorld(w.set(sd*rand(1.5,4.5),0,rand(3,7))); const rt=PV[7].set(1,0,0).applyQuaternion(p.q); if(wt) smokeS.add(w.x,.4,w.z,rt.x*sd*rand(3,9)+p.vel.x*.12,rand(3,11)*k+1,rt.z*sd*rand(3,9)+p.vel.z*.12,rand(.6,1.5),2.2,rand(6,10),[.96,.98,1],[.80,.90,.97],.20*k+.05,-10,.8); else smokeS.add(w.x,g0+.5,w.z,rt.x*sd*rand(3,8)+p.vel.x*.1,rand(2,6)*k+1,rt.z*sd*rand(3,8)+p.vel.z*.1,rand(1,2),1.8,9,DUST0,DUST1,.34*k+.06,-1,.9); } }
@@ -5539,7 +5545,7 @@ function planeContact(p,dt){
     if(o){ if(o.tree) treeFell(o.tree,p.vel.x,p.vel.z,2); if(o.wl) wallHit(w,wing?3:5,12,p.speed*.25,PV[9].copy(p.vel).normalize()); if(o.house){ const q=o.house; if(q.tower&&(q.hp-=wing?5:15)>0){ wreckHit(q,w,wing?3.2:6.5,wing?9:16,10); } else { q.hp=0; q.wp=w.clone(); collapseHouse(q); } }
       if(wing){ p.breakPart(part,false); p.vel.multiplyScalar(.8); planeKick(p,(c[1]<0?-1:1)*3.4,0); _q1.setFromAxisAngle(AY,(c[1]<0?1:-1)*.28); p.q.multiply(_q1); if(p.isPlayer) shake+=.7; if(!p.alive) return; continue; }
       if(!p.alive) return; if(i===2&&p.parts.tail.alive){ p.breakPart(p.parts.tail,false); p.vel.multiplyScalar(.8); continue; } p.kill(null,'crash'); return; }
-    if(i>4) continue; let gy=pGround(w.x,w.z,w.y+3); const terr=PGx.terr, wat=gy<0; if(wat) gy=0; const d=gy-w.y; if(d<=0) continue;
+    if(i>4) continue; let gy=pGround(w.x,w.z,w.y+3); const terr=PGx.terr, wat=gy<0; if(wat) gy=0; const d=gy+(wing||wat?0:GOF)-w.y; if(d<=0) continue;
     if(wat) n.set(0,1,0); else if(terr&&!city) pNormal(w.x,w.z,n); else n.set(0,1,0);
     if(wing){ // ponta da asa raspa: solta faísca/espuma, puxa o nariz e desgasta; muito fundo, arranca
       if(wat) for(let q=0;q<2;q++) smokeS.add(w.x,.4,w.z,rand(-3,3),rand(6,15),rand(-3,3),rand(.5,1),1.2,4,[1,1,1],[.85,.93,1],.7,-22,.4); else { for(let q=0;q<2;q++) pSpark(w.x,gy+.2,w.z,26); if(Math.random()<.5) smokeS.add(w.x,gy+.4,w.z,rand(-3,3),rand(2,6),rand(-3,3),rand(.7,1.3),1.5,6,DUST0,DUST1,.5,-1,.8); }
@@ -5549,15 +5555,17 @@ function planeContact(p,dt){
   if(!bodyHit){ p.gnd=Math.max(0,(p.gnd||0)-dt*.5); if(p.pos.y<g0-2) p.crash(g0>2.8?'land':'water',g0); return; }
   n.set(nx,ny,nz); const vn=p.vel.dot(n), fw=PV[9].set(0,0,-1).applyQuaternion(p.q), up=PV[10].set(0,1,0).applyQuaternion(p.q), dive=-fw.dot(n), wings=(p.parts.wingL.alive?1:0)+(p.parts.wingR.alive?1:0);
   // batida de verdade (mergulho, de lado, capotado ou rápido demais contra o plano) explode; raso e nivelado raspa, quica e desliza de barriga
+  if(GOF&&vn<-8.6&&kind!==2) tpzRip(p); /* pancada forte demais para o pneu aguentar */
   if(vn<(kind===2?-15:-17)||dive>.42||up.dot(n)<.5||!wings||(kind===2&&(p.skips||0)>4)){ p.crash(kind===2?'water':'land',g0); return; }
+  const rodando=GOF>0&&!p.gearGone&&kind!==2&&dive<.34&&up.dot(n)>.72; /* pousou de roda: rola, não arrasta */
   const hard=Math.max(0,-vn); p.pos.addScaledVector(n,deep+.02); if(vn<0) p.vel.addScaledVector(n,-vn*(1+(hard>3?.32:0)));
-  if(hard>2.5&&time-(p.bT||-9)>.25){ p.bT=time; const b=p.parts.body; b.hp-=hard*(kind===2?2.2:3.2); p.shade(b); if(p.isPlayer){ shake+=Math.min(.8,hard*.07); alertMsg(kind===2?'QUICOU NA ÁGUA!':'BARRIGA NO CHÃO!'); } sfx.crunch(p.pos); if(kind===2){ p.skips=(p.skips||0)+1; pSplash(p.pos.x,p.pos.z,1.8); p.vel.multiplyScalar(.86); } else { chunks(p.pos,partCol(b),5,14,false,p.vel); smokeS.add(p.pos.x,p.pos.y,p.pos.z,0,4,0,1.6,3,12,DUST0,DUST1,.55,-1,.9); }
+  if(hard>2.5&&time-(p.bT||-9)>.25&&!rodando){ p.bT=time; const b=p.parts.body; b.hp-=hard*(kind===2?2.2:3.2); p.shade(b); if(p.isPlayer){ shake+=Math.min(.8,hard*.07); alertMsg(kind===2?'QUICOU NA ÁGUA!':'BARRIGA NO CHÃO!'); } sfx.crunch(p.pos); if(kind===2){ p.skips=(p.skips||0)+1; pSplash(p.pos.x,p.pos.z,1.8); p.vel.multiplyScalar(.86); } else { chunks(p.pos,partCol(b),5,14,false,p.vel); smokeS.add(p.pos.x,p.pos.y,p.pos.z,0,4,0,1.6,3,12,DUST0,DUST1,.55,-1,.9); }
     if(hard>6&&!p.parts.engine.propGone&&p.parts.engine.alive){ p.detachProp(); p.propOut=true; if(p.isPlayer) alertMsg('A HÉLICE BATEU! SEM MOTOR'); } if(b.hp<=0){ p.breakPart(b,false); return; } }
   // atrito e alinhamento com o piso
-  const V=p.vel.length(), fr=(kind===2?20:g0<9&&!city?21:13)*dt; /* areia da praia freia mais */ p.vel.multiplyScalar(Math.max(0,1-fr/Math.max(V,.5))); const ax=PV[11].crossVectors(up,n), s=ax.length(); if(s>1e-3){ ax.multiplyScalar(1/s); _q1.setFromAxisAngle(ax,Math.min(Math.asin(Math.min(1,s)),2.6*dt)); p.q.premultiply(_q1); }
-  p.speed=p._sp=Math.max(4,p.vel.length()); p.gnd=(p.gnd||0)+dt; p.parts.body.hp-=dt*4*(V/50); if(p.isPlayer) shake=Math.max(shake,.05+.1*Math.min(1,V/60));
-  if(kind===2){ for(let q=0;q<3;q++) smokeS.add(p.pos.x+rand(-3,3),.4,p.pos.z+rand(-3,3),rand(-5,5),rand(6,16),rand(-5,5),rand(.6,1.2),1.4,6,[1,1,1],[.85,.93,1],.7,-22,.4); } else { for(let q=0;q<3;q++) pSpark(p.pos.x+rand(-1.5,1.5),p.pos.y-1.4,p.pos.z+rand(-1.5,1.5),24); if(Math.random()<.6) smokeS.add(p.pos.x,p.pos.y-1,p.pos.z,rand(-4,4),rand(2,7),rand(-4,4),rand(1,2),2,9,DUST0,DUST1,.5,-1,.9); }
-  if(V<11||p.parts.body.hp<=0){ p.stopT=(p.stopT||0)+dt; if(p.stopT>(kind===2?.9:1.1)||p.parts.body.hp<=0){ if(kind===1&&p.parts.body.hp>0&&emergStop(p)) return; p.crash(kind===2?'water':'land',g0); } } else p.stopT=0;
+  const V=p.vel.length(), fr=(rodando?.5:kind===2?20:g0<9&&!city?21:13)*dt; /* areia da praia freia mais */ p.vel.multiplyScalar(Math.max(0,1-fr/Math.max(V,.5))); const ax=PV[11].crossVectors(up,n), s=ax.length(); if(s>1e-3){ ax.multiplyScalar(1/s); _q1.setFromAxisAngle(ax,Math.min(Math.asin(Math.min(1,s)),2.6*dt)); p.q.premultiply(_q1); }
+  p.speed=p._sp=Math.max(rodando?0:4,p.vel.length()); p.gnd=(p.gnd||0)+dt; if(!rodando) p.parts.body.hp-=dt*4*(V/50); if(p.isPlayer) shake=Math.max(shake,.05+.1*Math.min(1,V/60));
+  if(kind===2){ for(let q=0;q<3;q++) smokeS.add(p.pos.x+rand(-3,3),.4,p.pos.z+rand(-3,3),rand(-5,5),rand(6,16),rand(-5,5),rand(.6,1.2),1.4,6,[1,1,1],[.85,.93,1],.7,-22,.4); } else if(!rodando){ for(let q=0;q<3;q++) pSpark(p.pos.x+rand(-1.5,1.5),p.pos.y-1.4,p.pos.z+rand(-1.5,1.5),24); if(Math.random()<.6) smokeS.add(p.pos.x,p.pos.y-1,p.pos.z,rand(-4,4),rand(2,7),rand(-4,4),rand(1,2),2,9,DUST0,DUST1,.5,-1,.9); }
+  if((V<11&&!rodando)||p.parts.body.hp<=0){ p.stopT=(p.stopT||0)+dt; if(p.stopT>(kind===2?.9:1.1)||p.parts.body.hp<=0){ if(kind===1&&p.parts.body.hp>0&&emergStop(p)) return; p.crash(kind===2?'water':'land',g0); } } else p.stopT=0;
   p.root.updateMatrixWorld(true); }
 function planeTrees(p,dt,cz){ const L=cz?city.trunks:treesNear(p.pos.x,p.pos.z); if(!L) return; const rt=PV[7].set(1,0,0).applyQuaternion(p.q);
   for(let i=0;i<L.length;i++){ const t=L[i], tx=cz?CITY.x+t[0]:t[0], tz=cz?CITY.z+t[1]:t[1], dx=tx-p.pos.x, dz=tz-p.pos.z, d2=dx*dx+dz*dz; if(d2>110||t.dead||p.trT===t) continue; const ty=cz?ZY(tx):t[2], tr=cz?t[2]:t[4]; if(p.pos.y>ty+t[3]*1.15) continue; const s=dx*rt.x+dz*rt.z, along=Math.sqrt(Math.max(0,d2-s*s)); if(along>3+tr) continue;
@@ -6842,6 +6850,291 @@ function earTick(dt){ if(EAR.t>0){ EAR.t-=dt; if(EAR.t<=0){ EAR.k=0; if(AC&&mast
 function earClear(){ EAR.t=0; EAR.k=0; if(AC&&master&&EAR.base) try{ master.gain.cancelScheduledValues(AC.currentTime); master.gain.setValueAtTime(muted?0:EAR.base,AC.currentTime); }catch(e){} }
 { const s0=startRound; startRound=function(){ earClear(); return s0.apply(this,arguments); }; }
 { const u0=updateCamera; updateCamera=function(dt){ u0.apply(this,arguments); const d=Math.min(dt||0,.05); if(d>0){ dmgTick(d); earTick(d); } }; }
+/* ================= ÁGUA DE VERDADE: o mar deixa de ser piso invisível =================
+   Onde o terreno está abaixo da linha d'água, o corpo afunda até o peito, nada devagar e sai andando na praia.
+   Nada de teletransporte: a saída é pela margem, subindo junto com o fundo. */
+const NAD={V:new V3(),avisou:0};
+function nadoFundo(x,z){ return terrainH(x,z); }
+function nadoStep(f,dt){
+  if(!f||!f.alive||f.deck||f.sea||f.jumping||f.car||f.zp||f.ld) { if(f&&f.nado){ f.nado=0; f.nadoT=0; } return; }
+  const fx=f.pos.x, fz=f.pos.z, fundo=nadoFundo(fx,fz);
+  if(fundo>-.42){ if(f.nado){ f.nado=0; if(f===fighters[0]&&!LIVE.auto) alertMsg('DE VOLTA À TERRA FIRME'); } return; }
+  const pl=f===fighters[0]&&!LIVE.auto&&!f.botCtl;
+  if(!f.nado){ f.nado=1; f.nadoT=time; f.nadoY=f.pos.y; pSplash(fx,fz,2.4);
+    if(pl&&time-(NAD.avisou||0)>20){ NAD.avisou=time; alertMsg('NA ÁGUA<br><small>Você nada devagar — volte para a margem</small>'); }
+    if(AC&&!muted&&camera.position.distanceTo(f.pos)<220) noise(.3,.45,520,.6,'lowpass',180); }
+  /* flutua: em mar aberto só a cabeça fica fora; perto da praia sobe junto com o fundo, por isso a saída é contínua */
+  const alvo=Math.max(fundo,-1.5)+Math.sin(time*1.6+fx*.09)*.09;
+  /* a altura do nado é nossa: o passo do andar reempurra o corpo para o piso falso a cada quadro */
+  if(f.nadoY===undefined) f.nadoY=f.pos.y; f.nadoY+=(alvo-f.nadoY)*Math.min(1,dt*5); f.pos.y=f.nadoY; f.vy=0; f.grounded2=false;
+  const v=HYP(f.vel.x,f.vel.z), max=f.in&&f.in.walk?1.5:2.7;
+  if(v>max){ const k=max/v; f.vel.x*=k; f.vel.z*=k; }
+  f.sprinting=false; f.jumpBuf=0;
+  /* braçada: o corpo deita na direção do movimento e balança */
+  if(f.g){ const mv=Math.min(1,v/2.2); f.g.rotation.x=lerp(f.g.rotation.x||0,.34*mv,Math.min(1,dt*4)); f.g.rotation.z=Math.sin(time*4.4)*.12*mv; }
+  if(v>.8&&Math.random()<dt*7&&camera.position.distanceTo(f.pos)<180) pSplash(fx+rand(-.5,.5),fz+rand(-.5,.5),.5);
+}
+{ const m0=Fighter.prototype.update; Fighter.prototype.update=function(dt){ m0.call(this,dt); try{ nadoStep(this,dt); }catch(e){ if(!NAD.err){ NAD.err=1; console.error('nado',e); } } }; }
+/* ================= TREM DE POUSO: roda que desce, sobe, roda no chão e quebra =================
+   Z abaixa e levanta. Com roda, o avião toca 1,45 m mais alto, rola em vez de arrastar a barriga e dá para parar e decolar de novo.
+   Sem roda, continua o pouso de barriga de sempre. Rápido demais com a roda para fora, ela arrebenta. */
+const TPZ={VMAX:78,VRIP:104,el:null,V:Array.from({length:3},()=>new V3())};
+/* gw = quanto a roda está para fora (0 recolhida, 1 travada embaixo); gwT = para onde está indo */
+function tpzSet(p,v,quiet){
+  if(!p||!p.alive||p.gearGone) return false;
+  if(p.gwT===v) return false; p.gwT=v;
+  if(p.isPlayer&&!LIVE.auto&&!quiet){ alertMsg(v?'TREM DE POUSO <b>DESCENDO</b>':'TREM DE POUSO <b>RECOLHENDO</b>'); if(AC&&!muted) noise(.16,v?.9:.8,v?420:620,.5,'lowpass',v?700:900); }
+  return true; }
+function tpzTick(p,dt){
+  if(p.gw===undefined){ p.gw=p.landState||p.tko?1:0; p.gwT=p.gw; }
+  if(p.gearGone){ p.gw=0; p.gwT=0; }
+  else if(p.landState||p.tko){ p.gw=1; p.gwT=1; } /* no convés e no pátio a roda está sempre embaixo */
+  const t=p.gwT||0; if(p.gw!==t){ const sp=dt/2.1; p.gw=t>p.gw?Math.min(t,p.gw+sp):Math.max(t,p.gw-sp); }
+  const g=p.parts&&p.parts.body&&p.parts.body.gear;
+  if(g){ const on=p.gw>.03&&!p.gearGone; if(g.visible!==on) g.visible=on;
+    if(on){ g.rotation.x=-(1-p.gw)*1.5; g.position.z=(1-p.gw)*.55; g.scale.setScalar(.45+.55*p.gw); } }
+  if(p.gw>.25&&!p.landState&&!p.tko&&p.alive&&!(p.gnd>0)){ /* no chão o pneu rola: o arrasto da roda é coisa do ar */
+    /* arrasto da roda: ela segura o avião — é o que deixa descer sem ganhar velocidade */
+    p.speed=Math.max(0,p.speed-p.gw*(2.6+p.speed*.055)*dt); if(p.vel&&p.vel.lengthSq()>1) p.vel.multiplyScalar(Math.max(0,1-p.gw*.055*dt));
+    const v=p.speed;
+    if(v>TPZ.VMAX){ p.gHurt=(p.gHurt||0)+(v-TPZ.VMAX)*dt;
+      if(p.isPlayer&&!LIVE.auto&&time-(p.gWarn||-9)>3){ p.gWarn=time; alertMsg('<span class="bigcall">RÁPIDO DEMAIS COM O TREM</span><br>reduza para '+Math.round(TPZ.VMAX*3.6)+' km/h ou recolha (<b>Z</b>)'); shake=Math.max(shake,.12); }
+      if(Math.random()<dt*9) pSpark(p.pos.x+rand(-2,2),p.pos.y-1.2,p.pos.z+rand(-2,2),16);
+      if(v>TPZ.VRIP||p.gHurt>26) tpzRip(p); }
+    else p.gHurt=Math.max(0,(p.gHurt||0)-dt*3); }
+}
+function tpzRip(p){ if(p.gearGone) return; p.gearGone=true; p.gw=0; p.gwT=0; const g=p.parts&&p.parts.body&&p.parts.body.gear; if(g) g.visible=false;
+  for(let i=0;i<14;i++) pSpark(p.pos.x+rand(-2,2),p.pos.y-1.2,p.pos.z+rand(-2,2),26);
+  explode&&pSmoke&&pSmoke(p.pos.x,p.pos.y-1,p.pos.z,false,1); if(sfx.crunch) sfx.crunch(p.pos);
+  if(p.isPlayer&&!LIVE.auto){ shake+=.5; alertMsg('<span class="bigcall">O TREM DE POUSO ARREBENTOU</span><br>só resta pousar de barriga'); } }
+/* quanto o contato sobe por causa da roda (o pneu encosta antes da barriga) */
+function tpzOff(p){ return p.gearGone||!p.gw?0:1.45*p.gw; }
+
+/* ---------- rolagem no chão: freio, leme e nova decolagem ---------- */
+function tpzGround(p,dt){
+  if(!p.alive||p.landState||p.tko||!(p.gw>.5)||!(p.gnd>0)) { if(p.rollT&&!(p.gnd>0)) p.rollT=0; return; }
+  const me=p.isPlayer&&!LIVE.auto, v=p.speed;
+  if(!p.rollT){ p.rollT=time; p.vel.y=Math.max(p.vel.y,0);
+    for(let i=0;i<10;i++) smokeS.add(p.pos.x+rand(-2,2),p.pos.y-1.3,p.pos.z+rand(-2,2),rand(-3,3),rand(1,4),rand(-3,3),rand(.5,1),1.1,3.5,[.75,.72,.68],[.6,.58,.55],.5,-1,.6);
+    if(sfx.crunch&&v>18) sfx.crunch(p.pos);
+    if(me) alertMsg(v>62?'TOCOU RÁPIDO — <b>S</b> ou <b>ESPAÇO</b> freia':'<span class="bigcall">TOCOU NO CHÃO</span><br><b>S</b> freia · <b>R</b> acelera para decolar'); }
+  const brake=me&&(keys.KeyS||keys.Space||keys.ArrowDown)?1:0, st=me?((keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)):0;
+  /* o pneu rola: atrito baixo, freio forte, leme só enquanto a roda tem apoio */
+  p.vel.multiplyScalar(Math.max(0,1-(brake?30:1.1)*dt/Math.max(v,3)));
+  if(brake&&v<2.6){ p.vel.x=0; p.vel.z=0; } /* freio segura o avião parado contra a marcha lenta */
+  if(v>.6&&Math.abs(st)>0){ const r=-st*1.25/(1+v/22)*dt; const q=TPZ.V[0]; _q1.setFromAxisAngle(AY,r); p.q.premultiply(_q1); q.copy(p.vel); const c=Math.cos(r), s=Math.sin(r); p.vel.set(q.x*c+q.z*s,q.y,-q.x*s+q.z*c); }
+  if(brake&&v>6&&Math.random()<dt*14) smokeS.add(p.pos.x+rand(-2,2),p.pos.y-1.3,p.pos.z+rand(-2,2),0,rand(.5,2),0,.6,.9,2.4,[.7,.68,.66],[.55,.54,.52],.45,-.6,.5);
+  if(me) shake=Math.max(shake,Math.min(.1,v/700));
+  /* peso na roda: o avião não levita sozinho. Só sai do chão puxando o nariz com velocidade de decolagem */
+  const VR=(typeof TKO!=='undefined'&&TKO.VR)||56, puxa=me&&(keys.KeyW||keys.ArrowUp)&&v>VR*.88;
+  if(puxa){ if(!p.tiraT){ p.tiraT=time; if(me) alertMsg('<span class="bigcall">NO AR!</span><br><b>Z</b> recolhe o trem'); } if(time-p.tiraT>.25){ p.gnd=0; p.rollT=0; p.tiraT=0; return; } }
+  else { p.tiraT=0; const gy=Math.max(0,(typeof pGround==='function'?pGround(p.pos.x,p.pos.z,p.pos.y+3):terrainH(p.pos.x,p.pos.z))), alvo=gy+1.45;
+    if(p.vel.y>0) p.vel.y=0; if(p.pos.y>alvo+.2) p.pos.y=Math.max(alvo,p.pos.y-16*dt); if(p.root) p.root.position.copy(p.pos); }
+  p.speed=p._sp=Math.max(0,p.vel.length());
+  if(me&&p.speed<1.2&&!p.pousou){ p.pousou=1; alertMsg('<span class="bigcall">AVIÃO PARADO</span><br><b>R</b> acelera e <b>W</b> levanta o nariz para voltar ao ar'); }
+  if(p.speed>2) p.pousou=0;
+}
+/* ---------- painel de aproximação: só aparece com a roda para fora ---------- */
+function tpzHud(){ const p=player; let el=TPZ.el;
+  const on=p&&p.alive&&!LIVE.auto&&pMode()==='plane'&&!p.tko&&p.gw>.05&&!p.landState;
+  if(!on){ if(el&&el.style.display!=='none') el.style.display='none'; return; }
+  if(!el){ el=TPZ.el=document.createElement('div'); el.id='gearhud'; document.body.appendChild(el); } el.style.display='block';
+  const gy=Math.max(0,pGround?pGround(p.pos.x,p.pos.z,p.pos.y):terrainH(p.pos.x,p.pos.z)), alt=Math.max(0,p.pos.y-gy-1.5), vs=p.vel.y, kmh=Math.round(p.speed*3.6);
+  const up=TPZ.V[1].set(0,1,0).applyQuaternion(p.q), nivel=up.y, pista=(typeof RWY!=='undefined'&&RWY)?HYP(p.pos.x-RWY.x,p.pos.z-(RWY.z0+RWY.z1)/2):1e9;
+  const cor=c=>c?'#46ff8c':'#ff6a5a';
+  const ok=[p.speed<66,vs>-7,nivel>.86,alt<400];
+  const linha=(l,t,c)=>'<div class="r"><span>'+l+'</span><b style="color:'+c+'">'+t+'</b></div>';
+  let dica=p.gw<.98?'RODA DESCENDO…':p.speed>TPZ.VMAX?'REDUZA':alt>160?'DESÇA':ok[0]&&ok[1]&&ok[2]?'PODE TOCAR':!ok[2]?'NIVELE AS ASAS':!ok[1]?'SUAVIZE A DESCIDA':'REDUZA';
+  if(pista<700&&alt<200) dica='PISTA A '+Math.round(pista)+' m · '+dica;
+  const html='<div class="h"><span>TREM DE POUSO</span><span>'+(p.gearGone?'ARREBENTADO':p.gw>.98?'EMBAIXO':'EM CURSO')+'</span></div>'
+    +linha('ALTURA',Math.round(alt)+' m',cor(alt<400))+linha('VELOCIDADE',kmh+' km/h',cor(ok[0]))
+    +linha('DESCIDA',(vs<0?'':'+')+vs.toFixed(1)+' m/s',cor(ok[1]))+linha('ASAS',nivel>.97?'niveladas':nivel>.86?'quase':'tortas',cor(ok[2]))
+    +'<div class="d">'+dica+'</div>';
+  if(el._h!==html){ el._h=html; el.innerHTML=html; } }
+addEventListener('keydown',e=>{ if(e.code!=='KeyZ'||e.repeat||(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))) return;
+  const p=player; if(!p||!p.alive||LIVE.auto||pMode()!=='plane') return;
+  if(p.gearGone){ alertMsg('O TREM DE POUSO ARREBENTOU'); return; }
+  if(p.landState||p.tko){ alertMsg('O TREM JÁ ESTÁ NO CHÃO'); return; }
+  tpzSet(p,p.gwT?0:1); });
+{ const u0=updateCamera; updateCamera=function(dt){ u0.apply(this,arguments); try{ tpzHud(); }catch(e){ if(!TPZ.err){ TPZ.err=1; console.error('trem de pouso',e); } } }; }
+{ const l0=liftOff; liftOff=function(p,B,why){ const r=l0.apply(this,arguments); if(p&&!p.gearGone){ p.gw=1; p.gwT=0; p.pousou=0; } return r; }; }
+/* rolando no chão, S é freio e A/D é leme: o manche não pode mais cravar o nariz nem rolar a asa */
+const TPZK=['KeyS','ArrowDown','KeyA','KeyD','ArrowLeft','ArrowRight','Space'];
+{ const s0=planeStep; planeStep=function(p,dt){
+  const rol=p&&p.alive&&p.gw>.5&&p.gnd>0&&!p.landState&&!p.tko&&p.isPlayer&&!LIVE.auto&&!p.gearGone; let sv=null;
+  if(rol){ sv=TPZK.map(k=>keys[k]); for(const k of TPZK) keys[k]=false; }
+  const r=s0.apply(this,arguments);
+  if(sv) TPZK.forEach((k,i)=>keys[k]=sv[i]);
+  try{ tpzTick(p,dt); tpzGround(p,dt); }catch(e){ if(!TPZ.err2){ TPZ.err2=1; console.error('trem',e); } } return r; }; }
+
+/* a pista da base só aceita quem está com a roda embaixo — sem roda, é barriga */
+if(typeof touchDown==='function'){ const t0=touchDown; touchDown=function(p){ const r=t0.apply(this,arguments);
+  if(r&&p&&!(p.gw>.6)){ if(p.isPlayer&&!LIVE.auto&&time-(p.gTd||-9)>4){ p.gTd=time; alertMsg('<span class="bigcall">SEM TREM DE POUSO</span><br>abaixe com <b>Z</b> antes de tocar'); shake=Math.max(shake,.2); } return false; }
+  return r; }; }
+/* lembrete uma vez por aproximação: baixo e devagar, com a roda recolhida */
+function tpzLembra(){ const p=player; if(!p||!p.alive||LIVE.auto||pMode()!=='plane'||p.landState||p.tko||p.gearGone||p.gw>.05) return;
+  const gy=Math.max(0,typeof pGround==='function'?pGround(p.pos.x,p.pos.z,p.pos.y+3):terrainH(p.pos.x,p.pos.z));
+  if(p.pos.y-gy<70&&p.speed<78&&p.vel.y<1&&time-(TPZ.lem||-99)>25){ TPZ.lem=time; alertMsg('<b>Z</b> ABAIXA O TREM DE POUSO'); } }
+{ const h0=tpzHud; tpzHud=function(){ h0(); tpzLembra(); }; }
+/* ================= POSTO DE GASOLINA: pega fogo, explode em cadeia e deixa cratera =================
+   Quatro bombas, cobertura, loja e o tanque enterrado. Um tiro numa bomba vaza e acende; o fogo corre pelo
+   chão até a bomba do lado; a cobertura desaba; no fim o tanque leva tudo. */
+const PST={L:[],built:false,hit:null,mat:null,V:Array.from({length:4},()=>new V3())};
+const pstMat=()=>PST.mat||(PST.mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.62,metalness:.18}));
+const pstPerto=(x,z)=>PST.L.some(S=>Math.abs(S.x-x)<46&&Math.abs(S.z-z)<46);
+const pstGY=(x,z)=>{ const f=flatY(x,z); return f!==null?f:Math.max(0,terrainH(x,z)); };
+
+/* ---------- onde cabe um posto: beira da estrada, na saída da cidade (posto não é coisa de quarteirão) ---------- */
+function pstSpot(usados,alvo){
+  let melhor=null, md=1e9; const P=ROAD.P; if(!P||!P.length) return null;
+  for(let i=0;i<P.length;i+=3){ const p=P[i], d=HYP(p.x-CITY.x,p.z-CITY.z);
+    if(d<245||d>620) continue;
+    for(const sg of [1,-1]){ const x=p.x-p.tz*sg*21, z=p.z+p.tx*sg*21, h0=terrainH(x,z);
+      if(h0<3) continue;
+      let ok=true;
+      for(let a=0;a<6.28&&ok;a+=.6) for(const r of [9,16]) if(Math.abs(terrainH(x+Math.cos(a)*r,z+Math.sin(a)*r)-h0)>2.2){ ok=false; break; }
+      if(!ok||roadNear(x,z).d<13) continue;
+      for(const o of XCOL){ if(o.dyn) continue; if(Math.abs(o.x-x)<o.hx+17&&Math.abs(o.z-z)<o.hz+17&&o.y1>h0+.8){ ok=false; break; } }
+      if(!ok) continue;
+      for(const h of city.houses){ if(Math.abs(CITY.x+h.x-x)<(h.hx||6)+22&&Math.abs(CITY.z+h.z-z)<(h.hz||6)+22){ ok=false; break; } }
+      if(!ok) continue;
+      for(const t of (city.trunks||[])){ if(Math.abs(CITY.x+t[0]-x)<16&&Math.abs(CITY.z+t[1]-z)<16){ ok=false; break; } }
+      if(!ok) continue;
+      if(usados.some(u=>HYP(u[0]-x,u[1]-z)<200)) continue;
+      const nota=Math.abs(d-(alvo||300)); if(nota<md){ md=nota; melhor=[x,z,Math.atan2(p.x-x,p.z-z)]; } } }
+  return melhor; }
+
+/* ---------- desenho ---------- */
+function pstBuild(){
+  if(PST.built||!city||!city.houses||!city.houses.length) return; PST.built=true;
+  const usados=[];
+  for(let n=0;n<2;n++){
+    const sp=pstSpot(usados,n?470:300); if(!sp) break; usados.push(sp);
+    const x=sp[0], z=sp[1], ang=sp[2], gy=pstGY(x,z);
+    const S={x,z,gy,ang,pumps:[],boom:0,t:0,dead:false,tankFuse:0,cob:null,cobT:0,loja:null,g:new THREE.Group()};
+    S.g.position.set(x,gy,z); S.g.rotation.y=ang; scene.add(S.g);
+    const L=[], bx=(...a)=>L.push(vbox(...a)), CZ=0xcdc9c0, VD=0x1d6b4f, BR=0xd8d4cc;
+    bx(26,2.6,20,0,-1.05,0,0x8d8880); bx(27,.5,21,0,.25,0,0x6d6a66); bx(27.5,.22,21.5,0,.09,0,0xb4b0a8);   // asfalto do pátio com meio-fio claro
+    for(const px of [-3.5,0,3.5]) bx(.22,.06,13,px,.53,2.4,0xe8e4d8);    // faixas pintadas
+    bx(26,.06,.3,0,.53,-9.6,0xe0b23a);
+    bx(6,.26,.6,-10.5,.6,10.4,CZ); bx(6,.26,.6,10.5,.6,10.4,CZ);    // meio-fio com entrada no meio
+    bx(27,.26,.6,0,.6,-10.4,CZ); bx(.6,.26,21,13.4,.6,0,CZ);
+    bx(15,.5,10,0,.25,15,0x6d6a66); bx(15,2.2,10,0,-.9,15,0x8d8880);  // entrada até a pista
+    /* loja */
+    const lw=10.5, lh=4.2, ld=7;
+    bx(lw,lh,ld,0,.62+lh/2,-7.6,BR); bx(lw+.9,.45,ld+.9,0,.62+lh+.2,-7.6,VD);
+    bx(lw-1.6,2.3,.25,0,.62+1.9,-4.2,0x2a4a5e); bx(1.3,2.6,.3,-3.6,.62+1.3,-4.15,0x8a8c90);
+    /* cobertura */
+    const cob=[], cbx=(...a)=>cob.push(vbox(...a));
+    cbx(20,.62,13,0,6.3,3.4,0xf2efe8); cbx(20.2,.34,13.2,0,5.86,3.4,VD); cbx(19.4,.12,12.4,0,5.66,3.4,0xfbf9f2);
+    for(const px of [-8.2,8.2]) for(const pz of [-1.6,8.4]) cob.push(vcyl(.46,.46,5.3,10,'y',px,3.25,pz,CZ));
+    /* bombas */
+    const PX=[-5.2,-1.8,1.8,5.2];
+    PX.forEach((px,i)=>{
+      bx(2.8,.32,4.6,px,.78,3.4,0x8f8b84);
+      bx(1.15,2.0,1.35,px,1.94,3.4,0xe9e6e0); bx(1.2,.5,1.4,px,2.69,3.4,VD); bx(1.25,.18,1.45,px,.98,3.4,0x3b3e43);
+      bx(.8,.52,.12,px,2.34,4.08,0x15202a); bx(.18,.95,.18,px+.74,2.1,3.4,0x3a3d42); bx(.1,.1,.75,px+.74,2.5,3.9,0x23262a);
+      S.pumps.push({i,lx:px,lz:3.4,hp:55,fire:0,dead:false,
+        col:xbox(x+Math.cos(ang)*px-Math.sin(ang)*3.4,z+Math.sin(ang)*px+Math.cos(ang)*3.4,1.15,1.15,gy,gy+2.3,{noplat:true})});
+      S.pumps[i].col.pst=S; S.pumps[i].col.pump=i; });
+    /* placa de preço */
+    cob.length&&0; L.push(vcyl(.3,.3,8,8,'y',-11.6,4.3,9.6,0x6e727a));
+    bx(4.4,2.8,.4,-11.6,9.2,9.6,BR); bx(3.8,1.2,.54,-11.6,9.6,9.6,VD); bx(3.2,.8,.54,-11.6,8.4,9.6,0x1d2127);
+    /* tampa do tanque */
+    L.push(vcyl(.78,.78,.18,14,'y',8.5,.72,-2,0xe0b23a), vcyl(.78,.78,.18,14,'y',10.6,.72,-2,0xe0b23a));
+    const m=new THREE.Mesh(vmerge(L),pstMat()); m.castShadow=m.receiveShadow=true; S.g.add(m); S.base=m;
+    const mc=new THREE.Mesh(vmerge(cob),pstMat()); mc.castShadow=mc.receiveShadow=true; S.g.add(mc); S.cob=mc;
+    /* paredes sólidas: loja, colunas e placa */
+    const rot=(px,pz)=>[x+Math.cos(ang)*px-Math.sin(ang)*pz,z+Math.sin(ang)*px+Math.cos(ang)*pz];
+    { const [cx,cz]=rot(0,-7.6); S.lojaCol=xbox(cx,cz,lw/2,ld/2,gy,gy+lh+.62,{ang}); S.lojaCol.pst=S; }
+    S.colCols=[]; for(const px of [-8.2,8.2]) for(const pz of [-1.6,8.4]){ const [cx,cz]=rot(px,pz); const o=xbox(cx,cz,.58,.58,gy,gy+5.9,{noplat:true}); o.pst=S; S.colCols.push(o); }
+    { const [cx,cz]=rot(0,3.4); S.cobCol=xbox(cx,cz,10,6.5,gy+5.9,gy+7.1,{ang}); S.cobCol.pst=S; }
+    { const [cx,cz]=rot(0,0); S.patio=xbox(cx,cz,15.5,12,gy,gy+.62,{ang}); }
+    S.tank={x:x+Math.cos(ang)*9.5-Math.sin(ang)*(-2),z:z+Math.sin(ang)*9.5+Math.cos(ang)*(-2)};
+    PST.L.push(S); }
+}
+/* ---------- consulta e dano ---------- */
+function pstAt(p,r){ for(const S of PST.L){ if(S.dead) continue; if(Math.abs(p.x-S.x)>26||Math.abs(p.z-S.z)>26) continue; } return null; }
+function pstPumpPos(S,q,out){ const c=Math.cos(S.ang), s=Math.sin(S.ang); return out.set(S.x+c*q.lx-s*q.lz,S.gy+1.9,S.z+s*q.lx+c*q.lz); }
+function pstHurt(S,i,dmg,at,by){
+  const q=S.pumps[i]; if(!q||q.dead||S.dead) return;
+  if(at) for(let k=0;k<3;k++) pSpark(at.x,at.y,at.z,18);
+  if(q.fire) return; q.hp-=dmg; if(q.hp>0) return; pstLight(S,i,rand(.6,1.1),by); }
+function pstLight(S,i,fuse,by){
+  const q=S.pumps[i]; if(!q||q.dead||q.fire||S.dead) return;
+  q.fire=time; q.fuse=fuse; q.by=by||null;
+  const p=pstPumpPos(S,q,PST.V[0]); fireAdd&&fireAdd(p.x,p.z,2.2);
+  if(AC&&!muted) noise(Math.min(.2,att(p)*.7),.5,900,.7,'lowpass',1200);
+  if(!S.aviso&&camera.position.distanceTo(p)<420){ S.aviso=1; alertMsg('<span class="bigcall">VAZAMENTO NO POSTO</span><br>vai explodir'); } }
+function pstBoom(S,i){
+  const q=S.pumps[i]; if(!q||q.dead) return; q.dead=true; q.fire=0; S.boom++;
+  const p=pstPumpPos(S,q,PST.V[0]); q.col.y1=-1e9;
+  explode(p.clone(),.95); physBlast(p,.8); if(blastHurt) blastHurt(p,13,55,q.by);
+  for(let k=0;k<16;k++) fireS.add(p.x,p.y,p.z,rand(-13,13),rand(4,19),rand(-13,13),rand(.7,1.5),1.5,2.6,[1,.95,.6],[1,.4,.1],.9,-3,1.2);
+  fireAdd&&fireAdd(p.x,p.z,3);
+  /* a poça corre para o lado: a bomba vizinha pega em seguida */
+  for(const o of S.pumps){ if(o.dead||o.fire) continue; const d=Math.abs(o.lx-q.lx); if(d<4.2) pstLight(S,o.i,rand(.7,1.3)+d*.12,q.by); }
+  if(S.boom>=2&&!S.cobT) S.cobT=time;                       // cobertura começa a ceder
+  if(S.boom>=3&&!S.tankFuse) S.tankFuse=time+rand(1.2,2.2); // o tanque é o fim
+  if(S.pumps.every(o=>o.dead)&&!S.tankFuse) S.tankFuse=time+rand(.8,1.6); }
+function pstTank(S){
+  if(S.dead) return; S.dead=true; const p=new V3(S.tank.x,S.gy+.6,S.tank.z);
+  explode(p.clone(),2.4); physBlast(p,2.1); if(blastHurt) blastHurt(p,34,160,null);
+  if(typeof crater==='function') crater(p.x,p.z,9);
+  for(let k=0;k<70;k++) fireS.add(p.x,p.y+1,p.z,rand(-30,30),rand(6,44),rand(-30,30),rand(1,2.4),2.4,4.2,[1,.96,.68],[.9,.3,.08],.95,-4,1.6);
+  for(let k=0;k<26;k++) smokeS.add(p.x+rand(-7,7),p.y+rand(0,7),p.z+rand(-7,7),rand(-7,7),rand(6,18),rand(-7,7),rand(2,4),3.4,16,[.22,.2,.19],[.42,.4,.38],.85,-1.2,2.4);
+  for(let a=0;a<6.28;a+=.78) fireAdd&&fireAdd(p.x+Math.cos(a)*rand(4,11),p.z+Math.sin(a)*rand(4,11),3.2);
+  /* loja e cobertura viram escombro */
+  if(S.loja!==null){ S.lojaCol.y1=-1e9; } S.colCols.forEach(o=>o.y1=-1e9); S.cobCol.y1=-1e9;
+  S.pumps.forEach(o=>{ o.dead=true; o.col.y1=-1e9; });
+  S.cobT=S.cobT||time; S.queda=1;
+  shake+=1.1; if(camera.position.distanceTo(p)<700) alertMsg('<span class="bigcall">O POSTO EXPLODIU</span>'); }
+/* ---------- bala: o trajeto do projétil é testado contra a bomba antes de ele se mexer ---------- */
+function pstBalas(dt){
+  if(!PST.L.length||typeof bullets==='undefined'||!bullets.length) return;
+  const d=PST.V[2];
+  for(const b of bullets){ if(!b||!b.pos||!b.vel) continue; const sp=b.vel.length(); if(sp<1) continue;
+    for(const S of PST.L){ if(S.dead) continue;
+      if(Math.abs(b.pos.x-S.x)>60||Math.abs(b.pos.z-S.z)>60||b.pos.y>S.gy+14) continue;
+      d.copy(b.vel).multiplyScalar(1/sp);
+      for(const q of S.pumps){ if(q.dead||q.fire) continue;
+        const t=rayBox(b.pos,d,q.col,sp*dt+.6);
+        if(t>=0){ PST.V[3].copy(b.pos).addScaledVector(d,t); pstHurt(S,q.i,Math.max(3,(b.dmg||5)*(b.rk?6:1)),PST.V[3],b.owner); break; } } } } }
+/* ---------- tique ---------- */
+function pstTick(dt){
+  if(PST.hook&&!PST.hooked) PST.hook();
+  if(!PST.L.length) return;
+  for(const S of PST.L){
+    for(const q of S.pumps){ if(!q.fire||q.dead) continue;
+      const p=pstPumpPos(S,q,PST.V[0]);
+      if(Math.random()<dt*34) pFire(p.x+rand(-.6,.6),p.y+rand(0,1.4),p.z+rand(-.6,.6),rand(.8,1.5),5);
+      if(Math.random()<dt*10) smokeS.add(p.x,p.y+1.6,p.z,rand(-1,1),rand(3,7),rand(-1,1),rand(.8,1.5),1.8,7,[.3,.28,.27],[.5,.48,.46],.7,-1,1.3);
+      q.fuse-=dt; if(q.fuse<=0) pstBoom(S,q.i); }
+    /* cobertura desabando */
+    if(S.cobT&&S.cob){ const t=Math.min(1,(time-S.cobT)/1.5);
+      S.cob.position.y=-t*4.6; S.cob.rotation.z=t*.26; S.cob.rotation.x=t*.1;
+      if(t<1&&Math.random()<dt*22) smokeS.add(S.x+rand(-9,9),S.gy+rand(0,4),S.z+rand(-7,7),rand(-2,2),rand(1,4),rand(-2,2),rand(1,2),2,7,[.62,.6,.57],[.75,.73,.7],.5,-1,1.1);
+      if(t>=1&&!S.cobOk){ S.cobOk=1; S.cobCol.y1=-1e9; if(sfx.crunch) sfx.crunch(new V3(S.x,S.gy,S.z)); } }
+    if(S.tankFuse&&time>=S.tankFuse) pstTank(S);
+    if(S.dead&&S.queda){ S.queda=0; if(S.base){ /* a loja cai junto */ } } }
+}
+/* ---------- ligações ---------- */
+{ const b0=buildCol; buildCol=function(){ if(!COL.length) try{ pstBuild(); }catch(e){ if(!PST.err){ PST.err=1; console.error('posto',e); } } b0(); }; /* antes do buildCol: é lá que o XCOL vira parede */
+  const t0=physTick; physTick=function(dt){ if(dt>0&&R.stage==='live') try{ pstBalas(Math.min(dt,.05)); }catch(e){ if(!PST.err3){ PST.err3=1; console.error('posto bala',e); } } t0(dt); if(dt>0&&R.stage==='live') try{ pstTick(Math.min(dt,.05)); }catch(e){ if(!PST.err2){ PST.err2=1; console.error('posto tique',e); } } };
+  /* explosão perto: acende as bombas que pegou */
+  const pb0=physBlast; physBlast=function(p,sc,by){ const r=pb0.apply(this,arguments); if(!(sc>=.25)) return r;
+    for(const S of PST.L){ if(S.dead) continue; if(Math.abs(p.x-S.x)>40||Math.abs(p.z-S.z)>40) continue;
+      for(const q of S.pumps){ if(q.dead||q.fire) continue; const w=pstPumpPos(S,q,PST.V[1]), d=w.distanceTo(p);
+        if(d<9*sc+4) pstHurt(S,q.i,120*sc,null,by||null); }
+      if(!S.tankFuse&&sc>=.9&&HYP(p.x-S.tank.x,p.z-S.tank.z)<8) S.tankFuse=time+rand(.4,1); }
+    return r; };
+  /* round novo: posto inteiro de novo */
+  const r0=physReset; physReset=function(){ r0(); for(const S of PST.L){
+    S.dead=false; S.boom=0; S.tankFuse=0; S.cobT=0; S.cobOk=0; S.aviso=0; S.queda=0;
+    if(S.cob){ S.cob.position.y=0; S.cob.rotation.set(0,0,0); }
+    S.lojaCol.y1=S.gy+4.82; S.cobCol.y1=S.gy+7.1; S.colCols.forEach(o=>o.y1=S.gy+5.9);
+    S.pumps.forEach(q=>{ q.dead=false; q.fire=0; q.hp=55; q.fuse=0; q.col.y1=S.gy+2.9; }); } };
+}
 /* ================= AMBIENTE: vento, fogo que espalha, cratera, marcas, reação em cadeia, bandeiras e escudo de chapa ================= */
 const EV=Array.from({length:10},()=>new V3()), WIND={x:4,z:1.5,g:0,a:.4};
 /* ---------- vento: direção que gira devagar e rajadas que atravessam a ilha ---------- */
@@ -6856,14 +7149,14 @@ const SCN=46, SCO={m:null,i:0}; function scorch(x,z,r){ if(cityDist(EV[2].set(x,
 
 /* ---------- cratera: anel de terra que serve de trincheira ---------- */
 const CRN=14, CRT={L:[],m:null}; const crH=(r,R)=>{ const u=r/R; return u>1.5?0:u>1?1.75*Math.pow(1-(u-1)/.5,2)*(3-2*(1-(u-1)/.5)):1.75*Math.pow(Math.max(0,(u-.45)/.55),2); };
-function crater(x,z,R){ if(CRT.L.length>=CRN||cityDist(EV[2].set(x,0,z))>225) return; const lx=x-CITY.x, lz=z-CITY.z; if(Math.abs(lx)<10||Math.abs(lz)<10||onStreet(lx,lz,3)||SITES.some(s=>HYP(lx-s.x,lz-s.z)<48)||CRT.L.some(c=>HYP(c.x-x,c.z-z)<c.R*1.6+R*1.6)||COL.some(o=>!o.dyn&&o.y1>-1e8&&!o.r&&Math.abs(o.x-x)<o.hx+R*1.5+1&&Math.abs(o.z-z)<o.hz+R*1.5+1)||RAMPS.some(r=>Math.abs(r.x-x)<r.hx+R*2&&Math.abs(r.z-z)<r.hz+R*2)||NAV.some(n=>HYP(n.x-x,n.z-z)<2.5&&false)) return;
+function crater(x,z,R){ if(CRT.L.length>=CRN||(cityDist(EV[2].set(x,0,z))>225&&!pstPerto(x,z))) return; const lx=x-CITY.x, lz=z-CITY.z; if(Math.abs(lx)<10||Math.abs(lz)<10||onStreet(lx,lz,3)||SITES.some(s=>HYP(lx-s.x,lz-s.z)<48)||CRT.L.some(c=>HYP(c.x-x,c.z-z)<c.R*1.6+R*1.6)||COL.some(o=>!o.dyn&&o.y1>-1e8&&!o.r&&Math.abs(o.x-x)<o.hx+R*1.5+1&&Math.abs(o.z-z)<o.hz+R*1.5+1)||RAMPS.some(r=>Math.abs(r.x-x)<r.hx+R*2&&Math.abs(r.z-z)<r.hz+R*2)||NAV.some(n=>HYP(n.x-x,n.z-z)<2.5&&false)) return;
   if(!CRT.m){ const G=[], P=[],C=[],I=[], A=22,B=11, c=new THREE.Color(), n=(a,b)=>Math.sin(a*3.1+b*1.7)*.5+Math.sin(a*7.3-b*2.9)*.5; for(let i=0;i<=B;i++) for(let j=0;j<A;j++){ const u=i/B*1.5, a=j/A*6.283, h=crH(u,1)*(1+n(a,i)*.28)+(u<1?n(a*2,i)*.05:0); P.push(Math.cos(a)*u*(1+n(a,3)*.05),i===B?-.12:h+.03,Math.sin(a)*u*(1+n(a,3)*.05)); const k=u<.75?.30+u*.25:.62; c.setHex(u>1.38?0x2c3a14:u>1.15?0x40391c:0x4f3820).multiplyScalar(k+n(a,i)*.08+.15); C.push(c.r,c.g,c.b); } for(let i=0;i<B;i++) for(let j=0;j<A;j++){ const a=i*A+j,b=i*A+(j+1)%A,d=a+A,e=b+A; I.push(a,b,d,b,e,d); } const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(C,3)); g.setIndex(I); g.computeVertexNormals(); void G; CRT.m=new THREE.InstancedMesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,side:THREE.DoubleSide}),CRN); CRT.m.frustumCulled=false; CRT.m.castShadow=CRT.m.receiveShadow=true; CRT.m.count=0; scene.add(CRT.m); }
   const k=CRT.L.length; CRT.L.push({x,z,R}); CRT.m.count=k+1; CRT.m.setMatrixAt(k,PMX.compose(EV[3].set(x,ZY(x)+GROUND_OFF+.32,z),TQ.setFromAxisAngle(UPY,rand(0,6)),EV[4].set(R,1,R))); CRT.m.instanceMatrix.needsUpdate=true; for(let i=0;i<12;i++) flake(x+rand(-2,2),ZY(x+rand(-2,2))+1,z+rand(-2,2),rand(-16,16),rand(10,26),rand(-16,16),rand(.5,1.3),rand(.4,.9),rand(.5,1.2),0x6b4f2e,rand(8,14),0,false,.15); }
 { const g0=mGroundY; mGroundY=function(x,z,feet){ const g=g0(x,z,feet), n=CRT.L.length; if(!n||g>ZY(x)+1.2) return g; for(let i=0;i<n;i++){ const c=CRT.L[i], dx=x-c.x, dz=z-c.z, d=dx*dx+dz*dz; if(d<c.R*c.R*2.25) return g+crH(Math.sqrt(d),c.R); } return g; };
   const r0=physReset; physReset=function(){ r0(); CRT.L.length=0; if(CRT.m) CRT.m.count=0; if(SCO.m) SCO.m.count=0; SCO.i=0; FR.length=0; HFR.length=0; WTR.length=0; for(const t of city.trunks||[]) t.fire=0; for(const h of city.houses) h.frT=0; shdReset(); }; }
 
 /* ---------- fogo: anda com o vento, sobe em árvore, caixa e casa; fumaça de granada e água apagam ---------- */
-const FHOT=[1,.97,.8]; const FR=[], FRX=26; fireAdd=function(x,z,r,gen){ if(FR.length>=FRX||R.stage!=='live'||(cityDist(EV[2].set(x,0,z))>240&&!(x<330&&HYP(x-ALTO.x,z-ALTO.z)<225))||FR.some(f=>HYP(f.x-x,f.z-z)<2.6)) return null; const lx=x-CITY.x, lz=z-CITY.z, road=Math.abs(lx)<8||Math.abs(lz)<8||onStreet(lx,lz,0); const y=mGroundY(x,z,ZY(x)+2.4); if(HYP(lx,lz)<9) return null; const f={x,z,y,r:r||2.4,t:0,T:road?rand(3,5):rand(8,14),gen:gen||0,road,s:rand(1.2,2.6),h:null}; FR.push(f); if(!road) scorch(x,z,(r||2.4)*1.5); return f; };
+const FHOT=[1,.97,.8]; const FR=[], FRX=26; fireAdd=function(x,z,r,gen){ if(FR.length>=FRX||R.stage!=='live'||(cityDist(EV[2].set(x,0,z))>240&&!(x<330&&HYP(x-ALTO.x,z-ALTO.z)<225)&&!pstPerto(x,z))||FR.some(f=>HYP(f.x-x,f.z-z)<2.6)) return null; const lx=x-CITY.x, lz=z-CITY.z, road=Math.abs(lx)<8||Math.abs(lz)<8||onStreet(lx,lz,0); const y=mGroundY(x,z,ZY(x)+2.4); if(HYP(lx,lz)<9) return null; const f={x,z,y,r:r||2.4,t:0,T:road?rand(3,5):rand(8,14),gen:gen||0,road,s:rand(1.2,2.6),h:null}; FR.push(f); if(!road) scorch(x,z,(r||2.4)*1.5); return f; };
 function fireTick(dt){ for(let i=FR.length-1;i>=0;i--){ const f=FR[i]; f.t+=dt; const k=Math.min(1,f.t*1.5,(f.T-f.t)*.7); if(f.t>f.T||SMOKES.some(s=>s.up>.5&&HYP(s.p.x-f.x,s.p.z-f.z)<s.r)){ FR.splice(i,1); for(let q=0;q<4;q++) pSmoke(f.x,f.y+1,f.z,false,1.6); continue; } const near=camera.position.distanceToSquared(EV[5].set(f.x,f.y,f.z))<260*260; f.a=(f.a||0)+dt*(near?40:8)*k; while(f.a>=1){ f.a-=1; const a=rand(0,6.283), d=Math.sqrt(Math.random())*f.r, px=f.x+Math.cos(a)*d, pz=f.z+Math.sin(a)*d, py=f.y+.3+(f.up||0)*Math.random(), ed=1-d/f.r*.55; /* chama: língua alta no meio, baixa na borda; miolo claro; fagulha que sobe */ fireS.add(px,py,pz,WIND.x*.22+rand(-.7,.7),rand(5,10)*ed,WIND.z*.22+rand(-.7,.7),rand(.5,1.05),rand(2.4,4.2)*k*ed,.7,FIRE0,FIRE1,.9,3,.9); if(Math.random()<.35) fireS.add(px,f.y+.4,pz,rand(-.4,.4),rand(2,4),rand(-.4,.4),rand(.25,.45),rand(1.4,2.2)*k,.4,FHOT,FIRE0,1,2,.9); if(near&&Math.random()<.22) fireS.add(px,py+1,pz,WIND.x*.5+rand(-2.5,2.5),rand(9,16),WIND.z*.5+rand(-2.5,2.5),rand(1.1,2.1),.34,.08,FHOT,FIRE1,1,-1.5,.6); if(Math.random()<.24) smokeS.add(f.x,f.y+3+(f.up||0),f.z,WIND.x*.5,rand(5,9),WIND.z*.5,rand(2,3.4),2.5,9,[.16,.15,.14],[.3,.29,.28],.5,1.5,.4); }
       for(const L of [fighters,GUARDS,civs]) for(const q of L){ if(!q.alive||q.jumping||q.deck||q.spawned===false||(q.frT||0)>time) continue; const dx=q.pos.x-f.x, dz=q.pos.z-f.z; if(dx*dx+dz*dz<(f.r+.8)*(f.r+.8)&&q.pos.y-f.y<4){ q.frT=time+.35; q.hp-=5; q.onF=time+1.4; if(jMe(q)){ vigT=Math.max(vigT,.5); if(!(q.frM>time)){ q.frM=time+4; alertMsg('VOCÊ ESTÁ PEGANDO FOGO! SAIA DAÍ'); } } if(q.hp<=0) q.die(null,'fogo'); } }
       f.s-=dt; if(f.s<=0){ f.s=rand(1.6,3.2); for(const b of DYN){ const d=HYP(b.p.x-f.x,b.p.z-f.z); if(b.drum&&d<f.r+3) drumLight(b,rand(.3,.9)); else if(!b.drum&&!b.car&&!b.gone&&d<f.r+2.4&&!(b.burnT>0)) { b.burnT=7; b.chr=(b.chr||0)+1; } } if(f.gen<4&&!f.road){ let to=null; for(const t of city.trunks||[]){ if(t.dead||t.lamp!==undefined||t.fire) continue; const d=HYP(CITY.x+t[0]-f.x,CITY.z+t[1]-f.z); if(d<f.r+7&&Math.random()<.55){ t.fire=time; to=[CITY.x+t[0],CITY.z+t[1],3.2,t]; break; } } if(!to) for(const h of city.houses){ if(!h.alive||h.tower||h.frT>time||!h.hx) continue; const dx=Math.max(0,Math.abs(f.x-CITY.x-h.x)-h.hx), dz=Math.max(0,Math.abs(f.z-CITY.z-h.z)-h.hz); if(HYP(dx,dz)<4.5&&Math.random()<.4){ h.frT=time+16; h.frL=12; HFR.push(h); break; } } if(!to&&Math.random()<.8){ const a=Math.atan2(WIND.z,WIND.x)+rand(-.9,.9), d=rand(3,5.5); to=[f.x+Math.cos(a)*d,f.z+Math.sin(a)*d,rand(1.8,2.8)]; } if(to){ const q=fireAdd(to[0],to[1],to[2],f.gen+1); if(q&&to[3]){ q.up=7; q.T=12; q.tr=to[3]; } } } }
@@ -7853,7 +8146,7 @@ const HNC={ok:false,tut:null,mode:'',t:0,seen:{},thr:-1};
 const TUT={
   melee:['NO CHÃO',[['W A S D','andar'],['MOUSE','olhar'],['CLIQUE','atirar'],['BOTÃO DIR.','mirar'],['ESPAÇO','pular'],['C','agachar · correndo, desliza'],['SHIFT','andar devagar'],['R','recarregar'],['E','entrar · pegar · plantar'],['G','granada'],['N','sinalizador de ataque aéreo']]],
   tko:['DECOLAGEM',[['R / SHIFT','acelerar aos poucos'],['X','reduzir'],['A D','virar no chão'],['S','freio'],['W','puxar a '+Math.round(TKO.VR*3.6)+' km/h']]],
-  plane:['VOANDO',[['MOUSE','aponta: o avião segue a mira'],['W S','nariz para cima e para baixo'],['A D','rolar'],['Q E','leme'],['R X','motor'],['SHIFT','turbo'],['CLIQUE','atirar'],['T','mouse ou só teclado'],['V','câmera']]],
+  plane:['VOANDO',[['MOUSE','aponta: o avião segue a mira'],['W S','nariz para cima e para baixo'],['A D','rolar'],['Q E','leme'],['R X','motor'],['SHIFT','turbo'],['CLIQUE','atirar'],['Z','trem de pouso: desce e sobe'],['T','mouse ou só teclado'],['V','câmera']]],
   heli:['HELICÓPTERO',[['W S','frente e trás'],['A D','lados'],['ESPAÇO / X','subir e descer'],['MOUSE','virar e mirar'],['CLIQUE','metralhadora'],['BOTÃO DIR.','foguetes'],['G','flares']]],
   jump:['NO AR',[['MOUSE / W A S D','direção'],['ESPAÇO','abrir o paraquedas']]]};
 function hudNice(){ if(!HNC.ok){ HNC.ok=true; const t=HNC.tut=document.createElement('div'); t.id='tut'; document.body.appendChild(t); addEventListener('keydown',e=>{ if(e.code==='F1'){ e.preventDefault(); HNC.pin=!HNC.pin; HNC.t=HNC.pin?1e9:0; } }); }

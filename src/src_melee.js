@@ -129,7 +129,7 @@ function pgrPut(p){ if(p.dynp){ PGRD.dyn.push(p); return; } const x0=Math.floor(
 function platNear(x,z){ if(PGRD.n!==PLAT.length){ if(PGRD.n>=0&&PLAT.length>PGRD.n){ for(let i=PGRD.n;i<PLAT.length;i++) pgrPut(PLAT[i]); } else { PGRD.m.clear(); PGRD.dyn.length=0; for(const p of PLAT) pgrPut(p); } PGRD.n=PLAT.length; } return PGRD.m.get(Math.floor(x/20)*8192+Math.floor(z/20)); }
 function mGroundY(x,z,feet){
   if(DECKS.length&&(Math.abs(x-CITY.x)>600)){ const D=deckAt(x,z); if(D) return D.B.deckY; }
-  const base=(x>800&&(x-CITY.x)*(x-CITY.x)+(z-CITY.z)*(z-CITY.z)<352*352?Math.max(CITY.y,terrainH(x,z)):Math.max(APG.on?-.4:CITY.y,terrainH(x,z)))+GROUND_OFF, lim=feet+STEPUP; // piso segue a montanha fora do planalto: quem pousa de paraquedas na encosta fica em cima do terreno, não atravessa o mapa
+  const base=(x>800&&(x-CITY.x)*(x-CITY.x)+(z-CITY.z)*(z-CITY.z)<352*352?Math.max(CITY.y,terrainH(x,z)):Math.max(-.4,terrainH(x,z)))+GROUND_OFF, lim=feet+STEPUP; // piso segue a montanha fora do planalto: quem pousa de paraquedas na encosta fica em cima do terreno, não atravessa o mapa
   // a rampa manda: enquanto estiver na rampa, os terraços não "puxam" ninguém para cima
   let rh=-1e9, onRamp=false;
   for(let i=0;i<RAMPS.length;i++){ const r=RAMPS[i]; if(Math.abs(x-r.x)>r.hx||Math.abs(z-r.z)>r.hz) continue;
@@ -408,7 +408,7 @@ class Fighter{
     if(this.vt){ mvVaultStep(this,dt); this.sprinting=false; this.g.rotation.set(this.vt?.30:0,this.yaw,0); this.animate(dt); return; }
     if(!mvStep(this,dir?dir[0]:wx,dir?dir[1]:wz,sp,dt)) return;
     if(R.stage==='live'&&this.grounded2){ this.lastG=time; if(this.jumpBuf&&time-this.jumpBuf<.16){ this.jumpBuf=0; jJump(this); } else if(wasAir&&landV<-9) liveLandFx(this,landV); }
-    if(this.deck) deckClamp(this); else { const lx=this.pos.x-CITY.x, lz=this.pos.z-CITY.z, dc=Math.hypot(lx,lz); if(dc>326&&!APG.on){ this.pos.x=CITY.x+lx*326/dc; this.pos.z=CITY.z+lz*326/dc; } }
+    if(this.deck) deckClamp(this); else if(!(this.isPlayer&&!this.botCtl)){ const lx=this.pos.x-CITY.x, lz=this.pos.z-CITY.z, dc=Math.hypot(lx,lz); if(dc>326&&!APG.on){ this.pos.x=CITY.x+lx*326/dc; this.pos.z=CITY.z+lz*326/dc; } }
     this.sprinting=!this.in.walk&&!this.in.crouch&&Math.hypot(this.vel.x,this.vel.z)>RUN*.7;
     if(!this.civ&&!(this.isPlayer&&!this.botCtl)&&this.sprinting&&this.grounded()){ const st=Math.floor(this.walk/Math.PI); if(st!==this.stepN){ this.stepN=st; /* passo de bot: bem mais baixo, no máximo um a cada 0,14 s no total (dez correndo juntos no convés viravam uma metralhadora de bipes) e com o som gravado de passo */ if(AC&&!muted){ /* passo do inimigo tem lado, distância e piso; o do aliado é baixo e tem relógio próprio */ const en=this.team!==fighters[0].team, sk=en?'stE':'stF', sr=en?130:70, sd=camera.position.distanceTo(this.pos); if(sd<sr&&Math.abs(time-(Fighter[sk]||-9))>(en?(sd<50?0:.1):.2)){ Fighter[sk]=time; const k=(en?1:.3)*Math.pow(1-sd/sr,1.3); sndAt(this.pos,()=>sndStep(this,k),.5); } } } }
     this.g.rotation.set(0,this.yaw,0);
