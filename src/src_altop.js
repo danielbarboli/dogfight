@@ -1,7 +1,7 @@
 /* ================= CIDADE DO ALTO: caixas e barris soltos nas calçadas (mesma física da praia) ================= */
 function altoProps(){ if(!DYS.crates.length||!DYS.drums.length||altoProps.done) return; altoProps.done=true;
   const r=mulberry(9917), cm=DYS.crates[0].mat, dm=DYS.drums[0].mat, put=[];
-  const free=(x,z,e)=>{ const y=ZY(x); if(mGroundY(x,z,y+2.5)>y+1.2) return false;
+  const free=(x,z,e)=>{ const y=ZY(x); if(trkNear(x,z)) return false; if(mGroundY(x,z,y+2.5)>y+1.2) return false;
     for(const o of COL){ if(o.y1<y+.9||o.y0>y+6) continue; if(Math.abs(o.x-x)<o.hx+e&&Math.abs(o.z-z)<o.hz+e) return false; }
     for(const s of ASTR){ if(Math.abs(x-ALTO.x-s[0])<s[2]/2+1.2&&Math.abs(z-ALTO.z-s[1])<s[3]/2+1.2) return false; }
     for(const c of CARS){ if(Math.hypot(CITY.x+c.x-x,CITY.z+c.z-z)<7) return false; }
