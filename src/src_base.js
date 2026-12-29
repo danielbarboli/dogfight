@@ -95,6 +95,34 @@ const sun=new THREE.DirectionalLight(0xffe4c0,3.25); scene.add(sun); scene.add(s
 sun.castShadow=true; sun.shadow.mapSize.set(2048,2048);
 Object.assign(sun.shadow.camera,{left:-110,right:110,top:110,bottom:-110,near:1,far:500}); sun.shadow.camera.updateProjectionMatrix();
 sun.shadow.bias=-0.0006; sun.shadow.normalBias=0.06;
+/* ---------- sombra ao longe: o mapa do sol só cobre 55 m a pé e 110 m voando; dali para fora nada fazia sombra e a cidade parecia chapada.
+   sunFar é uma segunda luz de intensidade zero que só empresta o mapa dela (840 m de lado). A conta de luz continua sendo uma só: no shader, a sombra
+   de perto vale dentro da caixa de perto e a de longe assume na borda. O mapa de longe só é refeito quando o foco anda 90 m, a luz gira ou a cada 3 s,
+   e só com quem ficou parado entre duas conferências (carro e avião andando deixariam sombra fantasma) ---------- */
+const SFAR={R:420,on:true,t:0,due:true,sig:new WeakMap(),off:[],n:0,ms:0,c:new V3(1e9,0,0),d:new V3(),f:new V3(),x:new V3(),y:new V3()};
+const sunFar=new THREE.DirectionalLight(0xffffff,0); scene.add(sunFar); scene.add(sunFar.target); sunFar.castShadow=true; sunFar.shadow.mapSize.set(2048,2048);
+Object.assign(sunFar.shadow.camera,{left:-SFAR.R,right:SFAR.R,top:SFAR.R,bottom:-SFAR.R,near:1,far:1500}); sunFar.shadow.camera.updateProjectionMatrix(); sunFar.shadow.bias=-.0007; sunFar.shadow.normalBias=.35;
+THREE.ShaderChunk.shadowmap_pars_fragment+=`
+#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 1
+float sunShade(){ vec4 c=vDirectionalShadowCoord[0]; vec2 q=abs(c.xy-.5)*2.; float k=smoothstep(.86,.98,max(q.x,q.y)); if(c.z>.995||c.z<.0) k=1.; float a=1., b=1.;
+  if(k<1.) a=getShadow(directionalShadowMap[0],directionalLightShadows[0].shadowMapSize,directionalLightShadows[0].shadowBias,directionalLightShadows[0].shadowRadius,c);
+  if(k>0.){ vec4 f=vDirectionalShadowCoord[1]; vec2 g=abs(f.xy-.5)*2.; float e=smoothstep(.84,.99,max(g.x,g.y)); if(e<1.) b=mix(getShadow(directionalShadowMap[1],directionalLightShadows[1].shadowMapSize,directionalLightShadows[1].shadowBias,directionalLightShadows[1].shadowRadius,f),1.,e); }
+  return mix(a,b,k); }
+#endif
+`;
+{ const C=THREE.ShaderChunk, o=C.lights_fragment_begin, i=o.indexOf('NUM_DIR_LIGHTS; i ++'), j=o.indexOf('#pragma unroll_loop_end',i); let b=o.slice(i,j);
+  b=b.replace('#if defined( USE_SHADOWMAP ) && ( UNROLLED_LOOP_INDEX < NUM_DIR_LIGHT_SHADOWS )','#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 1 && UNROLLED_LOOP_INDEX == 0\n directLight.color *= receiveShadow ? sunShade() : 1.0;\n #elif defined( USE_SHADOWMAP ) && ( UNROLLED_LOOP_INDEX < NUM_DIR_LIGHT_SHADOWS )')
+     .replace('RE_Direct( directLight, geometry, material, reflectedLight );','#if ! ( defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 1 && UNROLLED_LOOP_INDEX == 1 )\n RE_Direct( directLight, geometry, material, reflectedLight );\n #endif');
+  C.lights_fragment_begin=o.slice(0,i)+b+o.slice(j); }
+function sfarAim(){ const S=SFAR, d=skyU.sunDir.value, now=performance.now(); if(now-S.t<450) return; const mv=S.c.distanceToSquared(S.f)>8100||S.d.distanceToSquared(d)>1e-5; if(!mv&&now-S.t<3000) return;
+  S.t=now; S.due=true; S.c.copy(S.f); S.d.copy(d); /* centro preso à grade do próprio mapa: sem isso a borda da sombra treme a cada renovação */
+  const st=2*S.R/2048; S.x.set(0,1,0).cross(d).normalize(); S.y.copy(d).cross(S.x); const u=S.f.dot(S.x), v=S.f.dot(S.y); sunFar.target.position.copy(S.f).addScaledVector(S.x,Math.round(u/st)*st-u).addScaledVector(S.y,Math.round(v/st)*st-v);
+  sunFar.position.copy(sunFar.target.position).addScaledVector(d,700); sunFar.updateMatrixWorld(); sunFar.target.updateMatrixWorld(); }
+{ const sm=renderer.shadowMap, r0=sm.render; sm.render=function(L,sc,cam){ const i=L.indexOf(sunFar); if(i<0) return r0.call(sm,L,sc,cam); r0.call(sm,L.filter(l=>l!==sunFar),sc,cam);
+    if(!(SFAR.due||!sunFar.shadow.map)||!sm.enabled) return; SFAR.due=false; const t0=performance.now(), off=SFAR.off; off.length=0;
+    const dy=typeof DYS!=='undefined'?new Set(Object.values(DYS).filter(o=>o&&o.isInstancedMesh)):null;
+    sc.traverseVisible(o=>{ if(!o.isMesh||!o.castShadow) return; const e=o.matrixWorld.elements, s=e[12]+e[13]*1.7+e[14]*.9+e[0]*50+e[5]*50+e[8]*50; let bad=o.isSkinnedMesh||dy&&dy.has(o)&&o!==DYS.car&&o!==DYS.carL; const p=SFAR.sig.get(o); if(p===undefined||Math.abs(p-s)>.02) bad=bad||p!==undefined; SFAR.sig.set(o,s); if(bad){ o.castShadow=false; off.push(o); } });
+    const au=sm.autoUpdate; sm.autoUpdate=true; r0.call(sm,[sunFar],sc,cam); sm.autoUpdate=au; for(const o of off) o.castShadow=true; SFAR.n++; SFAR.ms+=performance.now()-t0; }; }
 const flash=new THREE.PointLight(0xffa850,0,600,2); scene.add(flash); let flashT=0;
 
 /* ================= ruído repetível (um só arquivo serve terreno, rocha, mar e sombras de nuvem) ================= */

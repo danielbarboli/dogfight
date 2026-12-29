@@ -514,6 +514,34 @@ const sun=new THREE.DirectionalLight(0xffe4c0,3.25); scene.add(sun); scene.add(s
 sun.castShadow=true; sun.shadow.mapSize.set(2048,2048);
 Object.assign(sun.shadow.camera,{left:-110,right:110,top:110,bottom:-110,near:1,far:500}); sun.shadow.camera.updateProjectionMatrix();
 sun.shadow.bias=-0.0006; sun.shadow.normalBias=0.06;
+/* ---------- sombra ao longe: o mapa do sol só cobre 55 m a pé e 110 m voando; dali para fora nada fazia sombra e a cidade parecia chapada.
+   sunFar é uma segunda luz de intensidade zero que só empresta o mapa dela (840 m de lado). A conta de luz continua sendo uma só: no shader, a sombra
+   de perto vale dentro da caixa de perto e a de longe assume na borda. O mapa de longe só é refeito quando o foco anda 90 m, a luz gira ou a cada 3 s,
+   e só com quem ficou parado entre duas conferências (carro e avião andando deixariam sombra fantasma) ---------- */
+const SFAR={R:420,on:true,t:0,due:true,sig:new WeakMap(),off:[],n:0,ms:0,c:new V3(1e9,0,0),d:new V3(),f:new V3(),x:new V3(),y:new V3()};
+const sunFar=new THREE.DirectionalLight(0xffffff,0); scene.add(sunFar); scene.add(sunFar.target); sunFar.castShadow=true; sunFar.shadow.mapSize.set(2048,2048);
+Object.assign(sunFar.shadow.camera,{left:-SFAR.R,right:SFAR.R,top:SFAR.R,bottom:-SFAR.R,near:1,far:1500}); sunFar.shadow.camera.updateProjectionMatrix(); sunFar.shadow.bias=-.0007; sunFar.shadow.normalBias=.35;
+THREE.ShaderChunk.shadowmap_pars_fragment+=`
+#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 1
+float sunShade(){ vec4 c=vDirectionalShadowCoord[0]; vec2 q=abs(c.xy-.5)*2.; float k=smoothstep(.86,.98,max(q.x,q.y)); if(c.z>.995||c.z<.0) k=1.; float a=1., b=1.;
+  if(k<1.) a=getShadow(directionalShadowMap[0],directionalLightShadows[0].shadowMapSize,directionalLightShadows[0].shadowBias,directionalLightShadows[0].shadowRadius,c);
+  if(k>0.){ vec4 f=vDirectionalShadowCoord[1]; vec2 g=abs(f.xy-.5)*2.; float e=smoothstep(.84,.99,max(g.x,g.y)); if(e<1.) b=mix(getShadow(directionalShadowMap[1],directionalLightShadows[1].shadowMapSize,directionalLightShadows[1].shadowBias,directionalLightShadows[1].shadowRadius,f),1.,e); }
+  return mix(a,b,k); }
+#endif
+`;
+{ const C=THREE.ShaderChunk, o=C.lights_fragment_begin, i=o.indexOf('NUM_DIR_LIGHTS; i ++'), j=o.indexOf('#pragma unroll_loop_end',i); let b=o.slice(i,j);
+  b=b.replace('#if defined( USE_SHADOWMAP ) && ( UNROLLED_LOOP_INDEX < NUM_DIR_LIGHT_SHADOWS )','#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 1 && UNROLLED_LOOP_INDEX == 0\n directLight.color *= receiveShadow ? sunShade() : 1.0;\n #elif defined( USE_SHADOWMAP ) && ( UNROLLED_LOOP_INDEX < NUM_DIR_LIGHT_SHADOWS )')
+     .replace('RE_Direct( directLight, geometry, material, reflectedLight );','#if ! ( defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 1 && UNROLLED_LOOP_INDEX == 1 )\n RE_Direct( directLight, geometry, material, reflectedLight );\n #endif');
+  C.lights_fragment_begin=o.slice(0,i)+b+o.slice(j); }
+function sfarAim(){ const S=SFAR, d=skyU.sunDir.value, now=performance.now(); if(now-S.t<450) return; const mv=S.c.distanceToSquared(S.f)>8100||S.d.distanceToSquared(d)>1e-5; if(!mv&&now-S.t<3000) return;
+  S.t=now; S.due=true; S.c.copy(S.f); S.d.copy(d); /* centro preso à grade do próprio mapa: sem isso a borda da sombra treme a cada renovação */
+  const st=2*S.R/2048; S.x.set(0,1,0).cross(d).normalize(); S.y.copy(d).cross(S.x); const u=S.f.dot(S.x), v=S.f.dot(S.y); sunFar.target.position.copy(S.f).addScaledVector(S.x,Math.round(u/st)*st-u).addScaledVector(S.y,Math.round(v/st)*st-v);
+  sunFar.position.copy(sunFar.target.position).addScaledVector(d,700); sunFar.updateMatrixWorld(); sunFar.target.updateMatrixWorld(); }
+{ const sm=renderer.shadowMap, r0=sm.render; sm.render=function(L,sc,cam){ const i=L.indexOf(sunFar); if(i<0) return r0.call(sm,L,sc,cam); r0.call(sm,L.filter(l=>l!==sunFar),sc,cam);
+    if(!(SFAR.due||!sunFar.shadow.map)||!sm.enabled) return; SFAR.due=false; const t0=performance.now(), off=SFAR.off; off.length=0;
+    const dy=typeof DYS!=='undefined'?new Set(Object.values(DYS).filter(o=>o&&o.isInstancedMesh)):null;
+    sc.traverseVisible(o=>{ if(!o.isMesh||!o.castShadow) return; const e=o.matrixWorld.elements, s=e[12]+e[13]*1.7+e[14]*.9+e[0]*50+e[5]*50+e[8]*50; let bad=o.isSkinnedMesh||dy&&dy.has(o)&&o!==DYS.car&&o!==DYS.carL; const p=SFAR.sig.get(o); if(p===undefined||Math.abs(p-s)>.02) bad=bad||p!==undefined; SFAR.sig.set(o,s); if(bad){ o.castShadow=false; off.push(o); } });
+    const au=sm.autoUpdate; sm.autoUpdate=true; r0.call(sm,[sunFar],sc,cam); sm.autoUpdate=au; for(const o of off) o.castShadow=true; SFAR.n++; SFAR.ms+=performance.now()-t0; }; }
 const flash=new THREE.PointLight(0xffa850,0,600,2); scene.add(flash); let flashT=0;
 
 /* ================= ruído repetível (um só arquivo serve terreno, rocha, mar e sombras de nuvem) ================= */
@@ -1433,11 +1461,55 @@ function resetCity(){
   city.people.forEach(q=>{ q.x=q.hx; q.z=q.hz; q.y=.3; q.vx=q.vz=q.vy=0; q.mode='walk'; q.g.rotation.set(0,0,0); q.g.position.set(q.x,q.y,q.z); });
 }
 /* casas inteiras moram em malhas únicas por material; quando uma cai, o pedaço dela some do lote e a casa solta assume a queda */
-function batchCity(){ for(const [G,F,C] of [[city.g,h=>cityG(h)===city.g&&!h.bas,[0,20,0,310]],[city.g,h=>cityG(h)===city.g&&h.bas,[BASEA.x-CITY.x,15,BASEA.z-CITY.z,260]],[city.g2,h=>cityG(h)===city.g2,[ALTO.x-CITY.x,20,ALTO.z-CITY.z,260]]]) batchZone(G,city.houses.filter(F),C); city.houses.forEach(h=>{ h.on=true; h.g.visible=false; }); houseTight(); }
+function batchCity(){ aoBuild(); for(const [G,F,C] of [[city.g,h=>cityG(h)===city.g&&!h.bas,[0,20,0,310]],[city.g,h=>cityG(h)===city.g&&h.bas,[BASEA.x-CITY.x,15,BASEA.z-CITY.z,260]],[city.g2,h=>cityG(h)===city.g2,[ALTO.x-CITY.x,20,ALTO.z-CITY.z,260]]]) batchZone(G,city.houses.filter(F),C); city.houses.forEach(h=>{ h.on=true; h.g.visible=false; }); houseTight(); AOV.g=null; /* 44 MB que só serviam para assar */ }
+/* ================= oclusão de ambiente assada (custo zero em jogo) =================
+   A cidade é geometria estática fundida, então dá para calcular UMA VEZ, no carregamento, o escurecimento de quina e
+   de base e guardar na cor do vértice. Em jogo não custa nada: a conta de luz é a mesma de sempre, só que a cor já
+   chega escura onde a parede encosta em outra parede ou no chão. É o que faltava nos prints: tudo tinha a mesma luz.
+   Grade de ocupação de 2,5 m, encolhida 1,8 m para dentro de cada casa (senão a própria parede se tapa), e cinco
+   raios curtos por vértice no hemisfério da normal. */
+const AOV={cs:2.5,g:null,nx:0,ny:0,nz:0,x0:0,y0:0,z0:0,ms:0,nv:0};
+function aoBuild(){
+  const HS=city.houses.filter(h=>h.hx>0&&h.hz>0&&h.h>0); if(!HS.length) return false;
+  let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9,y1=-1e9;
+  for(const h of HS){ const X=CITY.x+h.x, Z=CITY.z+h.z;
+    if(X-h.hx<x0) x0=X-h.hx; if(X+h.hx>x1) x1=X+h.hx; if(Z-h.hz<z0) z0=Z-h.hz; if(Z+h.hz>z1) z1=Z+h.hz; if(ZY(X)+h.h>y1) y1=ZY(X)+h.h; }
+  const cs=AOV.cs; x0-=6; z0-=6; x1+=6; z1+=6; const y0=Math.min(ALTO.y,CITY.y)-3;
+  const nx=AOV.nx=Math.ceil((x1-x0)/cs), nz=AOV.nz=Math.ceil((z1-z0)/cs), ny=AOV.ny=Math.ceil((y1+5-y0)/cs);
+  AOV.x0=x0; AOV.y0=y0; AOV.z0=z0; const g=AOV.g=new Uint8Array(nx*ny*nz);
+  for(const h of HS){ const X=CITY.x+h.x, Z=CITY.z+h.z, gy=ZY(X), ix=Math.max(h.hx-1.8,h.hx*.35), iz=Math.max(h.hz-1.8,h.hz*.35);
+    const i0=Math.max(0,Math.ceil((X-ix-x0)/cs)), i1=Math.min(nx-1,Math.floor((X+ix-x0)/cs)),
+          k0=Math.max(0,Math.ceil((Z-iz-z0)/cs)), k1=Math.min(nz-1,Math.floor((Z+iz-z0)/cs)),
+          j0=Math.max(0,Math.ceil((gy-y0)/cs)),    j1=Math.min(ny-1,Math.floor((gy+h.h-1.2-y0)/cs));
+    for(let j=j0;j<=j1;j++) for(let k=k0;k<=k1;k++){ const o=(j*nz+k)*nx; for(let i=i0;i<=i1;i++) g[o+i]=1; } }
+  return true;
+}
+const AOD=[[0,1,0],[.72,.70,0],[-.72,.70,0],[0,.70,.72],[0,.70,-.72]], AOT=[1.6,3.6,6.4], AOW=[1,.58,.26];
+function aoSolid(x,y,z){ if(y<ZY(x)+.3) return 1;
+  const i=(x-AOV.x0)/AOV.cs|0, j=(y-AOV.y0)/AOV.cs|0, k=(z-AOV.z0)/AOV.cs|0;
+  if(i<0||j<0||k<0||i>=AOV.nx||j>=AOV.ny||k>=AOV.nz) return 0;
+  return AOV.g[(j*AOV.nz+k)*AOV.nx+i]; }
+/* P, N em coordenadas do mundo; C é multiplicado no lugar */
+function aoBake(P,N,C,n,O){ const t0=performance.now(), Ox=O?O.x:0, Oy=O?O.y:0, Oz=O?O.z:0;
+  let ux,uy,uz,tx,ty,tz,bx,by,bz;
+  for(let v=0;v<n;v++){ const d=v*3, px=P[d]+Ox,py=P[d+1]+Oy,pz=P[d+2]+Oz, nx=N[d],ny=N[d+1],nz=N[d+2];
+    if(Math.abs(ny)>.9){ ux=1; uy=0; uz=0; } else { ux=0; uy=1; uz=0; }
+    tx=ny*uz-nz*uy; ty=nz*ux-nx*uz; tz=nx*uy-ny*ux; const tl=HYP(tx,ty,tz)||1; tx/=tl; ty/=tl; tz/=tl;
+    bx=ny*tz-nz*ty; by=nz*tx-nx*tz; bz=nx*ty-ny*tx;
+    let occ=0;
+    for(let r=0;r<5;r++){ const a=AOD[r][0], b=AOD[r][1], c=AOD[r][2],
+        dx=nx*b+tx*a+bx*c, dy=ny*b+ty*a+by*c, dz=nz*b+tz*a+bz*c;
+      for(let s=0;s<3;s++){ const t=AOT[s]; if(aoSolid(px+dx*t,py+dy*t+.05,pz+dz*t)){ occ+=AOW[s]; break; } } }
+    const gy=ZY(px), base=.60+.40*Math.min(1,Math.max(0,(py-gy)/3.4)), ao=base*(1-occ*.115);
+    C[d]*=ao; C[d+1]*=ao; C[d+2]*=ao; }
+  AOV.ms+=performance.now()-t0; AOV.nv+=n; }
+const AOMAT=new Map();
+function aoMat(m){ let c=AOMAT.get(m); if(!c){ c=m.clone(); c.vertexColors=true; c.userData=Object.assign({},m.userData); AOMAT.set(m,c); } return c; }
 function batchZone(G0,HS,CS){ G0.updateMatrixWorld(true); const by=new Map(), inv=new THREE.Matrix4().copy(G0.matrixWorld).invert(), M=new THREE.Matrix4(), nm=new THREE.Matrix3(), v=new V3();
   HS.forEach(h=>{ h.segs=[]; h.g.updateMatrixWorld(true); h.g.traverse(o=>{ if(!o.isMesh||!o.visible||!o.geometry.attributes.position||Array.isArray(o.material)) return; let b=by.get(o.material); if(!b) by.set(o.material,b={L:[],n:0}); const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry; b.L.push({h,g,m:M.multiplyMatrices(inv,o.matrixWorld).clone(),o:b.n}); b.n+=g.attributes.position.count; }); });
-  by.forEach((b,mat)=>{ const n=b.n, P=new Float32Array(n*3), N=new Float32Array(n*3), U=mat.map?new Float32Array(n*2):null, C=mat.vertexColors?new Float32Array(n*3).fill(1):null, geo=new THREE.BufferGeometry(); b.L.forEach(e=>{ const a=e.g.attributes, c=a.position.count; nm.getNormalMatrix(e.m); for(let i=0;i<c;i++){ const d=(e.o+i)*3; v.fromBufferAttribute(a.position,i).applyMatrix4(e.m); P[d]=v.x; P[d+1]=v.y; P[d+2]=v.z; v.fromBufferAttribute(a.normal,i).applyMatrix3(nm).normalize(); N[d]=v.x; N[d+1]=v.y; N[d+2]=v.z; } if(U&&a.uv) for(let i=0;i<c;i++){ U[(e.o+i)*2]=a.uv.getX(i); U[(e.o+i)*2+1]=a.uv.getY(i); } if(C&&a.color) for(let i=0;i<c;i++){ C[(e.o+i)*3]=a.color.getX(i); C[(e.o+i)*3+1]=a.color.getY(i); C[(e.o+i)*3+2]=a.color.getZ(i); }
+  by.forEach((b,mat)=>{ const n=b.n, P=new Float32Array(n*3), N=new Float32Array(n*3), U=mat.map?new Float32Array(n*2):null, C=new Float32Array(n*3).fill(1), geo=new THREE.BufferGeometry(); b.L.forEach(e=>{ const a=e.g.attributes, c=a.position.count; nm.getNormalMatrix(e.m); for(let i=0;i<c;i++){ const d=(e.o+i)*3; v.fromBufferAttribute(a.position,i).applyMatrix4(e.m); P[d]=v.x; P[d+1]=v.y; P[d+2]=v.z; v.fromBufferAttribute(a.normal,i).applyMatrix3(nm).normalize(); N[d]=v.x; N[d+1]=v.y; N[d+2]=v.z; } if(U&&a.uv) for(let i=0;i<c;i++){ U[(e.o+i)*2]=a.uv.getX(i); U[(e.o+i)*2+1]=a.uv.getY(i); } if(C&&a.color) for(let i=0;i<c;i++){ C[(e.o+i)*3]=a.color.getX(i); C[(e.o+i)*3+1]=a.color.getY(i); C[(e.o+i)*3+2]=a.color.getZ(i); }
       e.h.segs.push({geo,mat,a:e.o*3,b:(e.o+c)*3,src:P.slice(e.o*3,(e.o+c)*3)}); });
+    if(AOV.g) aoBake(P,N,C,n,G0.position); if(!mat.vertexColors) mat=aoMat(mat);
     geo.setAttribute('position',new THREE.BufferAttribute(P,3)); geo.setAttribute('normal',new THREE.BufferAttribute(N,3)); if(U) geo.setAttribute('uv',new THREE.BufferAttribute(U,2)); if(C) geo.setAttribute('color',new THREE.BufferAttribute(C,3)); geo.boundingSphere=new THREE.Sphere(new V3(CS[0],CS[1],CS[2]),CS[3]); const me=new THREE.Mesh(geo,mat); me.userData.lote=true; /* lote de casas: nunca pode ser refundido por flatCity, senão o pedaço da casa caída continua desenhado na cópia */ me.castShadow=me.receiveShadow=true; G0.add(me); me.updateMatrixWorld(true);
     if(mat===HDM){ (city.detM||(city.detM=[])).push(me); } /* o relevo das casas é só para quem está perto e no chão: de cima não se vê e custava 2% dos triângulos */ });
 }
@@ -3076,7 +3148,7 @@ function meleeUpdate(dt){
   if(hitMarkT>0) hitMarkT-=dt; if(dmgDirT>0) dmgDirT-=dt;
   if(splat>0) splat=Math.max(0,splat-dt*.35); const bs=$('bsplat'); if(bs) bs.style.opacity=(splat*.9).toFixed(3);
   // mira dinâmica e indicador de dano
-  const ch=$('xhair'); if(ch){ const on=me.alive&&R.phase==='play'&&(mcam.fp||R.stage==='live'); ch.style.display=on?'block':'none'; if(on){ if(mcam.fp&&ch.style.left){ ch.style.left=''; ch.style.top=''; ch.style.opacity=1; } if(ch._ads!==me.scoped){ ch._ads=me.scoped; ch.classList.toggle('ads',!!me.scoped); } const gap=6+me.spreadNow()*900; if(ch.style.setProperty) ch.style.setProperty('--gap',Math.min(60,gap).toFixed(1)+'px'); ch.className=hitMarkT>0?(hitHead?'hit head':'hit'):''; } }
+  const ch=$('xhair'); if(ch){ const on=me.alive&&R.phase==='play'&&(mcam.fp||R.stage==='live'); ch.style.display=on?'block':'none'; if(on){ if(mcam.fp&&ch.style.left){ ch.style.left=''; ch.style.top=''; ch.style.opacity=1; } if(ch._ads!==me.scoped){ ch._ads=me.scoped; ch.classList.toggle('ads',!!me.scoped); } const gap=Math.max(4,me.spreadNow()*innerHeight/2/Math.tan(camera.fov*Math.PI/360)); /* a abertura da mira é o espalhamento de verdade, em qualquer tela e zoom */ if(ch.style.setProperty) ch.style.setProperty('--gap',Math.min(innerHeight*.16,gap).toFixed(1)+'px'); ch.className=hitMarkT>0?(hitHead?'hit head':'hit'):''; } }
   const sc=$('scope2'); if(sc) sc.style.display='none';
   const dd=$('dmgdir'); if(dd){ dd.style.opacity=dmgDirT>0?Math.min(1,dmgDirT):0; dd.style.transform='translate(-50%,-50%) rotate('+(-dmgDirA)+'rad)'; }
   const mc=$('mcross'); if(mc) mc.style.display='none';
@@ -3227,7 +3299,8 @@ function buildArenaProps(){
     const c=Math.abs(Math.cos(ry)), s=Math.abs(Math.sin(ry));
     void c; void s; colR(x,z,L/2,W/2,ry,up||0,H+(up||0)); contAdd(x,gy+H/2+(up||0),z,ry,contM.indexOf(m2),COL[COL.length-1],PLAT[PLAT.length-1]); return H+(up||0); };
   const wall=(x,z,len,ax,h,gap)=>{ const n=gap?2:1;
-    for(let i=0;i<n;i++){ const sub=gap?(len-gap)/2:len, off=gap?(i?1:-1)*(gap+sub)/2:0;
+    for(let i=0;i<n;i++){ let sub=gap?(len-gap)/2:len, off=gap?(i?1:-1)*(gap+sub)/2:0;
+      { /* o muro não pode nascer dentro de casa: fica só com o maior trecho livre, e some se sobrar menos de 5 m */ const fr=t=>{ const wx=(ax==='x'?x+t:x)-CITY.x, wz=(ax==='x'?z:z+t)-CITY.z; return !city.houses.some(h=>h.hx&&h.hz&&(wx+CITY.x<330)===(h.x+CITY.x<330)&&Math.abs(wx-h.x)<h.hx+1.7&&Math.abs(wz-h.z)<h.hz+1.7); }; let b0=0,b1=0,s0=null; for(let t=off-sub/2;t<=off+sub/2+.01;t+=.5){ if(fr(t)){ if(s0===null) s0=t; if(t-s0>b1-b0){ b0=s0; b1=t; } } else s0=null; } if(b1-b0<sub-.6){ if(b1-b0<5) continue; sub=b1-b0; off=(b0+b1)/2; } }
       const px=ax==='x'?x+off:x, pz=ax==='x'?z:z+off, hx=ax==='x'?sub/2:1.1, hz=ax==='x'?1.1:sub/2;
       col(px,pz,hx+.12,hz+.12,h+.45,true); WLIST.push({x:px,z:pz,hx,hz,h,ax,gy,o:COL[COL.length-1],p:PLAT[PLAT.length-1]}); } }; const WLIST=[];
   const tower=(x,z)=>{ // andaime de dois níveis para sniper
@@ -6792,7 +6865,7 @@ const WSO={o:null}; { const p0=physTick; physTick=function(dt){ p0(dt); if(!AC||
 const SND={on:false,in:null,verb:null,wet:null,amb:null,t:0,bird:0,wh:0};
 function sndInit(){ if(SND.on||!AC||!master) return; SND.on=true;
   try{ const comp=AC.createDynamicsCompressor(); comp.threshold.value=-16; comp.knee.value=12; comp.ratio.value=5; comp.attack.value=.004; comp.release.value=.22;
-    master.disconnect(); master.connect(comp); comp.connect(AC.destination);
+    SND.comp=comp; master.disconnect(); master.connect(comp); comp.connect(AC.destination);
     // eco curto de cidade: ruído que morre em 1,4 s, com reflexos no começo
     const sr=AC.sampleRate, len=Math.floor(sr*1.4), b=AC.createBuffer(2,len,sr); for(let c=0;c<2;c++){ const d=b.getChannelData(c); for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3.2)*.6; for(const [t,a] of [[.021,.8],[.047,.55],[.083,.4],[.14,.3]]){ const k=Math.floor((t+c*.004)*sr); if(k<len) d[k]+=a; } }
     const v=AC.createConvolver(); v.buffer=b; const w=AC.createGain(); w.gain.value=.16; v.connect(w); w.connect(master); SND.verb=v; SND.wet=w;
@@ -7361,6 +7434,41 @@ function pvTick(me){ if(!PVU.ok&&!pvInit()) { PVU.ok=-1; return; } if(PVU.ok<0) 
   const pr=P.engine&&P.engine.prop; if(pr) pr.rotation.z+=(me.rpm||0)*.9+.08;
   PVU.R.render(PVU.S,PVU.C); }
 const WHITE1=new THREE.Color(0xffffff);
+
+/* ================= SOM DO LUGAR E DE QUEM JOGA =================
+   · avião dos outros passa a ter motor, com lado, distância e efeito Doppler (antes só o seu avião tinha som);
+   · eco muda com o lugar: rua, dentro de casa, montanha, céu aberto;
+   · explosão colada abafa o ouvido e deixa um zumbido que passa;
+   · volumes separados de armas, motores e ambiente no painel de opções (tecla O). */
+const AUD={v:{arma:1,motor:1,amb:1},lp:null,deaf:0,t:0,room:'rua',fly:[],last:0};
+const AUDCAT={plane:'motor',heli:'motor',car:'motor',skid:'motor',sea:'amb',wind:'amb',birds:'amb',rifle:'arma',smg:'arma',sniper:'arma',pistol:'arma',mg:'arma',rocket:'arma',missile:'arma',boom:'arma',boom2:'arma'};
+const audK=n=>{ const c=AUDCAT[n]; return c?AUD.v[c]:1; };
+{ const s0=smp; smp=function(n,v,r,g){ return s0(n,v*audK(n),r,g); }; const l0=smpSet; smpSet=function(n,g,r){ return l0(n,g*audK(n),r); }; }
+/* filtro do ouvido: entra entre o volume geral e a saída, então vale para tudo */
+{ const i0=sndInit; sndInit=function(){ const was=SND.on; i0.apply(this,arguments); if(was||!SND.on||AUD.lp||!AC||!master) return; try{ const f=AC.createBiquadFilter(); f.type='lowpass'; f.frequency.value=20000; f.Q.value=.4; if(!SND.comp) return; master.disconnect(); master.connect(f); f.connect(SND.comp); AUD.lp=f; }catch(e){} }; }
+{ const b0=sfx.boom; sfx.boom=function(p,sc){ b0.apply(this,arguments); if(!AC||muted||!p||R.phase!=='play'||LIVE.auto) return; const m=R.stage==='live'?LIVE.mode[0]:'', d=camera.position.distanceTo(p), k=(1-d/26)*Math.min(1.2,sc||1); if(m!=='chao'||k<.25) return; if(k>AUD.deaf+.15) tone(3900,3700,.9+k*1.4,'sine',.022*k); AUD.deaf=Math.max(AUD.deaf,Math.min(1,k)); }; }
+/* onde o ouvido está */
+function audRoom(){ const c=camera.position; if(c.y-Math.max(0,terrainH(c.x,c.z))>70) return 'ceu'; for(const h of city.houses) if(h.alive&&h.hx&&h.h&&Math.abs(c.x-CITY.x-h.x)<h.hx-.6&&Math.abs(c.z-CITY.z-h.z)<h.hz-.6&&c.y<ZY(c.x)+h.h-.5) return 'casa';
+  const g=terrainH(c.x,c.z); let up=0; for(let a=0;a<6.283;a+=1.047) if(terrainH(c.x+Math.cos(a)*170,c.z+Math.sin(a)*170)>g+35) up++; return up>1?'serra':Math.abs(c.x-CITY.x)<330&&Math.abs(c.z-CITY.z)<330?'rua':'campo'; }
+const AUDWET={rua:.17,casa:.42,serra:.30,campo:.08,ceu:.035};
+/* dois motores de passagem: os aviões mais perto, sem contar o seu */
+function audFly(dt){ const b=SMP.b.plane; if(!b) return; const F=AUD.fly; if(!F.length){ for(let i=0;i<2;i++){ try{ const s=AC.createBufferSource(), g=AC.createGain(), f=AC.createBiquadFilter(), pn=AC.createStereoPanner?AC.createStereoPanner():null; s.buffer=b; s.loop=true; s.loopStart=.1; s.loopEnd=b.duration-.2; g.gain.value=0; f.type='lowpass'; f.frequency.value=8000; s.connect(f); f.connect(g); if(pn){ g.connect(pn); pn.connect(master); } else g.connect(master); s.start(0,.1+i*.7); F.push({s,g,f,pn,who:null,d:0,dv:0}); }catch(e){ F.push({dead:1}); } } }
+  const on=R.phase==='play'&&!muted&&!paused, c=camera.position, L=[]; if(on) planes.forEach((p,i)=>{ if(!p.alive||p.landState||p.root&&!p.root.visible||(i===0&&!LIVE.auto&&LIVE.mode[0]==='aviao')) return; const d=c.distanceTo(p.pos); if(d<700) L.push([d,p]); }); L.sort((a,b)=>a[0]-b[0]);
+  const near=L.slice(0,2).map(e=>e[1]), t=AC.currentTime, own=R.stage!=='live'||LIVE.mode[0]!=='chao'?.55:1;
+  /* quem já tocava continua no mesmo canal; trocar de canal cortaria o som no meio da passagem */
+  for(const q of F) if(q.who&&near.indexOf(q.who)<0) q.who=null; for(const p of near) if(!F.some(q=>q.who===p)){ const q=F.find(q=>!q.who&&!q.dead); if(q){ q.who=p; q.d=c.distanceTo(p.pos); q.dv=0; } }
+  for(const q of F){ if(q.dead) continue; try{ const p=q.who; if(!p){ q.g.gain.setTargetAtTime(0,t,.15); continue; } const d=c.distanceTo(p.pos), v=clamp((d-q.d)/Math.max(.008,dt),-170,170); q.d=d; q.dv+=(v-q.dv)*Math.min(1,dt*7); const k=Math.pow(1-Math.min(1,d/700),2.2);
+    q.g.gain.setTargetAtTime(.42*k*own*AUD.v.motor,t,.06); q.s.playbackRate.setTargetAtTime(clamp(.72+(p.throttle||.5)*.42,.6,1.2)*clamp(340/(340+q.dv),.68,1.6),t,.05); q.f.frequency.setTargetAtTime(clamp(11000/(1+d/90),900,11000),t,.1);
+    if(q.pn){ _sdr.set(1,0,0).applyQuaternion(camera.quaternion); q.pn.pan.setTargetAtTime(clamp(_sdv.subVectors(p.pos,c).dot(_sdr)/Math.max(d,1),-1,1)*.85,t,.05); } }catch(e){} } }
+{ const u0=updateCamera; updateCamera=function(dt){ u0.apply(this,arguments); if(!AC||!SND.on||!master) return; const n=performance.now(), rd=clamp((n-AUD.last)/1000,.004,.1); AUD.last=n; audFly(rd); AUD.deaf=Math.max(0,AUD.deaf-rd*.42);
+    if(AUD.lp){ try{ const t=AC.currentTime; AUD.lp.frequency.setTargetAtTime(AUD.deaf>.02?Math.max(420,20000*Math.pow(1-AUD.deaf,3.2)):20000,t,.05); }catch(e){} }
+    if(n>AUD.t){ AUD.t=n+300; AUD.room=audRoom(); if(SND.wet) try{ SND.wet.gain.setTargetAtTime(AUDWET[AUD.room],AC.currentTime,.35); }catch(e){} } }; }
+/* três volumes no painel de opções */
+{ const s0=optSave; optSave=function(){ s0(); try{ const o=JSON.parse(localStorage.getItem('dogfight_opt')||'{}'); o.aud=AUD.v; localStorage.setItem('dogfight_opt',JSON.stringify(o)); }catch(e){} };
+  setTimeout(()=>{ try{ const s=JSON.parse(localStorage.getItem('dogfight_opt')||'null'); if(s&&s.aud) for(const k in AUD.v) if(s.aud[k]>=0&&s.aud[k]<=1.5) AUD.v[k]=s.aud[k]; }catch(e){} },0);
+  const b0=optBuild; optBuild=function(){ const was=OPT.el, d=b0.apply(this,arguments); if(was||!d) return d; const vol=d.querySelector('#oVol'); let ref=vol&&vol.closest('.o'); if(!ref) return d; const L=[['arma','· Armas'],['motor','· Motores'],['amb','· Ambiente']], I=[];
+    L.forEach(([k,n])=>{ const r=document.createElement('div'); r.className='o'; r.innerHTML='<span>'+n+'</span><input type="range" min="0" max="150" step="5"><span></span>'; ref.after(r); ref=r; const i=r.querySelector('input'), v=r.lastElementChild, sh=()=>{ i.value=Math.round(AUD.v[k]*100); v.textContent=i.value+'%'; }; I.push(sh); sh(); i.addEventListener('input',()=>{ AUD.v[k]=+i.value/100; optSave(); sh(); }); });
+    const y0=OPT.sync; OPT.sync=()=>{ if(y0) y0(); I.forEach(f=>f()); }; return d; }; }
 /* ================= bomba ================= */
 const bombs=[], BOMBG=26, ARM_R=650, ARM_T=7;
 const bombGeo=new THREE.SphereGeometry(1,10,8), bombMat=new THREE.MeshStandardMaterial({color:0x2a2d31,metalness:.6,roughness:.5});
@@ -8064,7 +8172,7 @@ function updateCamera(dt){
   water.position.set(Math.round(camera.position.x/TILE)*TILE,0,Math.round(camera.position.z/TILE)*TILE);
   { const ml=melCam, sz=ml?55:110; if(sun.shadow.camera.right!==sz){ Object.assign(sun.shadow.camera,{left:-sz,right:sz,top:sz,bottom:-sz}); sun.shadow.camera.updateProjectionMatrix(); }
     const ff=ml?6200:7500; if(scene.fog.far!==ff) scene.fog.far=ff; scene.fog.near=NIGHT.v; }
-  sun.position.set(focus.x+skyU.sunDir.value.x*200,focus.y+skyU.sunDir.value.y*200,focus.z+skyU.sunDir.value.z*200); sun.target.position.copy(focus);
+  sun.position.set(focus.x+skyU.sunDir.value.x*200,focus.y+skyU.sunDir.value.y*200,focus.z+skyU.sunDir.value.z*200); sun.target.position.copy(focus); SFAR.f.copy(focus); sfarAim();
   const px=renderer.domElement.height/(2*Math.tan(camera.fov*Math.PI/360)); smokeS.mat.uniforms.scale.value=px; fireS.mat.uniforms.scale.value=px;
 }
 

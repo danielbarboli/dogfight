@@ -813,7 +813,7 @@ function meleeUpdate(dt){
   if(hitMarkT>0) hitMarkT-=dt; if(dmgDirT>0) dmgDirT-=dt;
   if(splat>0) splat=Math.max(0,splat-dt*.35); const bs=$('bsplat'); if(bs) bs.style.opacity=(splat*.9).toFixed(3);
   // mira dinâmica e indicador de dano
-  const ch=$('xhair'); if(ch){ const on=me.alive&&R.phase==='play'&&(mcam.fp||R.stage==='live'); ch.style.display=on?'block':'none'; if(on){ if(mcam.fp&&ch.style.left){ ch.style.left=''; ch.style.top=''; ch.style.opacity=1; } if(ch._ads!==me.scoped){ ch._ads=me.scoped; ch.classList.toggle('ads',!!me.scoped); } const gap=6+me.spreadNow()*900; if(ch.style.setProperty) ch.style.setProperty('--gap',Math.min(60,gap).toFixed(1)+'px'); ch.className=hitMarkT>0?(hitHead?'hit head':'hit'):''; } }
+  const ch=$('xhair'); if(ch){ const on=me.alive&&R.phase==='play'&&(mcam.fp||R.stage==='live'); ch.style.display=on?'block':'none'; if(on){ if(mcam.fp&&ch.style.left){ ch.style.left=''; ch.style.top=''; ch.style.opacity=1; } if(ch._ads!==me.scoped){ ch._ads=me.scoped; ch.classList.toggle('ads',!!me.scoped); } const gap=Math.max(4,me.spreadNow()*innerHeight/2/Math.tan(camera.fov*Math.PI/360)); /* a abertura da mira é o espalhamento de verdade, em qualquer tela e zoom */ if(ch.style.setProperty) ch.style.setProperty('--gap',Math.min(innerHeight*.16,gap).toFixed(1)+'px'); ch.className=hitMarkT>0?(hitHead?'hit head':'hit'):''; } }
   const sc=$('scope2'); if(sc) sc.style.display='none';
   const dd=$('dmgdir'); if(dd){ dd.style.opacity=dmgDirT>0?Math.min(1,dmgDirT):0; dd.style.transform='translate(-50%,-50%) rotate('+(-dmgDirA)+'rad)'; }
   const mc=$('mcross'); if(mc) mc.style.display='none';
@@ -964,7 +964,8 @@ function buildArenaProps(){
     const c=Math.abs(Math.cos(ry)), s=Math.abs(Math.sin(ry));
     void c; void s; colR(x,z,L/2,W/2,ry,up||0,H+(up||0)); contAdd(x,gy+H/2+(up||0),z,ry,contM.indexOf(m2),COL[COL.length-1],PLAT[PLAT.length-1]); return H+(up||0); };
   const wall=(x,z,len,ax,h,gap)=>{ const n=gap?2:1;
-    for(let i=0;i<n;i++){ const sub=gap?(len-gap)/2:len, off=gap?(i?1:-1)*(gap+sub)/2:0;
+    for(let i=0;i<n;i++){ let sub=gap?(len-gap)/2:len, off=gap?(i?1:-1)*(gap+sub)/2:0;
+      { /* o muro não pode nascer dentro de casa: fica só com o maior trecho livre, e some se sobrar menos de 5 m */ const fr=t=>{ const wx=(ax==='x'?x+t:x)-CITY.x, wz=(ax==='x'?z:z+t)-CITY.z; return !city.houses.some(h=>h.hx&&h.hz&&(wx+CITY.x<330)===(h.x+CITY.x<330)&&Math.abs(wx-h.x)<h.hx+1.7&&Math.abs(wz-h.z)<h.hz+1.7); }; let b0=0,b1=0,s0=null; for(let t=off-sub/2;t<=off+sub/2+.01;t+=.5){ if(fr(t)){ if(s0===null) s0=t; if(t-s0>b1-b0){ b0=s0; b1=t; } } else s0=null; } if(b1-b0<sub-.6){ if(b1-b0<5) continue; sub=b1-b0; off=(b0+b1)/2; } }
       const px=ax==='x'?x+off:x, pz=ax==='x'?z:z+off, hx=ax==='x'?sub/2:1.1, hz=ax==='x'?1.1:sub/2;
       col(px,pz,hx+.12,hz+.12,h+.45,true); WLIST.push({x:px,z:pz,hx,hz,h,ax,gy,o:COL[COL.length-1],p:PLAT[PLAT.length-1]}); } }; const WLIST=[];
   const tower=(x,z)=>{ // andaime de dois níveis para sniper

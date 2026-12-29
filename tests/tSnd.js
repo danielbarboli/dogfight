@@ -8,5 +8,6 @@ T.newMatch('A'); step(5); T.startRound(); step(5); T.LIVE.auto=false; T.setMode(
 chk('compressor e eco ligados',made.comp===1&&made.conv===1,JSON.stringify(made));
 const F=T.fighters[0]; const n0=made.pan||0; T.sfx.boom(F.pos.clone().add(new T.THREE.Vector3(200,0,120)),1); chk('explosão longe ganha lado, atraso e eco',(made.pan||0)>n0&&made.delay>0);
 chk('amostras gravadas decodificadas',made.dec>=25,made.dec); { const m0=made.smp||0; T.sfx.boom(F.pos.clone(),1); T.sfx.hit(F.pos.clone()); T.sfx.crunch(F.pos.clone()); chk('explosão, impacto e batida usam as amostras',(made.smp||0)>=m0+2,(made.smp||0)-m0); }
-T.LIVE.auto=true; step(60*25); chk('laços de ambiente e motor ligados',(made.loop||0)>=2,made.loop); chk('partida de bots com som não dá erro',errs.length===0,errs[0]);
+{ const w=T.AUD; chk('volumes separados por tipo',!!w&&w.v.arma===1&&w.v.motor===1&&w.v.amb===1); T.LIVE.auto=false; T.camera.position.copy(F.pos); w.deaf=0; T.sfx.boom(T.camera.position.clone(),1); chk('explosão colada abafa o ouvido',w.deaf>.5,w.deaf); step(60*4); chk('lugar do ouvido reconhecido',['rua','casa','serra','campo','ceu'].includes(w.room),w.room); }
+T.LIVE.auto=true; step(60*25); chk('laços de ambiente e motor ligados',(made.loop||0)>=2,made.loop); chk('avião dos outros com motor',T.AUD.fly.length===2&&!T.AUD.fly[0].dead); chk('partida de bots com som não dá erro',errs.length===0,errs[0]);
 console.log('OK',ok,'· falhas',bad,'· erros',errs.length);

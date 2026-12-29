@@ -385,11 +385,55 @@ function resetCity(){
   city.people.forEach(q=>{ q.x=q.hx; q.z=q.hz; q.y=.3; q.vx=q.vz=q.vy=0; q.mode='walk'; q.g.rotation.set(0,0,0); q.g.position.set(q.x,q.y,q.z); });
 }
 /* casas inteiras moram em malhas únicas por material; quando uma cai, o pedaço dela some do lote e a casa solta assume a queda */
-function batchCity(){ for(const [G,F,C] of [[city.g,h=>cityG(h)===city.g&&!h.bas,[0,20,0,310]],[city.g,h=>cityG(h)===city.g&&h.bas,[BASEA.x-CITY.x,15,BASEA.z-CITY.z,260]],[city.g2,h=>cityG(h)===city.g2,[ALTO.x-CITY.x,20,ALTO.z-CITY.z,260]]]) batchZone(G,city.houses.filter(F),C); city.houses.forEach(h=>{ h.on=true; h.g.visible=false; }); houseTight(); }
+function batchCity(){ aoBuild(); for(const [G,F,C] of [[city.g,h=>cityG(h)===city.g&&!h.bas,[0,20,0,310]],[city.g,h=>cityG(h)===city.g&&h.bas,[BASEA.x-CITY.x,15,BASEA.z-CITY.z,260]],[city.g2,h=>cityG(h)===city.g2,[ALTO.x-CITY.x,20,ALTO.z-CITY.z,260]]]) batchZone(G,city.houses.filter(F),C); city.houses.forEach(h=>{ h.on=true; h.g.visible=false; }); houseTight(); AOV.g=null; /* 44 MB que só serviam para assar */ }
+/* ================= oclusão de ambiente assada (custo zero em jogo) =================
+   A cidade é geometria estática fundida, então dá para calcular UMA VEZ, no carregamento, o escurecimento de quina e
+   de base e guardar na cor do vértice. Em jogo não custa nada: a conta de luz é a mesma de sempre, só que a cor já
+   chega escura onde a parede encosta em outra parede ou no chão. É o que faltava nos prints: tudo tinha a mesma luz.
+   Grade de ocupação de 2,5 m, encolhida 1,8 m para dentro de cada casa (senão a própria parede se tapa), e cinco
+   raios curtos por vértice no hemisfério da normal. */
+const AOV={cs:2.5,g:null,nx:0,ny:0,nz:0,x0:0,y0:0,z0:0,ms:0,nv:0};
+function aoBuild(){
+  const HS=city.houses.filter(h=>h.hx>0&&h.hz>0&&h.h>0); if(!HS.length) return false;
+  let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9,y1=-1e9;
+  for(const h of HS){ const X=CITY.x+h.x, Z=CITY.z+h.z;
+    if(X-h.hx<x0) x0=X-h.hx; if(X+h.hx>x1) x1=X+h.hx; if(Z-h.hz<z0) z0=Z-h.hz; if(Z+h.hz>z1) z1=Z+h.hz; if(ZY(X)+h.h>y1) y1=ZY(X)+h.h; }
+  const cs=AOV.cs; x0-=6; z0-=6; x1+=6; z1+=6; const y0=Math.min(ALTO.y,CITY.y)-3;
+  const nx=AOV.nx=Math.ceil((x1-x0)/cs), nz=AOV.nz=Math.ceil((z1-z0)/cs), ny=AOV.ny=Math.ceil((y1+5-y0)/cs);
+  AOV.x0=x0; AOV.y0=y0; AOV.z0=z0; const g=AOV.g=new Uint8Array(nx*ny*nz);
+  for(const h of HS){ const X=CITY.x+h.x, Z=CITY.z+h.z, gy=ZY(X), ix=Math.max(h.hx-1.8,h.hx*.35), iz=Math.max(h.hz-1.8,h.hz*.35);
+    const i0=Math.max(0,Math.ceil((X-ix-x0)/cs)), i1=Math.min(nx-1,Math.floor((X+ix-x0)/cs)),
+          k0=Math.max(0,Math.ceil((Z-iz-z0)/cs)), k1=Math.min(nz-1,Math.floor((Z+iz-z0)/cs)),
+          j0=Math.max(0,Math.ceil((gy-y0)/cs)),    j1=Math.min(ny-1,Math.floor((gy+h.h-1.2-y0)/cs));
+    for(let j=j0;j<=j1;j++) for(let k=k0;k<=k1;k++){ const o=(j*nz+k)*nx; for(let i=i0;i<=i1;i++) g[o+i]=1; } }
+  return true;
+}
+const AOD=[[0,1,0],[.72,.70,0],[-.72,.70,0],[0,.70,.72],[0,.70,-.72]], AOT=[1.6,3.6,6.4], AOW=[1,.58,.26];
+function aoSolid(x,y,z){ if(y<ZY(x)+.3) return 1;
+  const i=(x-AOV.x0)/AOV.cs|0, j=(y-AOV.y0)/AOV.cs|0, k=(z-AOV.z0)/AOV.cs|0;
+  if(i<0||j<0||k<0||i>=AOV.nx||j>=AOV.ny||k>=AOV.nz) return 0;
+  return AOV.g[(j*AOV.nz+k)*AOV.nx+i]; }
+/* P, N em coordenadas do mundo; C é multiplicado no lugar */
+function aoBake(P,N,C,n,O){ const t0=performance.now(), Ox=O?O.x:0, Oy=O?O.y:0, Oz=O?O.z:0;
+  let ux,uy,uz,tx,ty,tz,bx,by,bz;
+  for(let v=0;v<n;v++){ const d=v*3, px=P[d]+Ox,py=P[d+1]+Oy,pz=P[d+2]+Oz, nx=N[d],ny=N[d+1],nz=N[d+2];
+    if(Math.abs(ny)>.9){ ux=1; uy=0; uz=0; } else { ux=0; uy=1; uz=0; }
+    tx=ny*uz-nz*uy; ty=nz*ux-nx*uz; tz=nx*uy-ny*ux; const tl=Math.hypot(tx,ty,tz)||1; tx/=tl; ty/=tl; tz/=tl;
+    bx=ny*tz-nz*ty; by=nz*tx-nx*tz; bz=nx*ty-ny*tx;
+    let occ=0;
+    for(let r=0;r<5;r++){ const a=AOD[r][0], b=AOD[r][1], c=AOD[r][2],
+        dx=nx*b+tx*a+bx*c, dy=ny*b+ty*a+by*c, dz=nz*b+tz*a+bz*c;
+      for(let s=0;s<3;s++){ const t=AOT[s]; if(aoSolid(px+dx*t,py+dy*t+.05,pz+dz*t)){ occ+=AOW[s]; break; } } }
+    const gy=ZY(px), base=.60+.40*Math.min(1,Math.max(0,(py-gy)/3.4)), ao=base*(1-occ*.115);
+    C[d]*=ao; C[d+1]*=ao; C[d+2]*=ao; }
+  AOV.ms+=performance.now()-t0; AOV.nv+=n; }
+const AOMAT=new Map();
+function aoMat(m){ let c=AOMAT.get(m); if(!c){ c=m.clone(); c.vertexColors=true; c.userData=Object.assign({},m.userData); AOMAT.set(m,c); } return c; }
 function batchZone(G0,HS,CS){ G0.updateMatrixWorld(true); const by=new Map(), inv=new THREE.Matrix4().copy(G0.matrixWorld).invert(), M=new THREE.Matrix4(), nm=new THREE.Matrix3(), v=new V3();
   HS.forEach(h=>{ h.segs=[]; h.g.updateMatrixWorld(true); h.g.traverse(o=>{ if(!o.isMesh||!o.visible||!o.geometry.attributes.position||Array.isArray(o.material)) return; let b=by.get(o.material); if(!b) by.set(o.material,b={L:[],n:0}); const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry; b.L.push({h,g,m:M.multiplyMatrices(inv,o.matrixWorld).clone(),o:b.n}); b.n+=g.attributes.position.count; }); });
-  by.forEach((b,mat)=>{ const n=b.n, P=new Float32Array(n*3), N=new Float32Array(n*3), U=mat.map?new Float32Array(n*2):null, C=mat.vertexColors?new Float32Array(n*3).fill(1):null, geo=new THREE.BufferGeometry(); b.L.forEach(e=>{ const a=e.g.attributes, c=a.position.count; nm.getNormalMatrix(e.m); for(let i=0;i<c;i++){ const d=(e.o+i)*3; v.fromBufferAttribute(a.position,i).applyMatrix4(e.m); P[d]=v.x; P[d+1]=v.y; P[d+2]=v.z; v.fromBufferAttribute(a.normal,i).applyMatrix3(nm).normalize(); N[d]=v.x; N[d+1]=v.y; N[d+2]=v.z; } if(U&&a.uv) for(let i=0;i<c;i++){ U[(e.o+i)*2]=a.uv.getX(i); U[(e.o+i)*2+1]=a.uv.getY(i); } if(C&&a.color) for(let i=0;i<c;i++){ C[(e.o+i)*3]=a.color.getX(i); C[(e.o+i)*3+1]=a.color.getY(i); C[(e.o+i)*3+2]=a.color.getZ(i); }
+  by.forEach((b,mat)=>{ const n=b.n, P=new Float32Array(n*3), N=new Float32Array(n*3), U=mat.map?new Float32Array(n*2):null, C=new Float32Array(n*3).fill(1), geo=new THREE.BufferGeometry(); b.L.forEach(e=>{ const a=e.g.attributes, c=a.position.count; nm.getNormalMatrix(e.m); for(let i=0;i<c;i++){ const d=(e.o+i)*3; v.fromBufferAttribute(a.position,i).applyMatrix4(e.m); P[d]=v.x; P[d+1]=v.y; P[d+2]=v.z; v.fromBufferAttribute(a.normal,i).applyMatrix3(nm).normalize(); N[d]=v.x; N[d+1]=v.y; N[d+2]=v.z; } if(U&&a.uv) for(let i=0;i<c;i++){ U[(e.o+i)*2]=a.uv.getX(i); U[(e.o+i)*2+1]=a.uv.getY(i); } if(C&&a.color) for(let i=0;i<c;i++){ C[(e.o+i)*3]=a.color.getX(i); C[(e.o+i)*3+1]=a.color.getY(i); C[(e.o+i)*3+2]=a.color.getZ(i); }
       e.h.segs.push({geo,mat,a:e.o*3,b:(e.o+c)*3,src:P.slice(e.o*3,(e.o+c)*3)}); });
+    if(AOV.g) aoBake(P,N,C,n,G0.position); if(!mat.vertexColors) mat=aoMat(mat);
     geo.setAttribute('position',new THREE.BufferAttribute(P,3)); geo.setAttribute('normal',new THREE.BufferAttribute(N,3)); if(U) geo.setAttribute('uv',new THREE.BufferAttribute(U,2)); if(C) geo.setAttribute('color',new THREE.BufferAttribute(C,3)); geo.boundingSphere=new THREE.Sphere(new V3(CS[0],CS[1],CS[2]),CS[3]); const me=new THREE.Mesh(geo,mat); me.userData.lote=true; /* lote de casas: nunca pode ser refundido por flatCity, senão o pedaço da casa caída continua desenhado na cópia */ me.castShadow=me.receiveShadow=true; G0.add(me); me.updateMatrixWorld(true);
     if(mat===HDM){ (city.detM||(city.detM=[])).push(me); } /* o relevo das casas é só para quem está perto e no chão: de cima não se vê e custava 2% dos triângulos */ });
 }

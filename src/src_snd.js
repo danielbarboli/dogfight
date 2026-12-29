@@ -2,7 +2,7 @@
 const SND={on:false,in:null,verb:null,wet:null,amb:null,t:0,bird:0,wh:0};
 function sndInit(){ if(SND.on||!AC||!master) return; SND.on=true;
   try{ const comp=AC.createDynamicsCompressor(); comp.threshold.value=-16; comp.knee.value=12; comp.ratio.value=5; comp.attack.value=.004; comp.release.value=.22;
-    master.disconnect(); master.connect(comp); comp.connect(AC.destination);
+    SND.comp=comp; master.disconnect(); master.connect(comp); comp.connect(AC.destination);
     // eco curto de cidade: ruído que morre em 1,4 s, com reflexos no começo
     const sr=AC.sampleRate, len=Math.floor(sr*1.4), b=AC.createBuffer(2,len,sr); for(let c=0;c<2;c++){ const d=b.getChannelData(c); for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3.2)*.6; for(const [t,a] of [[.021,.8],[.047,.55],[.083,.4],[.14,.3]]){ const k=Math.floor((t+c*.004)*sr); if(k<len) d[k]+=a; } }
     const v=AC.createConvolver(); v.buffer=b; const w=AC.createGain(); w.gain.value=.16; v.connect(w); w.connect(master); SND.verb=v; SND.wet=w;
