@@ -337,7 +337,7 @@ function liveBotBuy(i){ const F=fighters[i], P=planes[i]; let m=P.money;
   F.items=F.items||{}; if(!F.items.armor&&m>=650){ F.items.armor=true; m-=650; } if(!F.items.helmet&&m>=900){ F.items.helmet=true; m-=350; } if(P.team==='D'&&!F.items.kit&&m>=1000){ F.items.kit=true; m-=400; }
   P.money=m; if(LIVE.veh[i]==='heli'){ const H=helis[i]; H.items=H.items||{}; HSHOP.slice().sort(()=>Math.random()-.5).forEach(it=>{ if(!H.items[it.k]&&P.money>=it.price){ P.money-=it.price; H.items[it.k]=true; } }); } else botBuy(P); }
 function liveKeepGear(){ for(let i=0;i<planes.length;i++){ if(personAlive(i)) continue; const F=fighters[i]; F.weapon='pistola'; F.buyW=null; F.items={}; planes[i].items={}; planes[i].utils=[]; helis[i].items={}; } }
-function liveResetGear(){ for(let i=0;i<planes.length;i++){ fighters[i].weapon='pistola'; fighters[i].buyW=null; fighters[i].items={}; planes[i].items={}; planes[i].utils=[]; helis[i].items={}; planes[i].money=3000; } }
+function liveResetGear(){ for(let i=0;i<planes.length;i++){ fighters[i].weapon='pistola'; fighters[i].buyW=null; fighters[i].items={}; planes[i].items={}; planes[i].utils=[]; helis[i].items={}; planes[i].money=3000; planes[i].ls=0; } }
 /* ---------- comandos do jogador que valem em qualquer modo ---------- */
 function livePlayerHolds(dt){
   LIVE.ePrompt=''; if(LIVE.auto||R.phase!=='play') return;
@@ -360,7 +360,8 @@ function livePlayerHolds(dt){
     else LIVE.ePrompt=LIVE.panelSeen?'':'Compre no <b>PAINEL</b> ao lado da torre, depois vá ao seu avião'; }
   else if(m==='aviao'&&player.alive&&player.landState==='cold'){ act='engine'; LIVE.ePrompt='Segure <b>E</b> para ligar o motor'; }
   else if(m==='chao'&&F.alive){ const nearBomb=player.team==='D'&&C4.on&&C4.state==='armed'&&F.pos.distanceTo(C4.pos)<6.5, planting=BOMB.state==='carried'&&BOMB.holder===0&&nearSiteOK(F);
-    if(!nearBomb&&!planting){ const k=padNear(F,16); if(k>=0){ if(BOMB.holder===0&&BOMB.state==='carried') LIVE.ePrompt='Quem leva a bomba não pode pilotar'; else { act='heli'; LIVE.ePrompt='Segure <b>E</b> para entrar no helicóptero'; } } } }
+    if(!nearBomb&&!planting){ const k=padNear(F,16); if(k>=0){ if(BOMB.holder===0&&BOMB.state==='carried') LIVE.ePrompt='Quem leva a bomba não pode pilotar'; else { act='heli'; LIVE.ePrompt='Segure <b>E</b> para entrar no helicóptero'; } } } else if(nearBomb) LIVE.ePrompt='Segure <b>E</b> para desarmar a bomba'; }
+  else if(m==='saltando'&&F.jumping&&F.jumping.torn&&!F.jumping.res) LIVE.ePrompt='<b>ESPAÇO</b> abre o paraquedas reserva';
   else if(m==='heli'&&helis[0].alive&&helis[0].landed&&cityDist(helis[0].pos)<CITY_R+40){ act='exit'; LIVE.ePrompt='Segure <b>E</b> para sair do helicóptero'; }
   else if(m==='heli'&&helis[0].alive&&(keys.KeyJ||(!helis[0].landed&&(cityDist(helis[0].pos)<520||hpFrac(helis[0])<.35)))) LIVE.ePrompt='Segure <b>J</b> para saltar de paraquedas';
   else if(m==='aviao'&&player.alive&&!player.landState&&(keys.KeyJ||cityDist(player.pos)<800||hpFrac(player)<.35)) LIVE.ePrompt='Segure <b>J</b> para saltar';
@@ -889,7 +890,7 @@ function liveMoveInput(me,dt){
 function liveTPCamera(f,dt){
   if(TPC.init!==f.g&&f!==fighters[0]){ /* assistindo outro: a câmera segue o olhar dele */ TPC.yaw+=angTo(f.yaw-TPC.yaw)*Math.min(1,dt*3); }
   const me=fighters[0], aim=f===me&&f.alive&&!!(mouse.right||me.scoped); TPC.aimK+=((aim?1:0)-TPC.aimK)*Math.min(1,dt*9);
-  const k=TPC.aimK, dist=(f.car?22:f.alive?15-(f.scoped?6.6:6)*k:20)*(f.deck?.74:1), side=2.5+(f.scoped?.35:.7)*k, cp=Math.cos(TPC.p), fx=Math.sin(TPC.yaw)*cp, fy=Math.sin(TPC.p), fz=Math.cos(TPC.yaw)*cp;
+  const k=TPC.aimK, dist=(f.car?22:f.alive?15-(f.scoped?6.6:6)*k:20)*(f.deck?.74:1), side=f.car?2.5:3.2-(f.scoped?.35:0)*k, cp=Math.cos(TPC.p), fx=Math.sin(TPC.yaw)*cp, fy=Math.sin(TPC.p), fz=Math.cos(TPC.yaw)*cp;
   const rx=-Math.cos(TPC.yaw), rz=Math.sin(TPC.yaw);
   const piv=_tc1.set(f.pos.x,f.pos.y+(6.4-k*.4)*(f.sz||1),f.pos.z); // o ombro só sai para o lado até onde não há parede
   { let sd=side; if(!f.deck){ CAMR=true; const w=rayWorld(piv,_tc4.set(rx,0,rz),side+1); CAMR=false; if(w.hit&&w.hit!=='ground') sd=Math.max(0,w.t-1); } piv.x+=rx*sd; piv.z+=rz*sd; }
@@ -908,6 +909,7 @@ function liveTPCamera(f,dt){
     /* espremida: sobe um pouco para olhar por cima da cabeça em vez de colar no capacete */ const sq=clamp(1-TPC.d/Math.max(1,dist),0,1); if(sq>.18&&!f.car&&!f.deck) want.y+=(sq-.18)*2.8; }
   if(!TPC.pos||TPC.pos.distanceTo(want)>40) TPC.pos=want.clone(); TPC.pos.lerp(want,1-Math.exp(-14*dt));
   if(!f.deck){ _tc4.subVectors(TPC.pos,piv); const L=_tc4.length(); if(L>.3){ _tc4.multiplyScalar(1/L); CAMR=true; const w=rayWorld(piv,_tc4,L+.3); CAMR=false; if(w.hit&&w.hit!=='ground'&&w.t-.45<L) TPC.pos.copy(piv).addScaledVector(_tc4,Math.max(.2,w.t-.45)); } } // nem no meio do movimento suave ela atravessa
+  if(!f.deck){ const P=TPC.pos, L=mvNear(P.x,P.z); if(L) for(const o of L){ if(o.r||o.y1<P.y-.6||o.y0>P.y+.6||o.house&&(!o.house.alive||wOpen(o.house))) continue; if(mvBox(P.x,P.z,.6,o)&&MHIT.d<=.6){ P.x+=MHIT.nx*MHIT.d; P.z+=MHIT.nz*MHIT.d; } } }
   camera.position.copy(TPC.pos); camHide(f,Math.hypot(TPC.pos.x-f.pos.x,TPC.pos.y-f.pos.y-4.3,TPC.pos.z-f.pos.z));
   // olha sempre na direção exata do mouse (fx,fy,fz), a partir da própria posição (já suavizada) da câmera —
   // antes mirava a partir do "piv" (sem suavização), o que descolava o olhar da posição real da câmera a cada frame

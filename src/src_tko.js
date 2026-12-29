@@ -118,27 +118,39 @@ addEventListener('keydown',e=>{ if(e.code==='KeyO'&&!e.repeat&&!(e.target&&/INPU
    próprio feito pela mesma fábrica do avião de verdade: materiais separados, então dá para pintar a parte
    machucada sem encostar no avião que o jogador pilota. O modelo copia a inclinação real, então o painel
    serve de horizonte artificial e de estado de dano ao mesmo tempo. */
-const PVU={ok:0,t:0,R:null,S:null,C:null,g:null,P:null,e:new THREE.Euler(),q:new THREE.Quaternion(),c:new THREE.Color()};
+const PVU={ok:0,t:0,R:null,S:null,C:null,g:null,P:null,team:'',e:new THREE.Euler(),q:new THREE.Quaternion(),c:new THREE.Color(),st:{},sm:[],shk:0,n:0,last:0,v:new THREE.Vector3()};
+const PVW=172, PVH=132;
+function pvBuild(team){ const g=PVU.g; while(g.children.length) g.remove(g.children[0]); const P=buildParts(TEAMCOL[team]); PVU.st={}; for(const k in P){ g.add(P[k].group); PVU.st[k]={p0:P[k].group.position.clone(),f:1,hit:0,out:0,vx:0}; } PVU.P=P; PVU.team=team; }
 function pvInit(){ const cv=document.getElementById('pcv'); if(!cv||typeof buildParts!=='function') return false;
   const R=new THREE.WebGLRenderer({canvas:cv,alpha:true,antialias:true,powerPreference:'low-power'});
-  R.setPixelRatio(Math.min(2,devicePixelRatio||1)); R.setSize(126,106,false); R.outputEncoding=THREE.sRGBEncoding; R.toneMapping=THREE.ACESFilmicToneMapping; R.toneMappingExposure=1.15;
-  const S=new THREE.Scene(), C=new THREE.PerspectiveCamera(30,126/106,1,120);
-  C.position.set(0,7.2,17.6); C.lookAt(0,.1,-.2);
-  S.add(new THREE.HemisphereLight(0xcfe6ff,0x20252c,.85));
-  const d=new THREE.DirectionalLight(0xfff2d8,1.5); d.position.set(4,7,6); S.add(d);
-  const d2=new THREE.DirectionalLight(0x7fb0ff,.6); d2.position.set(-5,1,-4); S.add(d2);
-  const g=new THREE.Group(); const P=buildParts(TEAMCOL[player&&player.team==='D'?'D':'A']);
-  for(const k in P) g.add(P[k].group); g.scale.setScalar(.88); g.position.set(0,.2,.4); S.add(g);
-  PVU.R=R; PVU.S=S; PVU.C=C; PVU.g=g; PVU.P=P; PVU.ok=1; return true; }
+  R.setPixelRatio(Math.min(2,Math.max(1.5,devicePixelRatio||1))); R.setSize(PVW,PVH,false); R.outputEncoding=THREE.sRGBEncoding; R.toneMapping=THREE.ACESFilmicToneMapping; R.toneMappingExposure=1.05;
+  const S=new THREE.Scene(), C=new THREE.PerspectiveCamera(28,PVW/PVH,1,120);
+  C.position.set(0,6.6,18.4); C.lookAt(0,.1,-.2);
+  /* luz de estúdio: principal quente de cima, contraluz fria forte que recorta a silhueta contra a cidade */
+  S.add(new THREE.HemisphereLight(0xdcecff,0x2a2622,.8));
+  const d=new THREE.DirectionalLight(0xfff0d4,1.7); d.position.set(5,9,7); S.add(d);
+  const d2=new THREE.DirectionalLight(0x9cc8ff,1.05); d2.position.set(-6,4,-9); S.add(d2);
+  const g=PVU.g=new THREE.Group(); g.scale.setScalar(.9); g.position.set(0,.2,.4); S.add(g);
+  { const c=document.createElement('canvas'); c.width=c.height=64; const x=c.getContext('2d'), G=x.createRadialGradient(32,32,2,32,32,31); G.addColorStop(0,'rgba(255,255,255,.85)'); G.addColorStop(.5,'rgba(255,255,255,.38)'); G.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=G; x.fillRect(0,0,64,64); const t=new THREE.CanvasTexture(c);
+    for(let i=0;i<14;i++){ const m=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false,opacity:0})); m.visible=false; S.add(m); PVU.sm.push({m,t:9,x:0,y:0,z:0,k:0}); } }
+  PVU.R=R; PVU.S=S; PVU.C=C; PVU.ok=1; return true; }
+/* fumaça ou fogo saindo da parte ferida: a mesma leitura de quem olha o avião de verdade */
+function pvPuff(k,fire){ const q=PVU.sm.find(q=>q.t>=1); if(!q) return; const v=PVU.v.set(k==='wingL'?-3.4:k==='wingR'?3.4:0,.3,k==='engine'?-2.6:k==='tail'?4:0).applyQuaternion(PVU.g.quaternion).multiplyScalar(.9).add(PVU.g.position); q.t=0; q.x=v.x+(Math.random()-.5)*.4; q.y=v.y; q.z=v.z; q.k=fire?1:0; }
 function pvTick(me){ if(!PVU.ok&&!pvInit()) { PVU.ok=-1; return; } if(PVU.ok<0) return;
-  const P=PVU.P;
-  for(const k in P){ const r=me.parts[k]; if(!r) continue; const f=r.alive?Math.max(0,r.hp/r.max):0, g=P[k].group;
-    g.visible=r.alive; if(!r.alive) continue;
-    /* escurece em vez de avermelhar: tinta vermelha sobre avião vermelho não lia nada, e queimado lê em qualquer pintura */
-    const c=PVU.c.setHex(0x241e1b), k2=f>.8?0:(1-f)*.92;
-    for(const q of P[k].mats){ if(!q||!q.m) continue; q.m.color.copy(q.base||WHITE1).lerp(c,k2); if(q.m.emissive&&!q.panel){ q.m.emissive.setHex(f<.3?0x4a1008:0x000000); q.m.emissiveIntensity=f<.3?.55+Math.sin(time*7)*.25:0; } } }
-  /* inclinação real sem o rumo: vira horizonte artificial */
-  PVU.e.setFromQuaternion(me.q,'YXZ'); PVU.e.y=0; PVU.q.setFromEuler(PVU.e); PVU.g.quaternion.copy(PVU.q);
-  const pr=P.engine&&P.engine.prop; if(pr) pr.rotation.z+=(me.rpm||0)*.9+.08;
+  const now=performance.now(), dt=Math.min(.06,(now-PVU.last)/1000); if(dt<.028) return; PVU.last=now; /* 30 por segundo basta neste tamanho */
+  const team=me.team==='D'?'D':'A'; if(PVU.team!==team) pvBuild(team); const P=PVU.P;
+  for(const k in P){ const r=me.parts[k], s=PVU.st[k]; if(!r) continue; const f=r.alive?Math.max(0,r.hp/r.max):0, g=P[k].group;
+    if(f<s.f-.004){ s.hit=1; PVU.shk=Math.min(1,PVU.shk+.35+(s.f-f)*2); } if(r.alive&&s.f<=0){ s.out=0; g.position.copy(s.p0); g.rotation.set(0,0,0); g.scale.setScalar(1); } s.f=r.alive?f:0; s.hit=Math.max(0,s.hit-dt*3.2);
+    /* parte arrancada: solta, gira e cai para fora do quadro em vez de sumir de uma vez */
+    if(!r.alive){ if(s.out===0){ s.out=.001; s.vx=(k==='wingL'?-1:k==='wingR'?1:Math.random()-.5)*3; PVU.shk=1; } s.out+=dt; if(s.out<1.5){ g.visible=true; g.position.x=s.p0.x+s.vx*s.out; g.position.y=s.p0.y+1.4*s.out-6*s.out*s.out; g.rotation.z=-s.vx*s.out*.8; g.rotation.x=s.out*1.6; g.scale.setScalar(Math.max(.05,1-s.out*.45)); } else g.visible=false; }
+    else g.visible=true;
+    /* escurece como queimado (vermelho sobre avião vermelho não lia nada); no acerto acende por um instante */
+    const c=PVU.c.setHex(0x0b0807), k2=f>.9?0:Math.min(.9,(1-f)*1.15);
+    for(const q of P[k].mats){ if(!q||!q.m) continue; q.m.color.copy(q.base||WHITE1).lerp(c,k2); if(q.m.emissive){ const low=r.alive&&f<.6?Math.max(0,Math.sin(time*(f<.35?9:5)))*(f<.35?.85:.4):0; /* pisca amarelo: vermelho sobre avião vermelho não aparece */ if(s.hit>0){ q.m.emissive.setHex(0xffb060); q.m.emissiveIntensity=s.hit*.9; } else { q.m.emissive.setHex(low?0xffc400:0x000000); q.m.emissiveIntensity=low; } } }
+    if(r.alive&&f<.55&&Math.random()<dt*(f<.3?11:5)) pvPuff(k,f<.3&&Math.random()<.5); }
+  for(const q of PVU.sm){ if(q.t>=1){ q.m.visible=false; continue; } q.t+=dt*1.15; q.y+=dt*1.5; q.z+=dt*3; const u=q.t, m=q.m; m.visible=true; m.position.set(q.x,q.y,q.z); m.scale.setScalar(.7+u*2.4); m.material.opacity=(1-u)*(q.k?.85:.5); m.material.color.setHex(q.k&&u<.4?0xff8a2a:0x4a4744); }
+  /* inclinação real sem o rumo: horizonte artificial. Segue com uma pequena inércia, e treme quando leva tiro */
+  PVU.shk=Math.max(0,PVU.shk-dt*2.6); PVU.e.setFromQuaternion(me.q,'YXZ'); PVU.e.y=0; const h=PVU.shk*PVU.shk*.16; PVU.e.x+=(Math.random()-.5)*h; PVU.e.z+=(Math.random()-.5)*h*2; PVU.q.setFromEuler(PVU.e); PVU.g.quaternion.slerp(PVU.q,1-Math.exp(-14*dt));
+  const pr=P.engine&&P.engine.prop; if(pr) pr.rotation.z+=(me.rpm||0)*1.6+.16;
   PVU.R.render(PVU.S,PVU.C); }
 const WHITE1=new THREE.Color(0xffffff);

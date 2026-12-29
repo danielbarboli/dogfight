@@ -188,7 +188,7 @@ function updateMissiles(dt){
     m.a+=dt*60; while(m.a>=1){ m.a-=1; smokeS.add(m.pos.x,m.pos.y,m.pos.z,rand(-1,1),rand(-1,1),rand(-1,1),rand(1,1.8),1.2,5,SL0,SL1,.7,.5,.6); }
     pFire(m.pos.x,m.pos.y,m.pos.z,.6,.5);
     let boom=false, hp=null;
-    for(let k=0;k<planes.length;k++){ const q=planes[k]; if(!q.alive||q.team===m.owner.team) continue; if(q.center(_c1).distanceTo(m.pos)<9*q.root.scale.x){ hp=q; break; } }
+    for(let k=0;k<ALLU.length;k++){ const q=ALLU[k]; if(!q.alive||q.team===m.owner.team) continue; if(q.center(_c1).distanceTo(m.pos)<9*q.root.scale.x){ hp=q; break; } }
     if(hp){ const ks=Object.keys(hp.parts).filter(k=>hp.parts[k].alive); const mult=m.owner.isPlayer?1:hp.isPlayer?.35:.9; if(ks.length) hp.hit(hp.parts[pick(ks)],150*mult,m.owner,m.pos); if(hp.alive) hp.hit(hp.parts.body,30*mult,m.owner,m.pos); if(m.owner.isPlayer){ hitFlash=1; popup('MÍSSIL!',m.pos); } boom=true; }
     else if(m.pos.y<Math.max(0,terrainH(m.pos.x,m.pos.z))||m.life<=0) boom=true;
     if(boom){ explode(m.pos.clone(),.8); scene.remove(m.g); missiles.splice(i,1); }
@@ -249,7 +249,7 @@ function baseDefense(dt){
 }
 
 /* ================= IA ================= */
-function nearestEnemy(b,maxD){ let best=null,bd=maxD||1e9; for(let i=0;i<planes.length;i++){ const t=planes[i]; if(!t.alive||t.team===b.team) continue; let d=t.pos.distanceTo(b.pos); if(t.camoT>0&&d>150) continue; if(b.blindT>0&&b.blindOf===t) continue; if(t.landState) d+=600; if(t.hasBomb&&b.team==='D') d-=900; if(t.markT>0) d-=250; if(t.isPlayer&&!t.landState&&R.stage==='live') d-=320; /* no modo partida os bots caçam mais o avião do jogador: você sente que "vêm pra cima de você" no ar */ if(d<bd){ bd=d; best=t; } } for(let i=0;i<helis.length;i++){ const t=helis[i]; if(!t.alive||t.team===b.team) continue; let d=t.pos.distanceTo(b.pos); if(R.stage==='live'&&cityDist(t.pos)>1500) d+=1500; if(d<bd){ bd=d; best=t; } } return best; }
+function nearestEnemy(b,maxD){ let best=null,bd=maxD||1e9; for(let i=0;i<planes.length;i++){ const t=planes[i]; if(!t.alive||t.team===b.team) continue; let d=t.pos.distanceTo(b.pos); if(t.camoT>0&&d>150) continue; if(b.blindT>0&&b.blindOf===t) continue; if(t.landState) d+=600; if(t.hasBomb&&b.team==='D') d-=900; if(t.markT>0) d-=250; if(t.isPlayer&&!t.landState&&R.stage==='live'){ let n=0; for(const q of planes) if(q!==b&&q.alive&&!q.landState&&q.team===b.team&&q.aiTgt===t) n++; d+=n<2?-320:500; } /* no modo partida os bots caçam mais o avião do jogador: você sente que "vêm pra cima de você" no ar */ if(d<bd){ bd=d; best=t; } } for(let i=0;i<helis.length;i++){ const t=helis[i]; if(!t.alive||t.team===b.team) continue; let d=t.pos.distanceTo(b.pos); if(R.stage==='live'&&cityDist(t.pos)>1500) d+=1500; if(d<bd){ bd=d; best=t; } } return best; }
 function travelAlt(b,to,alt){
   const L=Math.hypot(to.x,to.z)||1; let ah=-50; for(let k=1;k<=5;k++) ah=Math.max(ah,terrainH(b.pos.x+to.x/L*150*k,b.pos.z+to.z/L*150*k));
   const want=Math.max(alt,ah+150); to.y=clamp((want-b.pos.y)*2.5,-L*.6,L*.9);
@@ -536,8 +536,8 @@ function hud(dt){
   const mw=missiles.some(m=>m.t===me); $('mwarn').style.opacity=mw&&me.alive?(Math.sin(time*14)>0?1:.25):0; if(mw&&me.alive&&time-(me.beepT||-9)>.45){ me.beepT=time; tone(980,0,.11,'triangle',.045); }
   $('spd').textContent=Math.round(me.speed*3.6); $('alt').textContent=Math.max(0,Math.round(me.pos.y-Math.max(0,terrainH(me.pos.x,me.pos.z)))); $('thr').style.width=(me.throttle*100)+'%'; $('boost').style.width=me.boost+'%';
   if(typeof pvTick==='function') pvTick(me);
-  const ff=me.fuel/me.fuelCap, fb=$('fbar'); if(fb){ fb.style.width=(ff*100).toFixed(1)+'%'; fb.style.background=ff>.35?'#8ee6a0':ff>.15?'#e8a33c':'#d9534f'; }
-  $('repst').textContent=me.landState?(me.landState==='apg'||me.landState==='apgland'?'NA BASE AÉREA':'NO PORTA-AVIÕES'):(hpFrac(me)<.6||ff<.35)?'Pouse no seu PORTA-AVIÕES para consertar':'';
+  const ff=me.fuel/me.fuelCap, fb=$('fbar'); if(fb){ fb.style.width=(ff*100).toFixed(1)+'%'; fb.style.background=ff>.15?'#e8a33c':'#d9534f'; const fw=$('fwrap'), on=ff<.45; if(fw&&fw._on!==on){ fw._on=on; fw.classList.toggle('on',on); } const lb=$('lbar'), lf=hpFrac(me); if(lb){ lb.style.width=(lf*100).toFixed(1)+'%'; lb.style.background=lf>.6?'#8ee6a0':lf>.3?'#e8a33c':'#ff5a4a'; } } /* a barra é a vida do avião; o combustível só aparece quando fica baixo */
+  $('repst').textContent=me.landState?(me.landState==='apg'||me.landState==='apgland'?'NA BASE AÉREA':'NO PORTA-AVIÕES'):(hpFrac(me)<.6||ff<.35)?'⚓ POUSE PARA CONSERTAR':'';
   landPanel(me);
   let ft=''; for(let i=feedList.length-1;i>=0;i--){ const f=feedList[i]; f.t-=dt; if(f.t<=0) feedList.splice(i,1); }
   feedList.forEach(f=>{ ft+='<div class="'+f.cls+'">'+f.txt+'</div>'; }); if($('feed').innerHTML!==ft) $('feed').innerHTML=ft;
@@ -614,7 +614,7 @@ function stageHud(dt){
   feedList.forEach(f=>{ ft+='<div class="'+f.cls+'">'+f.txt+'</div>'; }); if($('feed').innerHTML!==ft) $('feed').innerHTML=ft;
   if(alertT>0){ alertT-=dt; if(alertT<=0) $('alert').classList.remove('show'); }
   vigT=Math.max(0,vigT-dt*1.6); $('vig').style.opacity=vigT; hitFlash=Math.max(0,hitFlash-dt*5); $('hm').style.opacity=hitFlash;
-  marks.forEach(m=>{ m.el.style.display='none'; }); $('stance').style.display='none'; cityMk.style.display='none'; repMk.style.display='none'; bpip.style.display='none'; $('lead').style.display='none'; $('mouse').style.display='none'; $('land').style.display='none'; $('dmgdir').style.opacity=0; $('mwarn').style.opacity=0; $('scope').style.opacity=0;
+  marks.forEach(m=>{ m.el.style.display='none'; }); $('stance').style.display='none'; cityMk.style.display='none'; repMk.style.display='none'; bpip.style.display='none'; $('lead').style.display='none'; $('mouse').style.display='none'; $('land').style.display='none'; if(pMode()==='heli') $('dmgdir').style.opacity=0; /* a pé o arco de onde veio o tiro era apagado no mesmo quadro */ $('mwarn').style.opacity=0; $('scope').style.opacity=0;
   $('lockhint').style.display=!mouse.locked&&!mouse.lockFail&&!(R.stage==='live'&&(LIVE.auto||pMode()==='dead'))?'block':'none';
   const melee=R.stage==='live'?pMode()!=='heli':R.stage==='melee', L=melee?fighters:planes.map((p,i)=>unitAt(i)), me=melee?fighters[0]:helis[0];
   const bar=(lbl,f,alive)=>'<div class="pr'+(alive?'':' lost')+'"><span>'+lbl+'</span><div class="bar"><i style="width:'+Math.round(f*100)+'%;background:'+(f>.6?'var(--green)':f>.3?'var(--amber)':'var(--red)')+'"></i></div></div>';
@@ -893,7 +893,7 @@ function endRound(w,reason){
   if(R.phase!=='play') return;
   setPhase('end'); R.endT=R.si<2?3.6:5.5; R.lastWin=w; R.reason=reason;
   const win=w===player.team; if(win) R.ally++; else R.enemy++;
-  planes.forEach(p=>{ p.money=Math.min(16000,p.money+(p.team===w?3000:1700)); if(R.stage==='air'&&!p.alive){ p.items={}; p.utils=[]; } p.grace=99; }); helis.forEach(h=>{ h.grace=99; }); fighters.forEach(f=>{ if(f.ai) f.ai.t=99; });
+  planes.forEach(p=>{ p.ls=p.team===w?0:(p.ls||0)+1; /* derrota seguida paga mais, como no CS: dá para comprar fuzil e colete no round decisivo */ p.money=Math.min(16000,p.money+(p.team===w?3000:p.ls>1?2900:1700)); if(R.stage==='air'&&!p.alive){ p.items={}; p.utils=[]; } p.grace=99; }); helis.forEach(h=>{ h.grace=99; }); fighters.forEach(f=>{ if(f.ai) f.ai.t=99; });
   const b=$('banner'); b.className='show '+(win?'win':'lose'); $('bnT').textContent=LIVE.auto?(w==='A'?'Terroristas vencem':'Polícia vence'):R.si<2?(win?'Fase vencida':'Fase perdida'):(win?'Round vencido':'Round perdido'); $('bnS').textContent=reason; $('bnSc').textContent=R.ally+' × '+R.enemy;
   { let bj=$('bnJ'); if(!bj){ bj=document.createElement('div'); bj.id='bnJ'; b.appendChild(bj); } bj.innerHTML=R.stage==='live'?podiumHtml():''; }
   if(R.stage==='live') victoryPose(w);

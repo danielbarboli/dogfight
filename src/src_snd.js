@@ -10,11 +10,13 @@ function sndInit(){ if(SND.on||!AC||!master) return; SND.on=true;
 { const i0=initAudio; initAudio=function(){ i0.apply(this,arguments); sndInit(); }; }
 /* toca fn() como se viesse do ponto p: lado, abafado pela distância, atrasado e com mais eco quanto mais longe */
 const _sdr=new V3(), _sdv=new V3();
+const _sdo=new V3();
+function sndWall(p,d){ if(d<6||d>260) return false; _sdo.copy(p); _sdo.y+=3; _sdo.sub(camera.position); const L=_sdo.length(); if(L<6) return false; _sdo.multiplyScalar(1/L); const c0=CAMR; CAMR=true; try{ const w=rayWorld(camera.position,_sdo,L-3); return !!w.hit&&!w.hit.dyn; } finally{ CAMR=c0; } }
 function sndAt(p,fn,wetK){ if(!AC||muted||!SND.on||!p){ fn(); return; }
   const d=camera.position.distanceTo(p); if(d<14&&!wetK){ fn(); return; }
   const m0=master;
   try{ _sdr.set(1,0,0).applyQuaternion(camera.quaternion); _sdv.subVectors(p,camera.position); const side=d>1?clamp(_sdv.dot(_sdr)/d,-1,1):0;
-    const g=AC.createGain(), lp=AC.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=clamp(16000/(1+d/55),700,16000); let out=lp;
+    const g=AC.createGain(), lp=AC.createBiquadFilter(); lp.type='lowpass'; const oc=!(wetK>1)&&sndWall(p,d), fq=clamp(16000/(1+d/55),700,16000); /* atrás de parede: abafado */ lp.frequency.value=oc?Math.max(520,fq*.16):fq; if(oc) g.gain.value=.62; let out=lp;
     g.connect(lp); if(AC.createStereoPanner){ const pn=AC.createStereoPanner(); pn.pan.value=side*.85*Math.min(1,d/25); lp.connect(pn); out=pn; }
     const lag=Math.min(.7,d/900); if(lag>.03&&AC.createDelay){ const dl=AC.createDelay(1); dl.delayTime.value=lag; out.connect(dl); out=dl; }
     out.connect(m0); if(SND.verb){ const s=AC.createGain(); s.gain.value=clamp(.25+d/260,.25,1.4)*(wetK||1); out.connect(s); s.connect(SND.verb); }

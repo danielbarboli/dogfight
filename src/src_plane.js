@@ -78,7 +78,8 @@ function panelTex(kind,damaged,team){
     g.fillStyle='rgba(12,14,18,.85)'; g.fillRect(0,H*.455,W*.235,H*.09);                                     // antirreflexo à frente do piloto
     g.fillStyle='#0a0a0b'; g.fillRect(W*.232,H*.405,W*.19,H*.19);
   } else if(kind==='wing'){ insig(g,W*.60,H*.50,H*.150,team,1,1.62*.66*1.0); g.fillStyle=L.stripe; if(team==='A'){ g.fillRect(W*.845,0,W*.022,H); g.fillRect(W*.885,0,W*.115,H); } else { g.fillRect(W*.075,0,W*.030,H); g.fillRect(W*.125,0,W*.030,H); }
-    g.fillStyle='rgba(14,15,17,.75)'; g.fillRect(0,0,W*.05,H); g.strokeStyle='rgba(6,10,18,.75)'; g.lineWidth=4; g.strokeRect(W*.46,H*.745,W*.40,H*.4); g.strokeRect(W*.03,H*.72,W*.41,H*.5); g.lineWidth=2; g.strokeRect(W*.245,H*.30,W*.12,H*.24); }
+    g.fillStyle='rgba(14,15,17,.75)'; g.fillRect(0,0,W*.05,H); g.strokeStyle='rgba(6,10,18,.75)'; g.lineWidth=4; g.strokeRect(W*.46,H*.745,W*.40,H*.4); g.strokeRect(W*.03,H*.72,W*.41,H*.5); g.lineWidth=2; g.strokeRect(W*.245,H*.30,W*.12,H*.24);
+    [[.10,.050,.95,.50],[.374,.020,.62,.42]].forEach(q=>{ const gr=g.createLinearGradient(0,H*.10,0,H*q[2]); gr.addColorStop(0,'rgba(12,10,9,'+q[3]/3+')'); gr.addColorStop(1,'rgba(12,10,9,0)'); g.fillStyle=gr; for(let k=1;k<5;k++) g.fillRect(W*(q[0]-q[1]*k/4),H*.10,W*q[1]*k/2,H*(q[2]-.10)); }); }
   else if(kind==='cowl'){ g.fillStyle=team==='A'?L.stripe:'#e0a828'; g.fillRect(0,0,W*.115,H); g.fillStyle='rgba(8,9,11,.55)'; g.fillRect(W*.93,0,W*.07,H); }
   else if(kind==='tail'){ g.fillStyle=L.stripe; g.fillRect(0,H*.0,W*.5,H*.07); g.fillStyle=L.mark; g.save(); g.translate(W*.265,H*.53); g.fillStyle=L.mark; g.font='900 150px Arial'; g.textAlign='center'; g.textBaseline='middle'; g.scale(.8,1); if(team==='D') star(g,0,0,74,0); else insig(g,0,0,62,'A'); g.restore(); g.strokeStyle='rgba(6,10,18,.8)'; g.lineWidth=5; g.beginPath(); g.moveTo(W*.375,0); g.lineTo(W*.375,H); g.moveTo(W*.80,0); g.lineTo(W*.80,H); g.stroke(); }
   // chapas e rebites por cima de tudo
@@ -96,11 +97,13 @@ function panelTex(kind,damaged,team){
 }
 let DISCT=null; function discTex(){ if(DISCT) return DISCT; const c=document.createElement('canvas'); c.width=c.height=256; const g=c.getContext('2d'), im=g.createImageData&&g.createImageData(256,256); if(im&&im.data) { for(let y=0;y<256;y++) for(let x=0;x<256;x++){ const dx=(x-127.5)/127.5, dy=(y-127.5)/127.5, d=Math.hypot(dx,dy), a=Math.atan2(dy,dx), k=(y*256+x)*4; const bl=Math.pow(.5+.5*Math.cos(a*3+d*1.2),5); const tip=d>.87&&d<.985; im.data[k]=tip?242:150; im.data[k+1]=tip?181:158; im.data[k+2]=tip?40:164; im.data[k+3]=d>.985?0:(tip?26:22)+bl*(tip?70:60); } g.putImageData(im,0,0); } DISCT=new THREE.CanvasTexture(c); DISCT.encoding=THREE.sRGBEncoding; return DISCT; }
 
+/* pintura com vida: brilho irregular, alumínio exposto que reflete o céu e fuligem fosca (lê o próprio desenho; 1 programa para todos) */
+function paintWear(m){ m.customProgramCacheKey=()=>'lataria'; m.onBeforeCompile=s=>{ s.uniforms.tGr={value:grimeTex()}; s.fragmentShader='uniform sampler2D tGr;\n'+s.fragmentShader.replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\n { vec3 c=diffuseColor.rgb; float mx=max(c.r,max(c.g,c.b)), mn=min(c.r,min(c.g,c.b)), g=texture2D(tGr,vUv*vec2(3.,2.)).r*.55+texture2D(tGr,vUv*vec2(9.,5.)).r*.45, al=smoothstep(.06,.25,mn)*(1.-smoothstep(.38,.48,mn)), so=1.-smoothstep(.008,.045,mx); diffuseColor.rgb*=.45+g*.78; roughnessFactor=clamp(mix(mix(roughnessFactor+(.70-g)*1.1,.32,al),.92,so),.2,1.); metalnessFactor=mix(mix(metalnessFactor,.8,al),0.,so); }'); }; return m; }
 function buildParts(cols){
   const parts={}, team=cols===TEAMCOL.A?'A':'D';
   function mk(name,pivot,mount){ const d=PART_DEFS[name]; const g=new THREE.Group(); g.name=name; const p={name,label:d.label,max:d.hp,hp:d.hp,alive:true,group:g,mats:[],spheres:[],pivot:new V3(pivot[0],pivot[1],pivot[2]),mount:new V3(mount[0],mount[1],mount[2]),a1:0,a2:0,col:new THREE.Color(cols.body)}; parts[name]=p; return p; }
   function put(p,geo,m,x,y,z,cast){ const mesh=new THREE.Mesh(geo,m); mesh.position.set(x||0,y||0,z||0); mesh.castShadow=cast!==false; mesh.receiveShadow=true; p.group.add(mesh); return mesh; }
-  function skin(p,k,o){ const m=new THREE.MeshStandardMaterial(Object.assign({color:0xffffff,map:panelTex(k,false,team),roughness:.60,metalness:.10},o||{})); p.mats.push({m,base:m.color.clone(),dark:true,panel:{k,team}}); return m; }
+  function skin(p,k,o){ const m=paintWear(new THREE.MeshStandardMaterial(Object.assign({color:team==='A'?0xdcdcdc:0xffffff,map:panelTex(k,false,team),roughness:.60,metalness:.10},o||{}))); p.mats.push({m,base:m.color.clone(),dark:true,panel:{k,team}}); return m; }
   function metal(p,o){ const m=new THREE.MeshStandardMaterial(Object.assign({color:0xffffff,vertexColors:true,roughness:.45,metalness:.45},o||{})); p.mats.push({m,base:m.color.clone(),dark:false,panel:null}); return m; }
   const sph=(p,x,y,z,r)=>p.spheres.push({c:new V3(x,y,z),r:r});
   let p=mk('body',[0,0,.6],[0,0,.6]);

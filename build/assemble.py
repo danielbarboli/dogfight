@@ -155,7 +155,7 @@ for _a,_b in [("    const CL=R.stage==='heli'?ALLU:planes;","    const CL=(R.sta
                ("    if(this.isPlayer){ combo=0; slowT=Math.max(slowT,.4);","    if(this.isPlayer&&!this.unmanned){ combo=0; slowT=Math.max(slowT,.4);")]:
     assert out.count(_a)==1,_a; out=out.replace(_a,_b)
 _a="pl.hit(part,b.dmg*(b.owner.isPlayer?1:pl.isPlayer?.13:.85),b.owner,b.pos);"
-assert out.count(_a)==1; out=out.replace(_a,"pl.hit(part,b.dmg*(b.owner.isPlayer?1:pl.isPlayer?.13:.85)*((b.owner instanceof Heli)&&!(pl instanceof Heli)?(pl.isPlayer?1.4:1.25):(pl instanceof Heli)&&!(b.owner instanceof Heli)?1.2:1),b.owner,b.pos);")
+assert out.count(_a)==1; out=out.replace(_a,"pl.hit(part,b.dmg*(b.owner.isPlayer?1:pl.isPlayer?(b.owner instanceof Plane&&pl instanceof Plane&&b.dmg>8&&b.dmg<20?.2:.13):.85)*((b.owner instanceof Heli)&&!(pl instanceof Heli)?(pl.isPlayer?1.4:1.25):(pl instanceof Heli)&&!(b.owner instanceof Heli)?1.2:1),b.owner,b.pos);")
 _a="owner:pl,dmg:w.dmg*dm});"
 assert out.count(_a)==1; out=out.replace(_a,"owner:pl,dmg:w.dmg*dm*(pl.dmgMul||1)});")
 for _a,_b in [("const target=eng.alive&&fu?(34+this.throttle*52)","const target=eng.alive&&fu?(R.stage==='live'?1.18:1)*(34+this.throttle*52)")]:

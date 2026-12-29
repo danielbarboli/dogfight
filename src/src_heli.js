@@ -45,7 +45,7 @@ class Heli{
     const add=(p,geo,c,opt,x,y,z)=>{ const o=Object.assign({color:c,roughness:.5,metalness:.35},opt||{}); const m=new THREE.MeshStandardMaterial(o); p.mats.push({m,base:m.color.clone()}); const me=new THREE.Mesh(geo,m); me.position.set(x||0,y||0,z||0); me.castShadow=true; p.group.add(me); return me; };
     const sph=(p,x,y,z,rr)=>p.spheres.push({c:new V3(x,y,z),r:rr});
     const dark=0x2a2e33, T=this.team; const det=(p,L,o)=>{ const m=new THREE.MeshStandardMaterial(Object.assign({color:0xffffff,vertexColors:true,roughness:.5,metalness:.4},o||{})); p.mats.push({m,base:m.color.clone()}); const me=new THREE.Mesh(L.isBufferGeometry?L:vmerge(L),m); me.castShadow=me.receiveShadow=true; p.group.add(me); return me; };
-    const skin=(p,geo)=>{ const m=new THREE.MeshStandardMaterial({color:0xffffff,map:heliTex(T),roughness:.55,metalness:.2}); p.mats.push({m,base:m.color.clone()}); const me=new THREE.Mesh(geo,m); me.castShadow=me.receiveShadow=true; p.group.add(me); return me; };
+    const skin=(p,geo)=>{ const m=paintWear(new THREE.MeshStandardMaterial({color:0xffffff,map:heliTex(T),roughness:.55,metalness:.2})); p.mats.push({m,base:m.color.clone()}); const me=new THREE.Mesh(geo,m); me.castShadow=me.receiveShadow=true; p.group.add(me); return me; };
     const HG=heliGeo(T); let p;
     p=mk('body'); p.col=new THREE.Color(col.body); skin(p,HG.body); det(p,HG.bodyDet);
     [-1,1].forEach(s=>add(p,HG.nav,s<0?0xff2a2a:0x2aff5a,{emissive:s<0?0xff2020:0x20ff50,emissiveIntensity:3},s*1.52,.2,.6));
@@ -164,7 +164,7 @@ function heliShoot(h){
   const vel=dir.clone().multiplyScalar(HW_GUN.speed).add(h.vel); h.shots=(h.shots||0)+1; let mesh=null;
   if(h.shots%2===0){ mesh=new THREE.Mesh(G.bullet,tracerMat(HW_GUN.col)); mesh.scale.set(HW_GUN.th,HW_GUN.th,HW_GUN.len); mesh.position.copy(muz); scene.add(mesh); }
   bullets.push({mesh,tr:!!mesh,pos:muz,vel,life:2.4,owner:h,dmg:HW_GUN.dmg*(h.items&&h.items.guns?1.3:1)});
-  if(R.stage==='live'&&fighters.some(f=>f.alive&&f.team!==h.team&&f.pos.distanceTo(muz)<750)) fireRay(h,muz.clone(),dir.clone(),HW_GROUND);
+  /* só a bala de verdade fere (gatBullet): o raio junto contava cada tiro duas vezes */
   pFire(muz.x,muz.y,muz.z,.9,1); sfx.gun(muz,false);
 }
 function heliRocket(h){

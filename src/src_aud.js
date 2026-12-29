@@ -26,6 +26,8 @@ function audFly(dt){ const b=SMP.b.plane; if(!b) return; const F=AUD.fly; if(!F.
 { const u0=updateCamera; updateCamera=function(dt){ u0.apply(this,arguments); if(!AC||!SND.on||!master) return; const n=performance.now(), rd=clamp((n-AUD.last)/1000,.004,.1); AUD.last=n; audFly(rd); AUD.deaf=Math.max(0,AUD.deaf-rd*.42);
     if(AUD.lp){ try{ const t=AC.currentTime; AUD.lp.frequency.setTargetAtTime(AUD.deaf>.02?Math.max(420,20000*Math.pow(1-AUD.deaf,3.2)):20000,t,.05); }catch(e){} }
     if(n>AUD.t){ AUD.t=n+300; AUD.room=audRoom(); if(SND.wet) try{ SND.wet.gain.setTargetAtTime(AUDWET[AUD.room],AC.currentTime,.35); }catch(e){} } }; }
+/* aba escondida: o quadro para, então o som também tem que parar (senão o motor fica tocando no último volume) */
+if(document.addEventListener) document.addEventListener('visibilitychange',()=>{ if(!AC) return; try{ const p=document.hidden?AC.suspend():AC.resume(); if(p&&p.catch) p.catch(()=>{}); }catch(e){} });
 /* três volumes no painel de opções */
 { const s0=optSave; optSave=function(){ s0(); try{ const o=JSON.parse(localStorage.getItem('dogfight_opt')||'{}'); o.aud=AUD.v; localStorage.setItem('dogfight_opt',JSON.stringify(o)); }catch(e){} };
   setTimeout(()=>{ try{ const s=JSON.parse(localStorage.getItem('dogfight_opt')||'null'); if(s&&s.aud) for(const k in AUD.v) if(s.aud[k]>=0&&s.aud[k]<=1.5) AUD.v[k]=s.aud[k]; }catch(e){} },0);

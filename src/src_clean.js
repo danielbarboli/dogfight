@@ -4,7 +4,7 @@
    · nada de palavra no meio do tiroteio: o acerto se lê na mira e no som;
    · objetivo aparece quando muda e some em 5 s;
    · segurar TAB mostra o resto (missão, controles, dinheiro, abates, habilidades). Tecla O → Tela: Completa volta ao de antes. */
-const CLN={on:true,tab:false,el:null,obj:'',objT:0,k:{},alT:0,mon:-1,monT:0};
+const CLN={on:true,tab:false,el:null,obj:'',objT:0,k:{},alT:0,mon:-1,monT:0,tabOk:0}; try{ CLN.tabOk=+localStorage.getItem('dogfight_tab')||0; }catch(e){}
 { const st=document.createElement('style'); st.textContent=`
 body.clean #lvsteps,body.clean #tut,body.clean #hint,body.clean #ihint,body.clean #topL,body.clean #sb,body.clean #abil,body.clean #utils,body.clean #bubs,body.clean .pop{display:none!important}
 body.clean #hud[data-stage=melee] #stp,body.clean #hud[data-stage=melee]~#inst,body.clean #hud[data-stage=melee]~#radar{display:none!important}
@@ -15,6 +15,7 @@ body.clean #vgn{opacity:.35}
 body.clean .cplay-hide{display:none!important}
 body.clean #obj{top:42px!important;background:none!important;backdrop-filter:none!important;padding:0!important;font-size:12px!important;color:#fff!important;opacity:0;transition:opacity .5s;text-shadow:0 1px 4px rgba(0,0,0,.9)}
 body.clean.cobj #obj{opacity:.9}
+body.clean.cnew #obj::after{content:"segure TAB: missão e controles";display:block;font-size:11px;font-weight:600;opacity:.75}
 body.clean #alert{top:17%!important;background:none!important;border:0!important;padding:0!important;font-size:15px!important;letter-spacing:.04em!important;font-weight:700!important;text-shadow:0 1px 5px rgba(0,0,0,.9)!important}
 body.clean #alert .bigcall{font-size:22px!important;text-shadow:0 1px 6px rgba(0,0,0,.9)!important}
 body.clean #feed{top:14px;right:16px;font-size:11.5px}
@@ -55,7 +56,7 @@ function clnSet(k,v){ const e=CLN.k[k]; if(e&&e._v!==v){ e._v=v; e.innerHTML=v; 
 function clnCls(e,c,on){ if(e&&e.classList.contains(c)!==!!on) e.classList.toggle(c,!!on); }
 function clnTick(){ const B=document.body; if(!B||!B.classList) return; const live=R.stage==='live', play=CLN.on&&live&&R.phase==='play'&&!LIVE.auto; clnCls(B,'clean',CLN.on&&live&&!LIVE.auto);
   if(!CLN.el){ const d=CLN.el=document.createElement('div'); d.id='cln'; d.innerHTML='<div class="top"></div><div class="hp"></div><div class="mo"></div><div class="am"></div><div class="kc"></div>'; B.appendChild(d); for(const k of ['top','hp','mo','am','kc']) CLN.k[k]=d.querySelector('.'+k); }
-  const show=play&&!LIVE.board&&!LIVE.panel, w=show?'block':'none'; if(CLN.el.style.display!==w) CLN.el.style.display=w; const m=LIVE.mode[0], foot=play&&m!=='aviao'&&m!=='heli'&&m!=='passageiro'; clnCls(B,'cfoot',foot); CLN.tab=play&&!!keys.Tab; clnCls(B,'ctab',CLN.tab); if(!show) return;
+  const show=play&&!LIVE.board&&!LIVE.panel, w=show?'block':'none'; if(CLN.el.style.display!==w) CLN.el.style.display=w; const m=LIVE.mode[0], foot=play&&m!=='aviao'&&m!=='heli'&&m!=='passageiro'; clnCls(B,'cfoot',foot); CLN.tab=play&&!!keys.Tab; clnCls(B,'ctab',CLN.tab); if(CLN.tab&&!CLN.tabOk){ CLN.tabOk=1; try{ localStorage.setItem('dogfight_tab','1'); }catch(e){} } clnCls(B,'cnew',play&&!CLN.tabOk); if(!show) return;
   /* topo: vivos · relógio · vivos, e os dois alvos como quadradinhos (cheio de pé, vermelho piscando com bomba, vazado destruído) */
   const n=t=>{ let c=0; for(let i=0;i<planes.length;i++) if(planes[i].team===t&&personAlive(i)) c++; return c; }, me=player.team, arm=typeof armedS==='function'&&APG.on?armedS():[], left=arm.length?Math.min(...arm.map(s=>s.t)):0, ck=$('clock')?$('clock').textContent:''; const sq=typeof APGS!=='undefined'&&APG.on?APGS.map(s=>'<span class="s'+(siteDone(s)?' out':arm.some(q=>q.site===s)?' arm':'')+'"></span>'):['',''];
   clnSet('top',(sq[0]||'')+'<span class="a'+(me==='A'?' me':'')+'">'+n('A')+'</span><span class="c'+(arm.length?' hot':'')+'">'+(arm.length?Math.floor(left/60)+':'+String(Math.floor(left%60)).padStart(2,'0'):ck)+'</span><span class="d'+(me==='D'?' me':'')+'">'+n('D')+'</span>'+(sq[1]||''));

@@ -37,7 +37,7 @@ let RGM=null; const RBONE={vest:'Torso',helmet:'Head',kit:'Torso'};
 function robotBone(m,n){ let r=null; m.traverse(o=>{ if(!r&&!o.isMesh&&o.name===n) r=o; }); return r; }
 const _rm=new THREE.Matrix4(), _rm2=new THREE.Matrix4();
 /* m precisa estar na pose de descanso; prende a peça no osso certo mantendo o encaixe */
-function robotGearAdd(m,k,team){ const b=robotBone(m,RBONE[k]); if(!b) return null; RGM=RGM||new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.72,metalness:.12}); m.updateWorldMatrix(true,true);
+function robotGearAdd(m,k,team){ const b=robotBone(m,RBONE[k]); if(!b) return null; RGM=RGM||robotWear(new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.72,metalness:.12}),1); m.updateWorldMatrix(true,true);
   const me=new THREE.Mesh(robotGearGeo(k,team),RGM); const s=ROBOT.h/1.5; _rm.copy(b.matrixWorld).invert().multiply(m.matrixWorld).multiply(_rm2.makeScale(s,s,s)); _rm.decompose(me.position,me.quaternion,me.scale); me.userData.s0=me.scale.clone(); me.castShadow=me.receiveShadow=true; me.frustumCulled=false; b.add(me); return me; }
 /* liga/desliga colete, capacete e kit conforme o que a pessoa tem; com animação se for na loja */
 function dressRobot(F,anim){ if(!F.robo||!F.gear||!F.robot) return; const it=F.items||{}; for(const k in F.gear){ const on=!!it[k==='vest'?'armor':k], e=F.gear[k]; if(!e) continue; if(on!==e.userData.on){ e.userData.on=on; e.visible=on; e.userData.t=on&&anim?0:1; if(on&&anim) clankFx(e); if(!e.userData.t0) e.scale.copy(e.userData.s0); } } }

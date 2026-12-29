@@ -683,3 +683,26 @@ exports.uf=`LIVE.forceAuto=false; LIVE.auto=false; { setMode(0,'chao',{pos:new V
 exports.ua=`{ LIVE.forceAuto=false; LIVE.auto=false; takePlane(0,0); const me=planes[0]; me.landState=null; me.pos.set(CITY.x-300,CITY.y+260,CITY.z+500); me.speed=95; me.throttle=1; me.q.setFromAxisAngle(AY,Math.PI*1.75); let k=0; for(let i=1;i<planes.length&&k<5;i++){ setMode(i,'aviao',{why:'t'}); const p=planes[i]; p.landState=null; p.alive=true; p.root.visible=true; const d=new V3(0,0,-1).applyQuaternion(me.q); p.pos.copy(me.pos).addScaledVector(d,120+k*70); p.pos.x+=(k-2)*22; p.pos.y+=(k%3)*14-8; p.q.copy(me.q); p.speed=90; k++; } } `+RUN(12)+`{ const me=planes[0]; for(let i=1;i<6;i++){ const p=planes[i]; if(p.team!==me.team&&p.damagePart) { p.damagePart('wingL',14,me); p.damagePart('engine',16,me); } } } `+RUN(5)+TXC('aviao');
 exports.blk=`{ const L=[]; const w=(e,d)=>{ const c=getComputedStyle(e), b=e.getBoundingClientRect(); if(c.display==='none'||+c.opacity<.05||b.width*b.height<1&&!e.children.length) return; L.push('.'.repeat(d)+(e.id?'#'+e.id:'')+(e.className&&e.className.baseVal===undefined?'.'+String(e.className).replace(/ /g,'.'):'')+' '+[b.left|0,b.top|0,b.width|0,b.height|0].join(',')+' '+(e.children.length?'':e.textContent.slice(0,24))); if(d<1&&(e.id==='hud')) [...e.children].forEach(q=>w(q,d+1)); }; [...document.body.children].forEach(e=>w(e,0)); console.log('#blk '+L.join(' ; ')); }`;
 exports.cof=`CLN.on=false; document.body.classList.remove('clean','cfoot','ctab');`;
+/* fotos para revisão geral: praia, vila, base, mar, montanha, boneco de perto, noite */
+exports.rvA="cam(CITY.x+20,CITY.y+9,CITY.z+40,CITY.x-120,CITY.y+4,CITY.z-60,60);";
+exports.rvB="cam(CITY.x+190,CITY.y+95,CITY.z+230,CITY.x,CITY.y+5,CITY.z,55);";
+exports.rvC="cam(CITY.x+4,CITY.y+5,CITY.z+110,CITY.x+4,CITY.y+7,CITY.z,65);";
+exports.rvD="cam(ALTO.x+60,ALTO.y+14,ALTO.z+80,ALTO.x,ALTO.y+6,ALTO.z,60);";
+exports.rvE="cam(BASEA.x+110,CITY.y+38,BASEA.z+150,BASEA.x,CITY.y+3,BASEA.z,58);";
+exports.rvF="cam(RWY.x,CITY.y+5,RWY.z0-30,RWY.x,CITY.y+4,RWY.z0+200,60);";
+exports.rvG="{ const p=BASES.A.g.position; cam(p.x+190,60,p.z+210,p.x,18,p.z,55); }";
+exports.rvH="cam(CITY.x+420,CITY.y+260,CITY.z+700,CITY.x-300,CITY.y,CITY.z-300,60);";
+exports.rvI="cam(USINA.x+70,CITY.y+22,USINA.z+80,USINA.x,CITY.y+12,USINA.z,58);";
+exports.rvJ="{ const f=fighters.find((q,i)=>i&&q.alive&&LIVE.mode[i]==='chao')||fighters[0]; const p=f.pos; cam(p.x+7,p.y+5,p.z+9,p.x,p.y+3,p.z,50); }";
+exports.rvK="NIGHT.v=.95; if(typeof nightApply==='function') nightApply(.95); cam(CITY.x+20,CITY.y+9,CITY.z+40,CITY.x-120,CITY.y+4,CITY.z-60,60);";
+/* painel 3D do avião: inteiro, ferido, asa arrancada */
+const PVS=c=>`{ const me=planes[0]; ${c} for(let i=0;i<34;i++){ PVU.last-=34; time+=1/30; pvTick(me); } hud(1/60); PVU.last=0; pvTick(me); }`;
+exports.pv0=PVS('');
+exports.pv1=PVS("me.parts.wingL.hp=me.parts.wingL.max*.28; me.parts.engine.hp=me.parts.engine.max*.45; me.fuel=me.fuelCap*.3;");
+exports.pv2=`{ const me=planes[0]; me.parts.wingR.alive=false; me.parts.wingR.hp=0; for(let i=0;i<14;i++){ PVU.last-=34; time+=1/30; pvTick(me); } hud(1/60); }`;
+
+exports.rvK="NIGHT.to=1; NIGHT.v=.95; for(let i=0;i<60;i++) nightTick(1/60); nightApply(); cam(CITY.x+20,CITY.y+9,CITY.z+40,CITY.x-120,CITY.y+4,CITY.z-60,60);";
+exports.rvL="{ const p=new V3(CITY.x-60,CITY.y+6,CITY.z-10); cam(CITY.x+20,CITY.y+12,CITY.z+50,p.x,p.y+10,p.z,58); explode(p,1.2); for(let i=0;i<24;i++){ time+=1/60; fireS.update(1/60); smokeS.update(1/60); } }";
+exports.rvM="WTH.lock='chuva'; WTH.k='chuva'; NIGHT.v=0; NIGHT.to=0; nightApply(); for(let i=0;i<40;i++){ time+=1/60; wxRain(1/60); } cam(CITY.x+4,CITY.y+5,CITY.z+110,CITY.x+4,CITY.y+7,CITY.z,65);";
+exports.pv3=`{ const me=planes[0]; const d=new V3(0,0,-1).applyQuaternion(me.q); cam(me.pos.x-d.x*14+d.z*9,me.pos.y+7,me.pos.z-d.z*14-d.x*9,me.pos.x,me.pos.y,me.pos.z,50); }`;
+exports.pvdmg=`{ const me=planes[0]; me.parts.wingL.hp=me.parts.wingL.max*.25; me.parts.engine.hp=me.parts.engine.max*.45; me.fuel=me.fuelCap*.3; for(let i=0;i<60;i++){ PVU.last-=34; time+=1/30; pvTick(me); } for(const i of ['lbar','fwrap']) document.getElementById(i).style.transition='none'; hud(1/60); PVU.last=0; pvTick(me); }`;
