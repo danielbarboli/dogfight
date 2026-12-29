@@ -44,5 +44,7 @@ function mvStep(f,wx,wz,sp,dt){ const live=R.stage==='live', gr=f.grounded2||f.g
     const up=gy-f.pos.y; f.pos.y=was&&up>.12&&up<=STEPUP+.1?Math.min(gy,f.pos.y+Math.max(up*Math.min(1,dt*17),dt*7)):gy; f.stp=f.pos.y<gy-.02; f.vy=0; }
   else { f.stp=false; if(was&&f.vy<=0&&f.pos.y-gy<1.7&&!(f.kbT>0)){ const dn=f.pos.y-gy; f.pos.y=dn<.05?gy:Math.max(gy,f.pos.y-Math.max(dn*Math.min(1,dt*20),dt*9)); f.vy=0; f.stp=f.pos.y>gy+.02; } }
   f.grounded2=f.stp||f.pos.y<=gy+.03;
+  /* caindo ao lado de muro ou poste: a altura muda depois do empurrão, então ele passava um quadro com o corpo dentro da peça */
+  if(!f.grounded2&&f.vy<-4&&COL.length&&!f.deck&&!f.sea) mvPush(f,f.civ?1.2:BODY_R);
   if(hit&&live&&!f.civ&&!f.planting&&!f.defusing&&MWALL.o&&mov){ f.psh=(f.psh||0)+dt; const h2=MWALL.top-f.pos.y, pl=f.isPlayer&&!f.botCtl, need=pl?(h2<=VLOW?.03:.14):h2<=VLOW?.12:.45; if(!f.in.crouch&&!(pl&&f.in.walk)&&f.psh>need&&mvVault(f,wx,wz,pl?VMAX:7.7)) f.psh=0; } else f.psh=0;
   return true; }

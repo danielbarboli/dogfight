@@ -4,7 +4,7 @@ let ok=0,bad=0; const chk=(n,c,e)=>{ console.log((c?'  ✓ ':'  ✗ ')+n+(e!==un
 T.LIVE.start='solo'; T.newMatch('A','chao'); step(20); T.startRound(); step(20); const F=T.fighters[0], C=T.CITY;
 const solo=()=>{ T.fighters.forEach((f,i)=>{ if(i){ f.alive=false; f.spawned=false; f.g.visible=false; } }); T.GUARDS.forEach(g=>{ g.alive=false; g.spawned=false; g.dead=g.dead||{bh:0,bv:0,sp:0,fall:1,side:0,r:[0,0,0,0]}; }); F.hp=1e9; }; solo();
 const K=(...k)=>{ ['KeyW','KeyA','KeyS','KeyD'].forEach(q=>T.keys[q]=k.includes(q)); }; const put=(x,z,y)=>{ F.vt=null; F.pos.set(x,0,z); F.pos.y=T.mGroundY(x,z,y===undefined?C.y+3:y); F.vel.set(0,0,0); F.vy=0; step(2); };
-const inside=()=>T.COL.some(o=>!(o.house&&!o.house.alive)&&o.y1>F.pos.y+2.5&&o.y0<F.pos.y+5&&!o.dyn&&T.mvBoxT(F.pos.x,F.pos.z,1.0,o));
+const inside=()=>T.COL.some(o=>!(o.house&&!o.house.alive)&&!(o.house&&F.pos.y>o.y0+(o.y1-o.y0)*.7)&&/* em cima do telhado inclinado não é dentro da parede */o.y1>F.pos.y+2.5&&o.y0<F.pos.y+5&&!o.dyn&&T.mvBoxT(F.pos.x,F.pos.z,1.0,o));
 const go=(yaw,n,cb)=>{ T.TPC.yaw=yaw; T.TPC.init=F.g; for(let i=0;i<n;i++){ solo(); T.TPC.yaw=yaw; step(1); if(cb&&cb(i)===false) return i; } return n; };
 // resposta: em 0,2 s já está em velocidade, em 0,2 s para
 const free=(()=>{ for(let x=-200;x<200;x+=7) for(let z=-200;z<200;z+=7){ let g=true; for(let a=0;a<6.28&&g;a+=.5) for(let d=0;d<26;d+=3) if(T.mvNear(C.x+x+Math.cos(a)*d,C.z+z+Math.sin(a)*d)&&T.COL.some(o=>Math.abs(C.x+x+Math.cos(a)*d-o.x)<o.hx+3&&Math.abs(C.z+z+Math.sin(a)*d-o.z)<o.hz+3)){ g=false; break; } if(g&&T.RAMPS.every(r=>Math.abs(C.x+x-r.x)>r.hx+28||Math.abs(C.z+z-r.z)>r.hz+28)) return [C.x+x,C.z+z]; } })();
