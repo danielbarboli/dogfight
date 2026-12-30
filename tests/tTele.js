@@ -69,4 +69,15 @@ console.log('--- o mar');
     const r2=anda(14,Math.atan2(-dx,-dz)); // volta para a praia
     chk('sai do mar andando, sem resgate mágico',T.terrainH(F.pos.x,F.pos.z)>-.5&&r2.pior<1.5,'fundo '+T.terrainH(F.pos.x,F.pos.z).toFixed(1)+' · pior salto '+r2.pior.toFixed(2)); } }
 
+console.log('--- carro longe da cidade');
+{ // o carro era puxado de volta ao passar de 248 m do centro; agora a ilha inteira é dirigível
+  const t=(T.TRF&&T.TRF.L||[]).find(q=>q.b&&!q.b.gone&&Math.hypot(q.b.p.x-C.x,q.b.p.z-C.z)>320);
+  if(!t) chk('achou carro de trânsito longe da cidade',false);
+  else { const b=t.b; let pior=0, longe=0;
+    for(let i=0;i<60*12;i++){ const a=b.p.clone(), v=b.v.length(); solo(); step(1);
+      const d=b.p.distanceTo(a), lim=v/60+.8; if(d-lim>pior) pior=d-lim;
+      longe=Math.max(longe,Math.hypot(b.p.x-C.x,b.p.z-C.z)); }
+    chk('o carro roda longe da cidade sem ser puxado',pior<1.5,'pior salto '+pior.toFixed(2)+' m');
+    chk('e continua lá fora',Math.hypot(b.p.x-C.x,b.p.z-C.z)>300,'a '+Math.round(Math.hypot(b.p.x-C.x,b.p.z-C.z))+' m (máx '+Math.round(longe)+')'); } }
+
 console.log('OK',ok,'· falhas',bad,'· erros',errs.length,errs.slice(0,2)); process.exit(bad||errs.length?1:0);

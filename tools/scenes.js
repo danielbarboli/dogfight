@@ -743,3 +743,8 @@ exports.gViadBuraco=`{const S=VD.spans[3]; physBlast(new THREE.Vector3(S.mid.x,S
 exports.gTremCai=`{const S=VD.spans[3]; physBlast(new THREE.Vector3(S.mid.x,S.mid.y-1,S.mid.z),1.3); tick(220);
  const T=TRN.L[0]; T.der=null; T.wait=0; T.v=26; T.s=S.s0-150; trnPose(T); tick(330);
  const C=T.C[0], d=70; cam(C.p.x+d,C.p.y+22,C.p.z+d,C.p.x,C.p.y-6,C.p.z,52); post();}`;
+exports.gTraf=`{const t=TRF.L.find(q=>q.b&&!q.b.gone&&q.civ&&Math.hypot(q.b.p.x-CITY.x,q.b.p.z-CITY.z)<700)||TRF.L[0];
+ tick(90); const b=t.b, fw=new THREE.Vector3(0,0,-1).applyQuaternion(b.q);
+ cam(b.p.x-fw.x*16+fw.z*11,b.p.y+6,b.p.z-fw.z*16-fw.x*11,b.p.x+fw.x*6,b.p.y+.6,b.p.z+fw.z*6,46); post();}`;
+exports.gTraf2=`{const t=TRF.L.find(q=>q.b&&!q.b.gone&&q.civ)||TRF.L[0]; tick(200);
+ const b=t.b; cam(b.p.x+26,b.p.y+16,b.p.z+26,b.p.x,b.p.y+1,b.p.z,50); post();}`;

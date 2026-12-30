@@ -26,7 +26,8 @@ console.log('--- trem');
 console.log('--- posto');
 { T.newMatch('A','chao'); step(20); T.startRound(); step(20); T.fighters.forEach((f,i)=>{ if(i){ f.alive=false; f.spawned=false; } });
   const S=T.PST.L[0], c=Math.cos(S.ang), s=Math.sin(S.ang), q=S.pumps[1];
-  const alvo=new V(S.x+c*q.lx-s*q.lz,S.gy+1.9,S.z+s*q.lx+c*q.lz), de=new V(alvo.x+c*0-s*26,S.gy+2.4,alvo.z+26*c);
+  const alvo=new V(S.x+c*q.lx-s*q.lz,S.gy+1.9,S.z+s*q.lx+c*q.lz), de=new V(alvo.x-s*9,S.gy+2.3,alvo.z+9*c);
+  for(const t of (T.TRF&&T.TRF.L||[])) if(t.b&&Math.hypot(t.b.p.x-S.x,t.b.p.z-S.z)<60){ t.b.p.x+=600; t.b.sleep=true; }  // tira o trânsito da linha de tiro
   const r=T.rayWorld(de,new V().subVectors(alvo,de).normalize(),80);
   chk('o raio enxerga a bomba de combustível',!!r.hit&&r.hit.pump!==undefined,r.hit==='ground'?'chão':(r.hit?'caixa sem bomba':'nada'));
   let n=0; while(!q.fire&&n<40){ atira(de,alvo,2); step(1); n+=2; }
