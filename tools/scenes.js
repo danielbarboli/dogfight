@@ -770,3 +770,6 @@ exports.escTrem=ESC+`{const T=TRN.L[0]; T.wait=99; T.v=0; T.s=TRN.stop[0]+200; t
 exports.escRua=ESC+`{const st=STREETS[0]; const x=CITY.x+st[0]+M(3), z=CITY.z+st[1];
  pes(x,z,Math.PI/2); tick(3); const gy=mGroundY(x,z,CITY.y+3);
  cam(x-M(8),gy+M(1.62),z+M(4),x+M(14),gy+M(1.5),z,46); post();}`;
+exports.dbgMenu=`{const r=document.querySelectorAll('#ent'); let s=''; r.forEach(d=>{ s+=' linha('+d.querySelectorAll('button').length+' botões: '+[...d.querySelectorAll('button b')].map(b=>b.textContent).join('/')+')'; }); console.log('#menu entradas:'+(r.length?s:' NENHUMA')+' · ENT.on='+(typeof ENT!=='undefined'?ENT.on:'?')+' kit='+(typeof ENT!=='undefined'?ENT.kit:'?'));}`;
+exports.dbgFim=`{R.mA=3; R.mE=1; gameOver(); const b=document.getElementById('bDeNovo'), s=document.getElementById('sDeNovo');
+ console.log('#fim: botão='+(b?b.textContent:'NENHUM')+' · placar='+(s?s.textContent:'-')+' · fase='+R.phase);}`;

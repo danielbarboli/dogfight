@@ -26,3 +26,15 @@ A diferença é pequena e o número do documento é o de uma pessoa de verdade.
 `tMove` exigia escalar muro de 2,6 a 3,9 m e arrancar a 18 u/s. Na medida nova isso seria
 um boneco de 2 m pulando um muro de quase 4. Os limites passaram a sair de `RUN`, `bodyR`,
 `VLOW` e `VMAX`, e não de números soltos.
+
+## 2026-12-29 · Parte 3.3 (assumir um bot depois de morrer) não foi feita
+O documento manda oferecer três bots vivos para a pessoa assumir em até 10 s depois de morrer.
+Isso contradiz uma ordem direta e anterior do Daniel: **uma vida por round, sem renascer**
+("para o pessoal valorizar a vida"). Assumir um colega é, na prática, outra vida.
+Fica como está: quem morre acompanha o time até o próximo round. O resto da Parte 3 foi feito.
+
+## 2026-12-29 · Entrada rápida virou o padrão, sem tirar a completa
+Três botões no menu. "Rápida" nasce já voando perto da cidade (`LIVE.start='ar'`, que já existia e
+não era oferecido), "A pé" nasce na beirada da cidade, "Completa" é o porta-aviões de sempre.
+Três kits prontos aplicam arma, colete e capacete no começo de cada round, então a loja deixa de ser
+obrigatória para entrar na briga.
