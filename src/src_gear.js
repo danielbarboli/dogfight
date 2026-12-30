@@ -159,7 +159,7 @@ function gunnerArms(g){ const A=g.userData.arms, gun=g.userData.gun; if(!A||!gun
 
 /* ================= EMBARQUE DE VERDADE: corre até a asa, sobe, anda na asa, entra na cabine, senta e põe o capacete ================= */
 const BRD_T=[0,.34,.62,.80,1]; // frações do tempo depois da corrida: pulo na asa, passos na asa, passa a perna, senta
-const DECK_SZ=.62, PILOT_K=1.62*1.6/1.5, RSEAT={y:.40,z:2.02,s:1.42};
+const DECK_SZ=1, PILOT_K=1.62*1.6/1.5, RSEAT={y:.40,z:2.02,s:1.42};
 function setSz(F,s){ F.sz=s; if(F.g) F.g.scale.setScalar(FS*s); }
 function startBoard(i){ const F=fighters[i], gun=LIVE.veh[i]==='gun', h=gun?LIVE.host[i]:i; if(h===undefined) return false; const heli=LIVE.veh[h]==='heli', V=heli?helis[h]:planes[h], B=BASES[planes[i].team]; let base,q,sc;
   if(heli){ if(!V.deckPos) return false; base=V.deckPos.clone(); q=new Q().setFromAxisAngle(AY,V.deckYaw); sc=HELI_SC; } else { base=(V.parkPos?V.parkPos.clone():deckPoint(B,0,LINEUP_Z)); base.y=B.tdP.y; q=B.qDeck.clone(); sc=V.root.scale.x; }

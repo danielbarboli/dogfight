@@ -1,7 +1,7 @@
 /* ================= MOVIMENTO E COLISÃO DO SOLDADO =================
    O corpo é um cilindro contra caixas (que podem estar giradas), troncos e laterais de rampa. Ele desliza na parede em vez de travar,
    sobe degrau de forma contínua e passa por cima de mureta, caixa, carro, muro e contêiner (salto de apoio ou escalada). */
-const BODY_R=1.75, BODY_H=5.1, VLOW=4.7, VMAX=8.4;
+const BODY_R=1.75*PSC, BODY_H=M(1.8), VLOW=4.7*PSC, VMAX=8.4*PSC;
 const MGR={n:-1,m:new Map()}, MHIT={nx:0,nz:0,d:0}, MWALL={o:null,nx:0,nz:0,top:0,th:0};
 function mvNear(x,z){ if(MGR.n!==COL.length){ MGR.n=COL.length; MGR.m.clear(); for(const o of COL){ if(o.dyn) continue; const p=2.6, x0=Math.floor((o.x-o.hx-p)/20),x1=Math.floor((o.x+o.hx+p)/20),z0=Math.floor((o.z-o.hz-p)/20),z1=Math.floor((o.z+o.hz+p)/20); for(let i=x0;i<=x1;i++) for(let j=z0;j<=z1;j++){ const k=i*8192+j; let L=MGR.m.get(k); if(!L) MGR.m.set(k,L=[]); L.push(o); } } } return MGR.m.get(Math.floor(x/20)*8192+Math.floor(z/20)); }
 /* círculo contra retângulo girado: devolve normal e quanto entrou */

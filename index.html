@@ -2068,6 +2068,10 @@ const SHOP=[
   {k:'rockets',name:'Foguetes +4',price:400,txt:'Mais 4 foguetes (tecla 3 se a classe não tiver)'},
   {k:'fuel',name:'Tanque extra',price:300,txt:'+60% de combustível'}
 ];
+/* ===== ESCALA DO MUNDO =====
+   1 metro = 1,9 unidade (medido pelo carro: 8,2 u de comprimento = 4,3 m).
+   O boneco era quase o dobro do tamanho certo; PSC encolhe pessoa, colisão, passo, olho e velocidade. */
+const UPM=1.9, PSC=.52, M=(m)=>m*UPM;
 const DEV_FREE=true; /* dinheiro infinito para o dono testar; voltar para false depois (os testes usam sempre false) */
 const UTILS=[
   {k:'missile',name:'Míssil teleguiado',icon:ICO.missile,price:2500,uses:2,txt:'Trava no inimigo à sua frente e persegue. Dano enorme'},
@@ -2444,7 +2448,9 @@ const MWEAP={
 };
 const MPART={head:{label:'Cabeça',hp:100},torso:{label:'Tronco',hp:100},armL:{label:'Braço esq.',hp:100},armR:{label:'Braço dir.',hp:100},legL:{label:'Perna esq.',hp:100},legR:{label:'Perna dir.',hp:100}};
 const PMUL={head:4,torso:1,armL:.75,armR:.75,legL:.7,legR:.7};
-const FS=3.7, ARENA={x:-150,z:120,hw:44,hh:26}, RUN=21, WALK=10, CROUCH=7, GROUND_OFF=.25, EYE=6.1;
+const FS=3.7*PSC, ARENA={x:-150,z:120,hw:44,hh:26};
+/* velocidades na medida humana: correr 5,5 m/s, andar mirando 3, agachado 2 (× 1,9 u/m) */
+const RUN=M(5.5), WALK=M(3), CROUCH=M(2), GROUND_OFF=.25*PSC, EYE=M(1.62);
 const fighters=[], gore=[], pools=[], _ka=new V3(), _kb=new V3(), _kc=new V3(), _kd=new V3(), _ro=new V3(), _rd=new V3();
 const BL0=[.5,0,0], BL1=[.22,0,0], DUST0=[.45,.38,.28], DUST1=[.5,.45,.36];
 const mcam={fp:true};
@@ -2558,7 +2564,7 @@ function gunModel(w,big){
   mergeStatic(g); g.userData.tip=tip*s; return g;
 }
 /* ---------- colisão da cidade (casas, igreja, celeiro, obstáculos) ---------- */
-const COL=[], PLAT=[], RAMPS=[], STEPUP=2.4;
+const COL=[], PLAT=[], RAMPS=[], STEPUP=2.4*PSC;
 const inOb=(o,x,z,m)=>{ const dx=x-o.x, dz=z-o.z, b=o.ob; return Math.abs(dx*b.c-dz*b.s)<=b.hx+m&&Math.abs(dx*b.s+dz*b.c)<=b.hz+m; };
 /* pisos em grade de 20 m; os que se mexem (carro, caixa) ficam numa lista à parte */
 const PGRD={n:-1,m:new Map(),dyn:[]};
@@ -3210,7 +3216,7 @@ function meleeKey(code){
   if(code==='KeyQ') f.switchTo(f.weapon==='pistola'?f.primary:'pistola');
   if(code==='KeyR') f.reload();
   if(code==='KeyV'){ mcam.fp=!mcam.fp; alertMsg(mcam.fp?'PRIMEIRA PESSOA':'TERCEIRA PESSOA'); }
-  if(code==='Space'){ if(f.grounded()||(R.stage==='live'&&time-(f.lastG||-9)<.13&&f.vy<=0)){ f.vy=14.5; f.lastG=-9; if(R.stage==='live') liveJumpFx(f); } else f.jumpBuf=time; }
+  if(code==='Space'){ if(f.grounded()||(R.stage==='live'&&time-(f.lastG||-9)<.13&&f.vy<=0)){ f.vy=Math.sqrt(2*42*M(1.1)); f.lastG=-9; if(R.stage==='live') liveJumpFx(f); } else f.jumpBuf=time; }
   if(code==='KeyG') throwNade(f);
   if(code==='KeyH') throwNade(f,true);
 }
@@ -5082,7 +5088,7 @@ function gunnerArms(g){ const A=g.userData.arms, gun=g.userData.gun; if(!A||!gun
 
 /* ================= EMBARQUE DE VERDADE: corre até a asa, sobe, anda na asa, entra na cabine, senta e põe o capacete ================= */
 const BRD_T=[0,.34,.62,.80,1]; // frações do tempo depois da corrida: pulo na asa, passos na asa, passa a perna, senta
-const DECK_SZ=.62, PILOT_K=1.62*1.6/1.5, RSEAT={y:.40,z:2.02,s:1.42};
+const DECK_SZ=1, PILOT_K=1.62*1.6/1.5, RSEAT={y:.40,z:2.02,s:1.42};
 function setSz(F,s){ F.sz=s; if(F.g) F.g.scale.setScalar(FS*s); }
 function startBoard(i){ const F=fighters[i], gun=LIVE.veh[i]==='gun', h=gun?LIVE.host[i]:i; if(h===undefined) return false; const heli=LIVE.veh[h]==='heli', V=heli?helis[h]:planes[h], B=BASES[planes[i].team]; let base,q,sc;
   if(heli){ if(!V.deckPos) return false; base=V.deckPos.clone(); q=new Q().setFromAxisAngle(AY,V.deckYaw); sc=HELI_SC; } else { base=(V.parkPos?V.parkPos.clone():deckPoint(B,0,LINEUP_Z)); base.y=B.tdP.y; q=B.qDeck.clone(); sc=V.root.scale.x; }
@@ -5630,7 +5636,7 @@ function rotorWash(h,dt,agl,water){ if(dt<=0||agl>26||h.rotW<12||camera.position
 /* ================= MOVIMENTO E COLISÃO DO SOLDADO =================
    O corpo é um cilindro contra caixas (que podem estar giradas), troncos e laterais de rampa. Ele desliza na parede em vez de travar,
    sobe degrau de forma contínua e passa por cima de mureta, caixa, carro, muro e contêiner (salto de apoio ou escalada). */
-const BODY_R=1.75, BODY_H=5.1, VLOW=4.7, VMAX=8.4;
+const BODY_R=1.75*PSC, BODY_H=M(1.8), VLOW=4.7*PSC, VMAX=8.4*PSC;
 const MGR={n:-1,m:new Map()}, MHIT={nx:0,nz:0,d:0}, MWALL={o:null,nx:0,nz:0,top:0,th:0};
 function mvNear(x,z){ if(MGR.n!==COL.length){ MGR.n=COL.length; MGR.m.clear(); for(const o of COL){ if(o.dyn) continue; const p=2.6, x0=Math.floor((o.x-o.hx-p)/20),x1=Math.floor((o.x+o.hx+p)/20),z0=Math.floor((o.z-o.hz-p)/20),z1=Math.floor((o.z+o.hz+p)/20); for(let i=x0;i<=x1;i++) for(let j=z0;j<=z1;j++){ const k=i*8192+j; let L=MGR.m.get(k); if(!L) MGR.m.set(k,L=[]); L.push(o); } } } return MGR.m.get(Math.floor(x/20)*8192+Math.floor(z/20)); }
 /* círculo contra retângulo girado: devolve normal e quanto entrou */

@@ -18,6 +18,10 @@ const SHOP=[
   {k:'rockets',name:'Foguetes +4',price:400,txt:'Mais 4 foguetes (tecla 3 se a classe não tiver)'},
   {k:'fuel',name:'Tanque extra',price:300,txt:'+60% de combustível'}
 ];
+/* ===== ESCALA DO MUNDO =====
+   1 metro = 1,9 unidade (medido pelo carro: 8,2 u de comprimento = 4,3 m).
+   O boneco era quase o dobro do tamanho certo; PSC encolhe pessoa, colisão, passo, olho e velocidade. */
+const UPM=1.9, PSC=.52, M=(m)=>m*UPM;
 const DEV_FREE=true; /* dinheiro infinito para o dono testar; voltar para false depois (os testes usam sempre false) */
 const UTILS=[
   {k:'missile',name:'Míssil teleguiado',icon:ICO.missile,price:2500,uses:2,txt:'Trava no inimigo à sua frente e persegue. Dano enorme'},

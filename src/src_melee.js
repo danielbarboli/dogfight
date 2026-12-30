@@ -7,7 +7,9 @@ const MWEAP={
 };
 const MPART={head:{label:'Cabeça',hp:100},torso:{label:'Tronco',hp:100},armL:{label:'Braço esq.',hp:100},armR:{label:'Braço dir.',hp:100},legL:{label:'Perna esq.',hp:100},legR:{label:'Perna dir.',hp:100}};
 const PMUL={head:4,torso:1,armL:.75,armR:.75,legL:.7,legR:.7};
-const FS=3.7, ARENA={x:-150,z:120,hw:44,hh:26}, RUN=21, WALK=10, CROUCH=7, GROUND_OFF=.25, EYE=6.1;
+const FS=3.7*PSC, ARENA={x:-150,z:120,hw:44,hh:26};
+/* velocidades na medida humana: correr 5,5 m/s, andar mirando 3, agachado 2 (× 1,9 u/m) */
+const RUN=M(5.5), WALK=M(3), CROUCH=M(2), GROUND_OFF=.25*PSC, EYE=M(1.62);
 const fighters=[], gore=[], pools=[], _ka=new V3(), _kb=new V3(), _kc=new V3(), _kd=new V3(), _ro=new V3(), _rd=new V3();
 const BL0=[.5,0,0], BL1=[.22,0,0], DUST0=[.45,.38,.28], DUST1=[.5,.45,.36];
 const mcam={fp:true};
@@ -121,7 +123,7 @@ function gunModel(w,big){
   mergeStatic(g); g.userData.tip=tip*s; return g;
 }
 /* ---------- colisão da cidade (casas, igreja, celeiro, obstáculos) ---------- */
-const COL=[], PLAT=[], RAMPS=[], STEPUP=2.4;
+const COL=[], PLAT=[], RAMPS=[], STEPUP=2.4*PSC;
 const inOb=(o,x,z,m)=>{ const dx=x-o.x, dz=z-o.z, b=o.ob; return Math.abs(dx*b.c-dz*b.s)<=b.hx+m&&Math.abs(dx*b.s+dz*b.c)<=b.hz+m; };
 /* pisos em grade de 20 m; os que se mexem (carro, caixa) ficam numa lista à parte */
 const PGRD={n:-1,m:new Map(),dyn:[]};
@@ -773,7 +775,7 @@ function meleeKey(code){
   if(code==='KeyQ') f.switchTo(f.weapon==='pistola'?f.primary:'pistola');
   if(code==='KeyR') f.reload();
   if(code==='KeyV'){ mcam.fp=!mcam.fp; alertMsg(mcam.fp?'PRIMEIRA PESSOA':'TERCEIRA PESSOA'); }
-  if(code==='Space'){ if(f.grounded()||(R.stage==='live'&&time-(f.lastG||-9)<.13&&f.vy<=0)){ f.vy=14.5; f.lastG=-9; if(R.stage==='live') liveJumpFx(f); } else f.jumpBuf=time; }
+  if(code==='Space'){ if(f.grounded()||(R.stage==='live'&&time-(f.lastG||-9)<.13&&f.vy<=0)){ f.vy=Math.sqrt(2*42*M(1.1)); f.lastG=-9; if(R.stage==='live') liveJumpFx(f); } else f.jumpBuf=time; }
   if(code==='KeyG') throwNade(f);
   if(code==='KeyH') throwNade(f,true);
 }
