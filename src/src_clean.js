@@ -70,7 +70,10 @@ function clnTick(){ const B=document.body; if(!B||!B.classList) return; const li
 /* palavra pulando na tela (ABATIDO!, +$300, BRAÇO FORA!) não existe na tela limpa */
 { const p0=popup; popup=function(){ if(CLN.on&&R.stage==='live'&&!LIVE.auto) return; return p0.apply(this,arguments); };
   /* aviso no centro: uma linha só e a mesma frase não repete em 6 s */
-  const a0=alertMsg; alertMsg=function(t){ if(!CLN.on||R.stage!=='live'||LIVE.auto) return a0.apply(this,arguments); const s=String(t).split(/<br\s*\/?>/i)[0]; if(s===CLN.al&&time-CLN.alT<6&&time>=CLN.alT) return; CLN.al=s; CLN.alT=time; const r=a0.call(this,s); alertT=Math.min(alertT,1.8); return r; };
+  const a0=alertMsg; alertMsg=function(t){ if(!CLN.on||R.stage!=='live'||LIVE.auto) return a0.apply(this,arguments);
+    /* a tela de morte é a única que passa inteira: quem, com quê, a que distância e de que lado é o que o jogador mais precisa saber */
+    if(/VOC\u00ca MORREU|TIRO NA CABE\u00c7A/.test(String(t))){ CLN.al=''; CLN.alT=time; const rm=a0.call(this,t); alertT=Math.max(alertT,3.2); return rm; }
+    const s=String(t).split(/<br\s*\/?>/i)[0]; if(s===CLN.al&&time-CLN.alT<6&&time>=CLN.alT) return; CLN.al=s; CLN.alT=time; const r=a0.call(this,s); alertT=Math.min(alertT,1.8); return r; };
   /* canto direito: só queda de gente e bomba; dica de tecla fica no TAB */
   const f0=feed; feed=function(t){ if(CLN.on&&R.stage==='live'&&!LIVE.auto&&/^[A-Z]: |^<b>[A-Z]<\/b>/.test(String(t))) return; return f0.apply(this,arguments); };
   const e0=placeEl; placeEl=function(el,wp,txt,edge){ if(CLN.on&&R.stage==='live'&&!LIVE.auto&&txt){ const q=String(txt).match(/\d[\d.]*\s?m\b/); txt=q?q[0]:''; } return e0.call(this,el,wp,txt,edge); };

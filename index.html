@@ -2441,10 +2441,10 @@ function updateDebris(dt){
 
 /* ================= RODADA 1: TIROTEIO NA CIDADE (estilo Counter-Strike) — bomba armada, corrida contra o relógio ================= */
 const MWEAP={
-  fuzil:{name:'FUZIL AK',icon:ICO.target,see:125,dmg:36,rate:10,mag:30,reserve:90,reload:2.5,fall:[100,300,.75],spread:.0035,move:.055,recoil:.016,auto:true,range:1200,big:true,txt:'Automático, forte e preciso parado. Puxa para cima no spray'},
-  smg:{name:'SUBMETRALHADORA',icon:ICO.bolt,see:85,dmg:25,rate:13,mag:30,reserve:120,reload:2.1,fall:[35,110,.6],spread:.006,move:.02,recoil:.011,auto:true,range:700,txt:'Rápida e boa correndo, fraca de longe'},
+  fuzil:{name:'FUZIL AK',icon:ICO.target,see:125,dmg:25,rate:10.8,mag:30,reserve:90,reload:2.5,fall:[100,300,.75],spread:.0035,move:.055,recoil:.016,auto:true,range:1200,big:true,txt:'Automático, forte e preciso parado. Puxa para cima no spray'},
+  smg:{name:'SUBMETRALHADORA',icon:ICO.bolt,see:85,dmg:20,rate:14.2,mag:30,reserve:120,reload:2.1,fall:[38,110,.55],spread:.006,move:.02,recoil:.011,auto:true,range:700,txt:'Rápida e boa correndo, fraca de longe'},
   sniper:{name:'SNIPER',icon:ICO.target,see:260,dmg:115,rate:.55,mag:5,reserve:20,reload:4.8,fall:[300,900,.8],pen:.9,spread:.0004,move:.09,recoil:.07,auto:false,range:2400,big:true,scope:true,txt:'Um tiro no peito derruba. Botão direito aperta a mira. Recarga lenta'},
-  pistola:{name:'PISTOLA',icon:ICO.target,see:70,dmg:28,rate:5,mag:12,reserve:36,reload:1.8,fall:[40,120,.65],spread:.005,move:.03,recoil:.03,auto:false,range:800,txt:'Arma secundária (tecla 2). Semiautomática'}
+  pistola:{name:'PISTOLA',icon:ICO.target,see:70,dmg:25,rate:5.8,mag:12,reserve:36,reload:1.8,fall:[40,120,.65],spread:.005,move:.03,recoil:.03,auto:false,range:800,txt:'Arma secundária (tecla 2). Semiautomática'}
 };
 const MPART={head:{label:'Cabeça',hp:100},torso:{label:'Tronco',hp:100},armL:{label:'Braço esq.',hp:100},armR:{label:'Braço dir.',hp:100},legL:{label:'Perna esq.',hp:100},legR:{label:'Perna dir.',hp:100}};
 const PMUL={head:4,torso:1,armL:.75,armR:.75,legL:.7,legR:.7};
@@ -2768,7 +2768,7 @@ class Fighter{
     if(this.jumping&&R.stage==='live'&&!HUNT) dmg*=.4; // descendo de paraquedas é difícil de acertar em cheio
     if(!this.alive) return;
     if(this.civ) civHurt(this,by);
-    let mul=PMUL[part.name]||1; if(part.name==='head'&&this.items.helmet) mul*=.55; if(part.name==='torso'&&this.items.armor) mul*=.6;
+    let mul=PMUL[part.name]||1; if(part.name==='head'&&this.items.helmet) mul*=.55; if(part.name==='torso'&&this.items.armor) mul*=dmg>=100?1:.84;
     let d=dmg*mul; if(this.isPlayer&&by&&!by.isPlayer) d*=.5; this.hp-=d; part.hp=Math.max(0,part.hp-d*1.4);
     this.lastAtt=by; this.lastHitT=time; this.react=.28; this.reactSide=Math.random()<.5?-1:1; this.defusing=false;
     if(dir) this.hitDirV.copy(dir).setY(0).normalize();
@@ -4039,7 +4039,10 @@ function setMode(i,m,o){
       let det=''; const by=F.lastAtt||(player&&player.lastAtt);
       if(by&&by.pos&&by!==F){ const dx=by.pos.x-pos.x, dz=by.pos.z-pos.z, d=HYP(dx,dz), c=Math.cos(F.yaw||0), sn=Math.sin(F.yaw||0),
           fr=(dx/d)*sn+(dz/d)*c, lt=(dx/d)*c-(dz/d)*sn, lado=fr>.55?'pela frente':fr<-.55?'pelas costas':(lt>0?'pela direita':'pela esquerda');
-        det='<br>'+(by.name||'inimigo')+' · '+Math.round(d)+' m · '+lado; }
+        const arma=(by.weapon&&typeof MWEAP!=='undefined'&&MWEAP[by.weapon]?MWEAP[by.weapon].name:(by.weapon==='socos'?'NA MÃO':''));
+        /* dano trocado: quanto eu tirei dele antes de cair, e quanto eu levei na rodada */
+        let troca=''; try{ const nele=Math.round(RESP.alvo.get(by)||0); troca='<br>você tirou '+nele+' dele · levou '+Math.round(RESP.levado)+' na rodada'; }catch(e){}
+        det='<br>'+(by.name||'inimigo')+(arma?' · '+arma:'')+' · '+Math.round(d)+' m · '+lado+troca; }
       alertMsg('<span class="bigcall">VOCÊ MORREU</span>'+det); }
     if(LIVE.heliBot[planes[i].team]===i) LIVE.heliBot[planes[i].team]=-1;
   }
@@ -6936,6 +6939,93 @@ function earTick(dt){ if(EAR.t>0){ EAR.t-=dt; if(EAR.t<=0){ EAR.k=0; if(AC&&mast
 function earClear(){ EAR.t=0; EAR.k=0; if(AC&&master&&EAR.base) try{ master.gain.cancelScheduledValues(AC.currentTime); master.gain.setValueAtTime(muted?0:EAR.base,AC.currentTime); }catch(e){} }
 { const s0=startRound; startRound=function(){ earClear(); return s0.apply(this,arguments); }; }
 { const u0=updateCamera; updateCamera=function(dt){ u0.apply(this,arguments); const d=Math.min(dt||0,.05); if(d>0){ dmgTick(d); earTick(d); } }; }
+/* ================= RESPOSTA DO TIRO: quatro sinais e quatro sons =================
+   corpo, colete, cabeça e eliminação. Quem atira precisa saber o que aconteceu sem ler nada. */
+const RESP={el:null,t:0,k:'body',dado:0,levado:0,alvo:new Map()};
+function respInit(){ if(RESP.el||typeof document==='undefined'||!document.body||!document.body.appendChild) return;
+  try{
+    const st=document.createElement('style');
+    st.textContent='#hitk{position:fixed;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;pointer-events:none;z-index:29;opacity:0;transition:opacity .06s}'
+      +'#hitk i{position:absolute;left:50%;top:50%;width:15px;height:2px;margin:-1px 0 0 -7.5px;background:#fff;box-shadow:0 0 2px #000}'
+      +'#hitk i.a{transform:rotate(45deg)}#hitk i.b{transform:rotate(-45deg)}'
+      +'#hitk u{position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px 0 0 -15px;border:2px solid #fff;border-radius:50%;opacity:0;box-shadow:0 0 2px #000}';
+    document.head.appendChild(st);
+    const d=document.createElement('div'); d.id='hitk'; d.innerHTML='<i class="a"></i><i class="b"></i><u></u>';
+    document.body.appendChild(d); RESP.el=d;
+  }catch(e){}
+}
+/* som próprio de cada caso: o ouvido separa os quatro sem pensar */
+function respSom(k){
+  if(k==='vest'){ tone(430,300,.055,'square',.030); tone(1500,900,.028,'triangle',.012,.02); }       // chapa: baque curto e seco
+  else if(k==='head'){ tone(2150,1500,.040,'square',.030); tone(3100,2600,.030,'triangle',.016,.03); } // cabeça: estalo agudo
+  else if(k==='kill'){ tone(1750,1100,.055,'square',.034); tone(900,520,.090,'triangle',.026,.055); }  // eliminação: dois tempos descendo
+  else tone(1200,980,.035,'square',.024);                                                             // corpo: clique limpo
+}
+function respMark(k){ respInit(); RESP.k=k||'body'; RESP.t=k==='kill'?.42:.20;
+  if(RESP.el){ const c=k==='head'?'#ff5a4e':k==='kill'?'#ff3b2f':k==='vest'?'#bfd4e6':'#ffffff';
+    const w=k==='kill'?19:k==='head'?17:15, h=k==='kill'?3:2;
+    RESP.el.querySelectorAll('i').forEach(e=>{ e.style.background=c; e.style.width=w+'px'; e.style.height=h+'px'; e.style.margin=(-h/2)+'px 0 0 '+(-w/2)+'px'; });
+    const u=RESP.el.querySelector('u'); if(u){ u.style.borderColor=c; u.style.opacity=k==='kill'?.9:0; }
+    RESP.el.style.opacity=1; }
+  respSom(k);
+}
+function respTick(dt){ if(RESP.t>0){ RESP.t-=dt; if(RESP.t<=0&&RESP.el) RESP.el.style.opacity=0; } }
+/* lê o que aconteceu comparando antes e depois: parte atingida, colete no caminho e se caiu */
+{ const h0=Fighter.prototype.hit;
+  Fighter.prototype.hit=function(part,dmg,by,pt,dir){
+    const vivo=this.alive, hp0=this.hp, r=h0.apply(this,arguments);
+    const d=hp0-this.hp;
+    if(d>0){
+      if(this.isPlayer&&!this.botCtl) RESP.levado+=d;
+      else if(by&&by.isPlayer&&!by.botCtl&&!this.civ){
+        RESP.dado+=d; RESP.alvo.set(this,(RESP.alvo.get(this)||0)+d);
+        if(vivo&&!this.alive) respMark('kill');
+        else if(vivo) respMark(part.name==='head'?'head':(part.name==='torso'&&this.items&&this.items.armor?'vest':'body'));
+      }
+    }
+    return r; };
+}
+{ const s0=startRound; startRound=function(){ RESP.dado=0; RESP.levado=0; RESP.alvo=new Map(); RESP.t=0; if(RESP.el) RESP.el.style.opacity=0; return s0.apply(this,arguments); }; }
+{ const t0=physTick; physTick=function(dt){ t0(dt); if(!paused) respTick(dt); }; }
+/* ================= AGILIDADE: pulo perdoado e fôlego =================
+   O pulo vale um pouco antes do chão e um pouco depois da beirada (a beirada já existia em jSpace).
+   Deslize, esquiva e salto de parede gastam fôlego: dá para encadear, não dá para repetir sem parar. */
+const AGI={buf:.12};
+const FOL={gasto:{deslize:.34,esquiva:.30,parede:.22}, volta:.42, espera:.55, el:null};
+function folGet(f){ if(f.fol===undefined){ f.fol=1; f.folT=-9; } return f.fol; }
+function folTem(f,k){ return folGet(f)>=FOL.gasto[k]-1e-6; }
+function folGasta(f,k){ f.fol=Math.max(0,folGet(f)-FOL.gasto[k]); f.folT=time; }
+function folTick(dt){
+  for(const f of fighters){ if(f.fol===undefined) continue;
+    if(time-(f.folT||-9)>FOL.espera&&f.fol<1) f.fol=Math.min(1,f.fol+FOL.volta*dt); }
+}
+/* barra fina embaixo da mira, só aparece quando falta fôlego */
+function folHud(){
+  if(typeof document==='undefined'||!document.body||!document.body.appendChild) return;
+  if(!FOL.el){ try{ const d=document.createElement('div'); d.id='folego';
+      d.style.cssText='position:fixed;left:50%;top:50%;margin:34px 0 0 -31px;width:62px;height:3px;background:rgba(0,0,0,.45);border-radius:2px;overflow:hidden;pointer-events:none;z-index:27;opacity:0;transition:opacity .25s';
+      const b=document.createElement('i'); b.style.cssText='display:block;height:100%;width:100%;background:#9fe8ff;transform-origin:left center';
+      d.appendChild(b); document.body.appendChild(d); FOL.el=d; FOL.bar=b; }catch(e){ FOL.el=null; return; } }
+  const me=fighters[0], k=me?folGet(me):1, mostra=!!(me&&me.alive&&!me.botCtl&&R.phase==='play'&&k<.995);
+  FOL.el.style.opacity=mostra?1:0;
+  if(mostra&&FOL.bar){ FOL.bar.style.transform='scaleX('+k.toFixed(3)+')'; FOL.bar.style.background=k<.34?'#ff9a6a':'#9fe8ff'; }
+}
+/* gasto nas três jogadas */
+{ const s0=jSlide; jSlide=function(f){ if(!folTem(f,'deslize')) return false; const r=s0.apply(this,arguments); if(r!==false&&f.sl) folGasta(f,'deslize'); return r; }; }
+{ const d0=jDive;  jDive =function(f){ if(!folTem(f,'esquiva')) return false; const r=d0.apply(this,arguments); if(f.dv) folGasta(f,'esquiva'); return r; }; }
+{ const w0=jWall;  jWall =function(f){ if(!folTem(f,'parede')) return false; const r=w0.apply(this,arguments); if(r!==false) folGasta(f,'parede'); return r; }; }
+/* pulo pedido um instante antes de encostar: o jogo já guarda o pedido (jumpBuf) e já perdoa a beirada (lastG),
+   mas acima de 0,9 m o Space virava esquiva no ar e o pedido se perdia. Caindo e quase no chão, o pedido vale. */
+{ const s0=jSpace; jSpace=function(f){
+    if(f&&f.alive&&R.stage==='live'&&!f.deck&&!f.dn&&!f.gu&&!f.vt&&!f.sl&&!f.dv&&!f.grounded()&&!f.grounded2&&(f.vy||0)<-.5){
+      const h=jH(f); if(h>0&&h<=(-(f.vy||0))*AGI.buf+.06){ f.jumpBuf=time; return; } }
+    return s0.apply(this,arguments); }; }
+function agiTick(dt){
+  folTick(dt);
+  folHud();
+}
+{ const t0=physTick; physTick=function(dt){ t0(dt); if(!paused) try{ agiTick(dt); }catch(e){ if(!AGI.err){ AGI.err=1; console.error('agilidade',e); } } }; }
+{ const s0=startRound; startRound=function(){ for(const f of fighters){ f.fol=1; f.folT=-9; } return s0.apply(this,arguments); }; }
 /* ================= ÁGUA DE VERDADE: o mar deixa de ser piso invisível =================
    Onde o terreno está abaixo da linha d'água, o corpo afunda até o peito, nada devagar e sai andando na praia.
    Nada de teletransporte: a saída é pela margem, subindo junto com o fundo. */
@@ -8457,7 +8547,10 @@ function clnTick(){ const B=document.body; if(!B||!B.classList) return; const li
 /* palavra pulando na tela (ABATIDO!, +$300, BRAÇO FORA!) não existe na tela limpa */
 { const p0=popup; popup=function(){ if(CLN.on&&R.stage==='live'&&!LIVE.auto) return; return p0.apply(this,arguments); };
   /* aviso no centro: uma linha só e a mesma frase não repete em 6 s */
-  const a0=alertMsg; alertMsg=function(t){ if(!CLN.on||R.stage!=='live'||LIVE.auto) return a0.apply(this,arguments); const s=String(t).split(/<br\s*\/?>/i)[0]; if(s===CLN.al&&time-CLN.alT<6&&time>=CLN.alT) return; CLN.al=s; CLN.alT=time; const r=a0.call(this,s); alertT=Math.min(alertT,1.8); return r; };
+  const a0=alertMsg; alertMsg=function(t){ if(!CLN.on||R.stage!=='live'||LIVE.auto) return a0.apply(this,arguments);
+    /* a tela de morte é a única que passa inteira: quem, com quê, a que distância e de que lado é o que o jogador mais precisa saber */
+    if(/VOC\u00ca MORREU|TIRO NA CABE\u00c7A/.test(String(t))){ CLN.al=''; CLN.alT=time; const rm=a0.call(this,t); alertT=Math.max(alertT,3.2); return rm; }
+    const s=String(t).split(/<br\s*\/?>/i)[0]; if(s===CLN.al&&time-CLN.alT<6&&time>=CLN.alT) return; CLN.al=s; CLN.alT=time; const r=a0.call(this,s); alertT=Math.min(alertT,1.8); return r; };
   /* canto direito: só queda de gente e bomba; dica de tecla fica no TAB */
   const f0=feed; feed=function(t){ if(CLN.on&&R.stage==='live'&&!LIVE.auto&&/^[A-Z]: |^<b>[A-Z]<\/b>/.test(String(t))) return; return f0.apply(this,arguments); };
   const e0=placeEl; placeEl=function(el,wp,txt,edge){ if(CLN.on&&R.stage==='live'&&!LIVE.auto&&txt){ const q=String(txt).match(/\d[\d.]*\s?m\b/); txt=q?q[0]:''; } return e0.call(this,el,wp,txt,edge); };

@@ -56,7 +56,10 @@ function setMode(i,m,o){
       let det=''; const by=F.lastAtt||(player&&player.lastAtt);
       if(by&&by.pos&&by!==F){ const dx=by.pos.x-pos.x, dz=by.pos.z-pos.z, d=Math.hypot(dx,dz), c=Math.cos(F.yaw||0), sn=Math.sin(F.yaw||0),
           fr=(dx/d)*sn+(dz/d)*c, lt=(dx/d)*c-(dz/d)*sn, lado=fr>.55?'pela frente':fr<-.55?'pelas costas':(lt>0?'pela direita':'pela esquerda');
-        det='<br>'+(by.name||'inimigo')+' · '+Math.round(d)+' m · '+lado; }
+        const arma=(by.weapon&&typeof MWEAP!=='undefined'&&MWEAP[by.weapon]?MWEAP[by.weapon].name:(by.weapon==='socos'?'NA MÃO':''));
+        /* dano trocado: quanto eu tirei dele antes de cair, e quanto eu levei na rodada */
+        let troca=''; try{ const nele=Math.round(RESP.alvo.get(by)||0); troca='<br>você tirou '+nele+' dele · levou '+Math.round(RESP.levado)+' na rodada'; }catch(e){}
+        det='<br>'+(by.name||'inimigo')+(arma?' · '+arma:'')+' · '+Math.round(d)+' m · '+lado+troca; }
       alertMsg('<span class="bigcall">VOCÊ MORREU</span>'+det); }
     if(LIVE.heliBot[planes[i].team]===i) LIVE.heliBot[planes[i].team]=-1;
   }

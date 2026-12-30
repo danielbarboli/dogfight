@@ -1,9 +1,9 @@
 /* ================= RODADA 1: TIROTEIO NA CIDADE (estilo Counter-Strike) — bomba armada, corrida contra o relógio ================= */
 const MWEAP={
-  fuzil:{name:'FUZIL AK',icon:ICO.target,see:125,dmg:36,rate:10,mag:30,reserve:90,reload:2.5,fall:[100,300,.75],spread:.0035,move:.055,recoil:.016,auto:true,range:1200,big:true,txt:'Automático, forte e preciso parado. Puxa para cima no spray'},
-  smg:{name:'SUBMETRALHADORA',icon:ICO.bolt,see:85,dmg:25,rate:13,mag:30,reserve:120,reload:2.1,fall:[35,110,.6],spread:.006,move:.02,recoil:.011,auto:true,range:700,txt:'Rápida e boa correndo, fraca de longe'},
+  fuzil:{name:'FUZIL AK',icon:ICO.target,see:125,dmg:25,rate:10.8,mag:30,reserve:90,reload:2.5,fall:[100,300,.75],spread:.0035,move:.055,recoil:.016,auto:true,range:1200,big:true,txt:'Automático, forte e preciso parado. Puxa para cima no spray'},
+  smg:{name:'SUBMETRALHADORA',icon:ICO.bolt,see:85,dmg:20,rate:14.2,mag:30,reserve:120,reload:2.1,fall:[38,110,.55],spread:.006,move:.02,recoil:.011,auto:true,range:700,txt:'Rápida e boa correndo, fraca de longe'},
   sniper:{name:'SNIPER',icon:ICO.target,see:260,dmg:115,rate:.55,mag:5,reserve:20,reload:4.8,fall:[300,900,.8],pen:.9,spread:.0004,move:.09,recoil:.07,auto:false,range:2400,big:true,scope:true,txt:'Um tiro no peito derruba. Botão direito aperta a mira. Recarga lenta'},
-  pistola:{name:'PISTOLA',icon:ICO.target,see:70,dmg:28,rate:5,mag:12,reserve:36,reload:1.8,fall:[40,120,.65],spread:.005,move:.03,recoil:.03,auto:false,range:800,txt:'Arma secundária (tecla 2). Semiautomática'}
+  pistola:{name:'PISTOLA',icon:ICO.target,see:70,dmg:25,rate:5.8,mag:12,reserve:36,reload:1.8,fall:[40,120,.65],spread:.005,move:.03,recoil:.03,auto:false,range:800,txt:'Arma secundária (tecla 2). Semiautomática'}
 };
 const MPART={head:{label:'Cabeça',hp:100},torso:{label:'Tronco',hp:100},armL:{label:'Braço esq.',hp:100},armR:{label:'Braço dir.',hp:100},legL:{label:'Perna esq.',hp:100},legR:{label:'Perna dir.',hp:100}};
 const PMUL={head:4,torso:1,armL:.75,armR:.75,legL:.7,legR:.7};
@@ -327,7 +327,7 @@ class Fighter{
     if(this.jumping&&R.stage==='live'&&!HUNT) dmg*=.4; // descendo de paraquedas é difícil de acertar em cheio
     if(!this.alive) return;
     if(this.civ) civHurt(this,by);
-    let mul=PMUL[part.name]||1; if(part.name==='head'&&this.items.helmet) mul*=.55; if(part.name==='torso'&&this.items.armor) mul*=.6;
+    let mul=PMUL[part.name]||1; if(part.name==='head'&&this.items.helmet) mul*=.55; if(part.name==='torso'&&this.items.armor) mul*=dmg>=100?1:.84;
     let d=dmg*mul; if(this.isPlayer&&by&&!by.isPlayer) d*=.5; this.hp-=d; part.hp=Math.max(0,part.hp-d*1.4);
     this.lastAtt=by; this.lastHitT=time; this.react=.28; this.reactSide=Math.random()<.5?-1:1; this.defusing=false;
     if(dir) this.hitDirV.copy(dir).setY(0).normalize();
