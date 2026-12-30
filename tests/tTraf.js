@@ -37,11 +37,12 @@ console.log('--- susto');
   chk('o morador que saiu está em pânico, a pé',!!c); }
 
 console.log('--- atropelamento');
-{ const t=TRF.L.find(q=>q.b&&!q.b.gone&&q.civ)||TRF.L[0], b=t.b;
+{ /* carro sem motorista: aqui é a física do atropelamento, não a decisão do motorista (que freia) */
+  const b=T.DYN.find(q=>q.car&&!q.gone&&q.trf===undefined)||TRF.L[0].b;
   const F=T.fighters[0]; F.alive=true; F.hp=100; F.dn=F.gu=F.car=null; T.LIVE.mode[0]='chao';
-  const fw=new V(0,0,-1).applyQuaternion(b.q); b.v.set(fw.x*16,0,fw.z*16); b.sleep=false; b.moved=true;
+  const fw=new V(0,0,-1).applyQuaternion(b.q); b.sleep=false; b.moved=true;
   F.pos.set(b.p.x+fw.x*7,b.p.y-.8,b.p.z+fw.z*7); F.vel.set(0,0,0); F.vy=0; F.atrT=0;
-  const hp0=F.hp; let n=0; while(F.hp===hp0&&n<60*3){ step(1); n++; }
+  const hp0=F.hp; let n=0; while(F.hp===hp0&&n<60*3){ b.v.set(fw.x*16,0,fw.z*16); b.sleep=false; b.moved=true; step(1); n++; }
   chk('carro em cima do jogador atropela',F.hp<hp0||!F.alive,'vida '+Math.round(F.hp)+' em '+(n/60).toFixed(1)+' s');
   chk('e joga o corpo (não atravessa)',!!F.dn||!F.alive||Math.hypot(F.vel.x,F.vel.z)>3||F.vy>1,'dn='+!!F.dn); }
 

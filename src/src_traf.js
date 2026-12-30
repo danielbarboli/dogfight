@@ -6,7 +6,7 @@ const TRF={L:[],N:7,posto:false,alarm:-99,aPos:new V3(),V:Array.from({length:6},
 const trfOn=()=>R.stage==='live'&&R.phase==='play'&&TRF.L.length>0;
 /* ponto do eixo da estrada a uma distância s, com a faixa da direita */
 const trfRef=s=>{ const P=ROAD.P; let i=Math.round(s/4); if(i<0) i=0; if(i>P.length-1) i=P.length-1; return P[i]; };
-function trfPt(s,dir,out){ const p=trfRef(s); out.set(p.x-p.tz*2.45*dir,p.y,p.z+p.tx*2.45*dir); return out; }
+function trfPt(s,dir,out){ const p=trfRef(s); out.set(p.x-p.tz*M(2.2)*dir,p.y,p.z+p.tx*M(2.2)*dir); return out; }
 /* raio da curva na posição s (metros); reto devolve um número grande */
 function trfRaio(s,dir){ const a=trfRef(s-26), m=trfRef(s), c=trfRef(s+26);
   if(!a||!m||!c) return 400;
@@ -121,7 +121,7 @@ function trfBail(t){
 const ATR={V:Array.from({length:3},()=>new V3())};
 function carRun(dt){
   for(const b of DYN){ if(!b.car||b.gone) continue;
-    const vx=b.v.x, vz=b.v.z, sp=Math.hypot(vx,vz); if(sp<4.2) continue;
+    const vx=b.v.x, vz=b.v.z, sp=Math.hypot(vx,vz); if(sp<1.2) continue;
     const fw=ATR.V[0].set(0,0,-1).applyQuaternion(b.q), rt=ATR.V[1].set(1,0,0).applyQuaternion(b.q);
     for(const L of [fighters,civs,GUARDS]) if(L) for(const f of L){
       if(!f||!f.alive||f.car||f.deck||f.jumping||f.spawned===false||(f.atrT||0)>time) continue;
@@ -131,6 +131,7 @@ function carRun(dt){
       if(Math.abs(u)>1.5||w>3.1||w<-2.2) continue;                  /* tem que estar no caminho do carro */
       const bate=(vx*fw.x+vz*fw.z)>0?w>0:w<0; if(!bate&&Math.abs(w)>1.6) continue;
       f.atrT=time+.6;
+      if(sp<4.2){ /* devagar: o carro empurra em vez de atropelar */ f.atrT=time+.25; f.vel.x+=vx*.55+rt.x*(u>0?1.6:-1.6); f.vel.z+=vz*.55+rt.z*(u>0?1.6:-1.6); b.v.x*=.97; b.v.z*=.97; continue; }
       const dano=sp<7?6:sp<12?22:sp<18?55:120, k=Math.min(1.6,sp/14);
       if(f===fighters[0]&&!LIVE.auto) { shake=Math.max(shake,.5); if(dano<55) alertMsg('ATROPELADO!'); }
       if(sfx.crunch) sfx.crunch(f.pos);

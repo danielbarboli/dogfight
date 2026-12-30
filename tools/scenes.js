@@ -748,3 +748,25 @@ exports.gTraf=`{const t=TRF.L.find(q=>q.b&&!q.b.gone&&q.civ&&Math.hypot(q.b.p.x-
  cam(b.p.x-fw.x*16+fw.z*11,b.p.y+6,b.p.z-fw.z*16-fw.x*11,b.p.x+fw.x*6,b.p.y+.6,b.p.z+fw.z*6,46); post();}`;
 exports.gTraf2=`{const t=TRF.L.find(q=>q.b&&!q.b.gone&&q.civ)||TRF.L[0]; tick(200);
  const b=t.b; cam(b.p.x+26,b.p.y+16,b.p.z+26,b.p.x,b.p.y+1,b.p.z,50); post();}`;
+/* proporção: pessoa ao lado das coisas, câmera na altura dos olhos (1,62 m) */
+const ESC=`const F=fighters[0]; F.alive=true; F.hp=100; F.dn=F.gu=F.car=F.ld=F.vt=null; LIVE.mode[0]='chao'; LIVE.auto=false;
+ const pes=(x,z,yaw)=>{ F.pos.set(x,mGroundY(x,z,terrainH(x,z)+40)+.3,z); F.yaw=yaw===undefined?0:yaw; F.g.rotation.set(0,F.yaw,0); F.vel.set(0,0,0); F.vy=0; F.g.visible=true; tick(2); };
+ const olho=(x,z,tx,tz,f)=>{ const y=mGroundY(x,z,terrainH(x,z)+40)+M(1.62); cam(x,y,z,tx,mGroundY(tx,tz,terrainH(tx,tz)+40)+M(1.4),tz,f||40); };`;
+exports.escCarro=ESC+`{const t=TRF.L.find(q=>q.b&&!q.b.gone)||TRF.L[0], b=t.b; b.v.set(0,0,0); b.sleep=true;
+ const fw=new THREE.Vector3(0,0,-1).applyQuaternion(b.q), rt=new THREE.Vector3(1,0,0).applyQuaternion(b.q);
+ pes(b.p.x+rt.x*3.4,b.p.z+rt.z*3.4,Math.atan2(-rt.x,-rt.z)); tick(3);
+ olho(b.p.x+rt.x*16-fw.x*9,b.p.z+rt.z*16-fw.z*9,b.p.x,b.p.z,38); post();}`;
+exports.escPosto=ESC+`{const S=PST.L[0], c=Math.cos(S.ang), s=Math.sin(S.ang), L=(lx,lz)=>[S.x+c*lx-s*lz,S.z+s*lx+c*lz];
+ const p=L(-M(3),M(4.4)); pes(p[0],p[1],S.ang+Math.PI); tick(3);
+ const q=L(M(7),M(13)); olho(q[0],q[1],S.x,S.z,42); post();}`;
+exports.escCasa=ESC+`{const h=city.houses.find(q=>q.alive&&!q.tower&&q.hx>6&&q.hx<14)||city.houses[0];
+ const x=CITY.x+h.x+h.hx+M(1.6), z=CITY.z+h.z, gy=mGroundY(x,z,CITY.y+3); pes(x,z,-Math.PI/2); tick(3);
+ const cx=x+M(7), cz=z+M(5.5); cam(cx,gy+M(1.62),cz,x,gy+M(1.5),z,42); post();}`;
+exports.escTrem=ESC+`{const T=TRN.L[0]; T.wait=99; T.v=0; T.s=TRN.stop[0]+200; trnPose(T); tick(2);
+ const C=T.C[1], cs=Math.cos(C.yaw), sn=Math.sin(C.yaw);
+ const px=C.p.x+cs*M(3.2), pz=C.p.z-sn*M(3.2); pes(px,pz,C.yaw-Math.PI/2); tick(3);
+ const gy=mGroundY(px,pz,C.p.y+6);
+ cam(px+cs*M(9)-sn*M(5),gy+M(1.62),pz-sn*M(9)-cs*M(5),C.p.x,C.p.y+M(1.2),C.p.z,42); post();}`;
+exports.escRua=ESC+`{const st=STREETS[0]; const x=CITY.x+st[0]+M(3), z=CITY.z+st[1];
+ pes(x,z,Math.PI/2); tick(3); const gy=mGroundY(x,z,CITY.y+3);
+ cam(x-M(8),gy+M(1.62),z+M(4),x+M(14),gy+M(1.5),z,46); post();}`;

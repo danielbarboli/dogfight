@@ -36,48 +36,50 @@ function pstBuild(){
     const S={x,z,gy,ang,pumps:[],boom:0,t:0,dead:false,tankFuse:0,cob:null,cobT:0,loja:null,g:new THREE.Group()};
     S.g.position.set(x,gy,z); S.g.rotation.y=ang; scene.add(S.g);
     const L=[], bx=(...a)=>L.push(vbox(...a)), CZ=0xcdc9c0, VD=0x1d6b4f, BR=0xd8d4cc;
-    bx(26,2.6,20,0,-1.05,0,0x8d8880); bx(27,.5,21,0,.25,0,0x6d6a66); bx(27.5,.22,21.5,0,.09,0,0xb4b0a8);   // asfalto do pátio com meio-fio claro
-    for(const px of [-3.5,0,3.5]) bx(.22,.06,13,px,.53,2.4,0xe8e4d8);    // faixas pintadas
-    bx(26,.06,.3,0,.53,-9.6,0xe0b23a);
-    bx(6,.26,.6,-10.5,.6,10.4,CZ); bx(6,.26,.6,10.5,.6,10.4,CZ);    // meio-fio com entrada no meio
-    bx(27,.26,.6,0,.6,-10.4,CZ); bx(.6,.26,21,13.4,.6,0,CZ);
-    bx(15,.5,10,0,.25,15,0x6d6a66); bx(15,2.2,10,0,-.9,15,0x8d8880);  // entrada até a pista
-    /* loja */
-    const lw=10.5, lh=4.2, ld=7;
-    bx(lw,lh,ld,0,.62+lh/2,-7.6,BR); bx(lw+.9,.45,ld+.9,0,.62+lh+.2,-7.6,VD);
-    bx(lw-1.6,2.3,.25,0,.62+1.9,-4.2,0x2a4a5e); bx(1.3,2.6,.3,-3.6,.62+1.3,-4.15,0x8a8c90);
-    /* cobertura */
+    /* medidas em metros (M() converte): pátio 16 x 12, cobertura com 4,7 m de vão, loja de 3,6 m de pé-direito */
+    const PAT=M(16), PAD=M(12), PY=M(.33), COBY=M(4.7);
+    bx(PAT-M(.6),M(1.4),PAD-M(.6),0,-M(.55),0,0x8d8880); bx(PAT,PY,PAD,0,PY/2,0,0x6d6a66); bx(PAT+M(.3),M(.12),PAD+M(.3),0,M(.05),0,0xb4b0a8);
+    for(const px of [-M(2.1),0,M(2.1)]) bx(M(.12),M(.03),M(7.5),px,PY+M(.02),M(1.4),0xe8e4d8);
+    bx(PAT-M(.6),M(.03),M(.16),0,PY+M(.02),-M(5.6),0xe0b23a);
+    bx(M(3.4),M(.14),M(.34),-M(6.1),PY+M(.07),M(6),CZ); bx(M(3.4),M(.14),M(.34),M(6.1),PY+M(.07),M(6),CZ);
+    bx(PAT,M(.14),M(.34),0,PY+M(.07),-M(6),CZ); bx(M(.34),M(.14),PAD,M(7.8),PY+M(.07),0,CZ);
+    bx(M(8),PY,M(6),0,PY/2,M(8.6),0x6d6a66); bx(M(8),M(1.2),M(6),0,-M(.5),M(8.6),0x8d8880);
+    /* loja: 9 x 7 m, pé-direito 3,6 m */
+    const lw=M(9), lh=M(3.6), ld=M(7);
+    bx(lw,lh,ld,0,PY+lh/2,-M(4.4),BR); bx(lw+M(.5),M(.25),ld+M(.5),0,PY+lh+M(.1),-M(4.4),VD);
+    bx(lw-M(.9),M(2.1),M(.14),0,PY+M(1.25),-M(2.45),0x2a4a5e); bx(M(1.1),M(2.3),M(.16),-M(2.1),PY+M(1.15),-M(2.4),0x8a8c90);
+    /* cobertura: 4,7 m de vão livre */
     const cob=[], cbx=(...a)=>cob.push(vbox(...a));
-    cbx(20,.62,13,0,6.3,3.4,0xf2efe8); cbx(20.2,.34,13.2,0,5.86,3.4,VD); cbx(19.4,.12,12.4,0,5.66,3.4,0xfbf9f2);
-    for(const px of [-8.2,8.2]) for(const pz of [-1.6,8.4]) cob.push(vcyl(.46,.46,5.3,10,'y',px,3.25,pz,CZ));
-    /* bombas */
-    const PX=[-5.2,-1.8,1.8,5.2];
+    cbx(M(11),M(.34),M(7.4),0,COBY+M(.3),M(2),0xf2efe8); cbx(M(11.2),M(.2),M(7.6),0,COBY+M(.07),M(2),VD); cbx(M(10.6),M(.07),M(7),0,COBY-M(.04),M(2),0xfbf9f2);
+    for(const px of [-M(4.6),M(4.6)]) for(const pz of [-M(.9),M(4.9)]) cob.push(vcyl(M(.26),M(.26),COBY,10,'y',px,PY+COBY/2,pz,CZ));
+    /* bombas: 1,8 m */
+    const PX=[-M(3),-M(1),M(1),M(3)], PZ=M(2);
     PX.forEach((px,i)=>{
-      bx(2.8,.32,4.6,px,.78,3.4,0x8f8b84);
-      bx(1.15,2.0,1.35,px,1.94,3.4,0xe9e6e0); bx(1.2,.5,1.4,px,2.69,3.4,VD); bx(1.25,.18,1.45,px,.98,3.4,0x3b3e43);
-      bx(.8,.52,.12,px,2.34,4.08,0x15202a); bx(.18,.95,.18,px+.74,2.1,3.4,0x3a3d42); bx(.1,.1,.75,px+.74,2.5,3.9,0x23262a);
-      S.pumps.push({i,lx:px,lz:3.4,hp:55,fire:0,dead:false,
-        col:xbox(x+Math.cos(ang)*px-Math.sin(ang)*3.4,z+Math.sin(ang)*px+Math.cos(ang)*3.4,1.15,1.15,gy,gy+2.3,{noplat:true})});
+      bx(M(1.5),M(.18),M(2.6),px,PY+M(.09),PZ,0x8f8b84);
+      bx(M(.62),M(1.45),M(.72),px,PY+M(.9),PZ,0xe9e6e0); bx(M(.66),M(.3),M(.76),px,PY+M(1.78),PZ,VD);
+      bx(M(.45),M(.3),M(.07),px,PY+M(1.25),PZ+M(.4),0x15202a); bx(M(.1),M(.55),M(.1),px+M(.4),PY+M(1.1),PZ,0x3a3d42); bx(M(.06),M(.06),M(.42),px+M(.4),PY+M(1.35),PZ+M(.3),0x23262a);
+      S.pumps.push({i,lx:px,lz:PZ,hp:55,fire:0,dead:false,
+        col:xbox(x+Math.cos(ang)*px-Math.sin(ang)*PZ,z+Math.sin(ang)*px+Math.cos(ang)*PZ,M(.6),M(.6),gy,gy+PY+M(1.8),{noplat:true})});
       S.pumps[i].col.pst=S; S.pumps[i].col.pump=i; });
     /* placa de preço */
-    cob.length&&0; L.push(vcyl(.3,.3,8,8,'y',-11.6,4.3,9.6,0x6e727a));
-    bx(4.4,2.8,.4,-11.6,9.2,9.6,BR); bx(3.8,1.2,.54,-11.6,9.6,9.6,VD); bx(3.2,.8,.54,-11.6,8.4,9.6,0x1d2127);
+    cob.length&&0; L.push(vcyl(M(.16),M(.16),M(6),8,'y',-M(6.3),M(3.2),M(5.4),0x6e727a));
+    bx(M(2.4),M(1.5),M(.22),-M(6.3),M(6.6),M(5.4),BR); bx(M(2),M(.62),M(.3),-M(6.3),M(6.9),M(5.4),VD); bx(M(1.7),M(.42),M(.3),-M(6.3),M(6.25),M(5.4),0x1d2127);
     /* tampa do tanque */
-    L.push(vcyl(.78,.78,.18,14,'y',8.5,.72,-2,0xe0b23a), vcyl(.78,.78,.18,14,'y',10.6,.72,-2,0xe0b23a));
+    L.push(vcyl(M(.4),M(.4),M(.1),14,'y',M(4.6),M(.36),-M(1),0xe0b23a), vcyl(M(.4),M(.4),M(.1),14,'y',M(5.7),M(.36),-M(1),0xe0b23a));
     const m=new THREE.Mesh(vmerge(L),pstMat()); m.castShadow=m.receiveShadow=true; S.g.add(m); S.base=m;
     const mc=new THREE.Mesh(vmerge(cob),pstMat()); mc.castShadow=mc.receiveShadow=true; S.g.add(mc); S.cob=mc;
     /* paredes sólidas: loja, colunas e placa */
     const rot=(px,pz)=>[x+Math.cos(ang)*px-Math.sin(ang)*pz,z+Math.sin(ang)*px+Math.cos(ang)*pz];
-    { const [cx,cz]=rot(0,-7.6); S.lojaCol=xbox(cx,cz,lw/2,ld/2,gy,gy+lh+.62,{ang}); S.lojaCol.pst=S; }
-    S.colCols=[]; for(const px of [-8.2,8.2]) for(const pz of [-1.6,8.4]){ const [cx,cz]=rot(px,pz); const o=xbox(cx,cz,.58,.58,gy,gy+5.9,{noplat:true}); o.pst=S; S.colCols.push(o); }
-    { const [cx,cz]=rot(0,3.4); S.cobCol=xbox(cx,cz,10,6.5,gy+5.9,gy+7.1,{ang}); S.cobCol.pst=S; }
-    { const [cx,cz]=rot(0,0); S.patio=xbox(cx,cz,15.5,12,gy,gy+.62,{ang}); }
-    S.tank={x:x+Math.cos(ang)*9.5-Math.sin(ang)*(-2),z:z+Math.sin(ang)*9.5+Math.cos(ang)*(-2)};
+    { const [cx,cz]=rot(0,-M(4.4)); S.lojaCol=xbox(cx,cz,lw/2,ld/2,gy,gy+PY+lh,{ang}); S.lojaCol.pst=S; }
+    S.colCols=[]; for(const px of [-M(4.6),M(4.6)]) for(const pz of [-M(.9),M(4.9)]){ const [cx,cz]=rot(px,pz); const o=xbox(cx,cz,M(.3),M(.3),gy,gy+PY+COBY,{noplat:true}); o.pst=S; S.colCols.push(o); }
+    { const [cx,cz]=rot(0,M(2)); S.cobCol=xbox(cx,cz,M(5.5),M(3.7),gy+PY+COBY,gy+PY+COBY+M(.6),{ang}); S.cobCol.pst=S; }
+    { const [cx,cz]=rot(0,0); S.patio=xbox(cx,cz,PAT/2,PAD/2,gy,gy+PY,{ang}); }
+    S.tank={x:x+Math.cos(ang)*M(5.1)-Math.sin(ang)*(-M(1)),z:z+Math.sin(ang)*M(5.1)+Math.cos(ang)*(-M(1))};
     PST.L.push(S); }
 }
 /* ---------- consulta e dano ---------- */
 function pstAt(p,r){ for(const S of PST.L){ if(S.dead) continue; if(Math.abs(p.x-S.x)>26||Math.abs(p.z-S.z)>26) continue; } return null; }
-function pstPumpPos(S,q,out){ const c=Math.cos(S.ang), s=Math.sin(S.ang); return out.set(S.x+c*q.lx-s*q.lz,S.gy+1.9,S.z+s*q.lx+c*q.lz); }
+function pstPumpPos(S,q,out){ const c=Math.cos(S.ang), s=Math.sin(S.ang); return out.set(S.x+c*q.lx-s*q.lz,S.gy+M(1.1),S.z+s*q.lx+c*q.lz); }
 function pstHurt(S,i,dmg,at,by){
   const q=S.pumps[i]; if(!q||q.dead||S.dead) return;
   if(at) for(let k=0;k<3;k++) pSpark(at.x,at.y,at.z,18);
@@ -154,6 +156,6 @@ function pstTick(dt){
   const r0=physReset; physReset=function(){ r0(); for(const S of PST.L){
     S.dead=false; S.boom=0; S.tankFuse=0; S.cobT=0; S.cobOk=0; S.aviso=0; S.queda=0;
     if(S.cob){ S.cob.position.y=0; S.cob.rotation.set(0,0,0); }
-    S.lojaCol.y1=S.gy+4.82; S.cobCol.y1=S.gy+7.1; S.colCols.forEach(o=>o.y1=S.gy+5.9);
-    S.pumps.forEach(q=>{ q.dead=false; q.fire=0; q.hp=55; q.fuse=0; q.col.y1=S.gy+2.9; }); } };
+    S.lojaCol.y1=S.gy+M(3.93); S.cobCol.y1=S.gy+M(5.63); S.colCols.forEach(o=>o.y1=S.gy+M(5.03));
+    S.pumps.forEach(q=>{ q.dead=false; q.fire=0; q.hp=55; q.fuse=0; q.col.y1=S.gy+M(2.13); }); } };
 }

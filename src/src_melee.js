@@ -979,7 +979,7 @@ function buildArenaProps(){
   const car=(x,z,ry)=>{ const g3=new THREE.Group(); g3.position.set(x,gy,z); g3.rotation.y=ry; const b=new THREE.Mesh(new THREE.BoxGeometry(4.6,1.4,9.4),burnt); b.position.y=1.5; g3.add(b); const t=new THREE.Mesh(new THREE.BoxGeometry(4,1.3,4.6),burnt); t.position.set(0,2.8,-.5); g3.add(t);
     [[-2.2,3],[2.2,3],[-2.2,-3],[2.2,-3]].forEach(w=>{ const wh=new THREE.Mesh(new THREE.CylinderGeometry(.85,.85,.6,12).rotateZ(Math.PI/2),rust); wh.position.set(w[0],.85,w[1]); g3.add(wh); });
     g3.traverse(o=>{ if(o.isMesh){ o.castShadow=o.receiveShadow=true; } }); arenaProps.add(g3); colR(x,z,2.35,4.75,ry,0,2.25); colR(x-Math.sin(ry)*.5,z-Math.cos(ry)*.5,2.05,2.35,ry,0,3.45); };
-  const container=(x,z,ry,up)=>{ const L=24,W=7.4,H=7.2, m2=contM[Math.floor(Math.random()*contM.length)];
+  const container=(x,z,ry,up)=>{ const L=M(12.2),W=M(2.44),H=M(2.59), m2=contM[Math.floor(Math.random()*contM.length)];
     const c=Math.abs(Math.cos(ry)), s=Math.abs(Math.sin(ry));
     void c; void s; colR(x,z,L/2,W/2,ry,up||0,H+(up||0)); contAdd(x,gy+H/2+(up||0),z,ry,contM.indexOf(m2),COL[COL.length-1],PLAT[PLAT.length-1]); return H+(up||0); };
   const wall=(x,z,len,ax,h,gap)=>{ const n=gap?2:1;
@@ -1014,7 +1014,7 @@ function buildArenaProps(){
         for(let row=0;row<2;row++) for(let i=0;i<Math.round(q[2]/1.9)-(row%2);i++){ const t=(i-(Math.round(q[2]/1.9)-1)/2+(row%2)*.5)*1.9; sandB(bx+c*t,TOP+.45+row*.82,bz-s*t,q[3]+rand(-.1,.1)); }
         COL.push({x:bx,z:bz,hx:Math.abs(c)*q[2]/2+Math.abs(s)*.8,hz:Math.abs(s)*q[2]/2+Math.abs(c)*.8,y0:gy+TOP,y1:gy+TOP+1.64}); });
       [[-9,9],[10,-11]].forEach(q=>{ add(new THREE.BoxGeometry(3.4,3.4,3.4),woodM,X+q[0],TOP+1.7,Z+q[1],rand(-.3,.3)); col(X+q[0],Z+q[1],1.8,1.8,TOP+3.4,true); });
-      container(X+30,Z+26,.5); container(X+30,Z+26,.5,7.2);
+      container(X+30,Z+26,.5); container(X+30,Z+26,.5,M(2.59));
       wall(X-30,Z+26,40,'x',6.5,9); drum(X-24,Z+16); drum(X-22,Z+18.4); car(X+40,Z-26,-.4); pallet(X-18,Z-24,.4);
     } else {
       // plataforma de concreto com escada, rampa e andaime
@@ -1060,7 +1060,8 @@ function buildArenaProps(){
   const freeSpot=(x,z)=>!RAMPS.some(r2=>Math.abs(x-r2.x)<r2.hx+8&&Math.abs(z-r2.z)<r2.hz+8)&&!SITES.some(s2=>Math.hypot(x-CITY.x-s2.x,z-CITY.z-s2.z)<34);
   if(freeSpot(CITY.x+44,CITY.z-32)) wall(CITY.x+44,CITY.z-32,34,'z',6.5,8);
   if(freeSpot(CITY.x-26,CITY.z-44)) wall(CITY.x-26,CITY.z-44,30,'x',6.5,7);
-  [[-60,16,.3],[96,-78,1.9],[20,54,-.6]].forEach(q=>{ if(freeSpot(CITY.x+q[0],CITY.z+q[1])) container(CITY.x+q[0],CITY.z+q[1],q[2]); });
+  [[-60,16,.3],[96,-78,1.9],[20,54,-.6]].forEach((q,i)=>{ if(!freeSpot(CITY.x+q[0],CITY.z+q[1])) return; container(CITY.x+q[0],CITY.z+q[1],q[2]);
+    if(i===0) container(CITY.x+q[0],CITY.z+q[1],q[2]+.12,M(2.59)); });  /* uma pilha de dois: cobertura alta e subida */
   for(let i=0;i<12;i++){ const a=i/12*6.283+.4, d=108+Math.random()*68; const x=CITY.x+Math.cos(a)*d, z=CITY.z+Math.sin(a)*d; if(Math.abs(x-CITY.x)<14&&Math.abs(z-CITY.z)<14) continue;
     if(RAMPS.some(r2=>Math.abs(x-r2.x)<r2.hx+7&&Math.abs(z-r2.z)<r2.hz+7)) continue; if(Math.abs(x-CITY.x-USINA.x+4)<56&&Math.abs(z-CITY.z-USINA.z-3)<47) continue; if(onStreet(x-CITY.x,z-CITY.z,4)) continue; crate(x,z,3.4,rand(0,6),Math.random()<.5); if(Math.random()<.6){ drum(x+5,z+2); drum(x+6.6,z+4); } }
   setTimeout(contactShade,0);
