@@ -8679,6 +8679,9 @@ const ENT_KIT=[['assalto','Assalto','Fuzil, colete e granada'],
                ['atirador','Atirador','Rifle de mira e pistola']];
 function entAplicaKit(){ const F=fighters[0], P=planes[0]; if(!F||!P) return;
   F.items=F.items||{};
+  /* o kit é o padrão de graça, não um carimbo: quem comprou na loja fica com o que comprou */
+  if(F.buyW&&F.buyW!=='pistola') return;
+  if(F.weapon&&F.weapon!=='pistola'&&F.weapon!=='socos') return;
   if(ENT.kit==='assalto'){ F.weapon='fuzil'; F.buyW='fuzil'; F.items.armor=true; F.nades=Math.max(F.nades||0,1); }
   else if(ENT.kit==='choque'){ F.weapon='smg'; F.buyW='smg'; F.items.armor=true; F.items.helmet=true; }
   else { F.weapon='sniper'; F.buyW='sniper'; F.items.armor=true; }
@@ -8708,6 +8711,8 @@ function entBuild(){
     b.addEventListener&&b.addEventListener('click',()=>{ ENT.kit=q[0]; ENT.KB.forEach((e,i)=>e.className=ENT_KIT[i][0]===q[0]?'on':''); if(sfx.ui) sfx.ui('sel'); });
     k.appendChild(b); return b; });
   box.parentNode.insertBefore(k,box); entTexto();
+  /* marca que a partida veio do menu (captura: roda antes do clique que chama newMatch) */
+  ['goA','goD'].forEach(id=>{ const b=$(id); if(b&&b.addEventListener) b.addEventListener('click',()=>{ ENT.click=1; },true); });
 }
 function entTexto(){ const t=$('ovText'); if(!t) return;
   t.textContent=ENT.on==='ar'?'Você entra já no ar, perto da cidade: escolha o lado e vá direto para a briga.'
@@ -8716,9 +8721,13 @@ function entTexto(){ const t=$('ovText'); if(!t) return;
 { /* o menu monta tarde (depende do apg); tenta até existir */
   let n=0; const tentar=()=>{ try{ entBuild(); }catch(e){} if(!ENT.el&&n++<60) setTimeout(tentar,250); };
   if(typeof setTimeout==='function') setTimeout(tentar,120);
-  const n0=newMatch; newMatch=function(side,si){ const r=n0.call(this,side,typeof si==='string'?si:ENT.on); try{ if(!LIVE.auto) entAplicaKit(); }catch(e){} return r; };
+  /* o modo de entrada só vale quando a partida começa pelo menu: chamada direta de newMatch segue o padrão de sempre */
+  const n0=newMatch; newMatch=function(side,si){ let st=si;
+    if(typeof st!=='string'&&ENT.click){ st=ENT.on; } ENT.click=0;
+    const r=typeof st==='string'?n0.call(this,side,st):n0.call(this,side); try{ if(!LIVE.auto) entAplicaKit(); }catch(e){} return r; };
   /* o kit volta a cada round: a pessoa não precisa comprar para jogar */
-  const s0=startRound; startRound=function(){ const r=s0.apply(this,arguments); try{ if(R.stage==='live'&&!LIVE.auto) entAplicaKit(); }catch(e){} return r; };
+  /* o kit entra quando a rodada começa de verdade: quem passou pela loja já escolheu, quem não passou não fica de pistola */
+  const sp0=setPhase; setPhase=function(f){ const r=sp0.apply(this,arguments); try{ if(f==='play'&&R.stage==='live'&&!LIVE.auto) entAplicaKit(); }catch(e){} return r; };
 }
 
 /* ---------- fim de jogo: placar curto e DE NOVO sem passar pelo menu ---------- */

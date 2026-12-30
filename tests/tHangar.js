@@ -11,6 +11,8 @@ key('Backspace'); step(2); key('Digit1'); step(3); chk('volta e troca para o ca�
 key('Enter'); step(2); ['Digit1','Digit2','Digit6'].forEach(k=>key(k)); step(60);
 chk('motor, metralhadoras e míssil no avião',!!P.eqM.engine&&!!P.eqM.guns&&!!P.eqM.missile&&P.utils[0].k==='missile');
 key('Digit2'); step(3); chk('clicar de novo tira a peça',!P.items.guns&&!P.eqM.guns); key('Digit2');
+/* o kit pronto já arma o soldado; aqui o teste é a loja, então zera antes de comprar */
+F.weapon='pistola'; F.buyW=null; F.items={};
 key('Enter'); step(2); key('Digit2'); key('Digit4'); step(5); chk('fuzil e colete no soldado',F.buyW==='fuzil'&&F.weapon==='fuzil'&&F.items.armor);
 key('Enter'); step(5); chk('entrou em combate com tudo',R.phase==='play'&&!HNG.on&&LIVE.mode[0]==='navio'&&F.weapon==='fuzil'&&!!P.eqM.guns);
 chk('já nasce perto do avião',Math.hypot(F.pos.x-P.parkPos.x,F.pos.z-P.parkPos.z)<25);

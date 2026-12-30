@@ -773,3 +773,6 @@ exports.escRua=ESC+`{const st=STREETS[0]; const x=CITY.x+st[0]+M(3), z=CITY.z+st
 exports.dbgMenu=`{const r=document.querySelectorAll('#ent'); let s=''; r.forEach(d=>{ s+=' linha('+d.querySelectorAll('button').length+' botões: '+[...d.querySelectorAll('button b')].map(b=>b.textContent).join('/')+')'; }); console.log('#menu entradas:'+(r.length?s:' NENHUMA')+' · ENT.on='+(typeof ENT!=='undefined'?ENT.on:'?')+' kit='+(typeof ENT!=='undefined'?ENT.kit:'?'));}`;
 exports.dbgFim=`{R.mA=3; R.mE=1; gameOver(); const b=document.getElementById('bDeNovo'), s=document.getElementById('sDeNovo');
  console.log('#fim: botão='+(b?b.textContent:'NENHUM')+' · placar='+(s?s.textContent:'-')+' · fase='+R.phase);}`;
+exports.dbgEnt=`{const b=document.getElementById('goA'); ENT.on='ar'; ENT.click=0; const antes=LIVE.start;
+ b.click(); const depois=LIVE.start;
+ console.log('#entrada: antes='+antes+' · depois do clique no menu='+depois+' · ENT.on='+ENT.on);}`;
