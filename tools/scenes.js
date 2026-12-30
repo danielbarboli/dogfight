@@ -776,3 +776,11 @@ exports.dbgFim=`{R.mA=3; R.mE=1; gameOver(); const b=document.getElementById('bD
 exports.dbgEnt=`{const b=document.getElementById('goA'); ENT.on='ar'; ENT.click=0; const antes=LIVE.start;
  b.click(); const depois=LIVE.start;
  console.log('#entrada: antes='+antes+' · depois do clique no menu='+depois+' · ENT.on='+ENT.on);}`;
+exports.hudNovo=ESC+`{R.phase='play'; F.isPlayer=true; F.botCtl=false; F.fol=.42; F.folT=time;
+ pes(F.pos.x,F.pos.z,0);
+ respMark('head'); CAM2.bloq=true; cam2BloqInit(); if(CAM2.el) CAM2.el.style.opacity=.92; folHud();
+ olho(F.pos.x-M(4),F.pos.z-M(4),F.pos.x,F.pos.z,52); post();}`;
+exports.hudKill=ESC+`{R.phase='play'; F.isPlayer=true; F.botCtl=false; F.fol=.88; F.folT=time;
+ pes(F.pos.x,F.pos.z,0);
+ respMark('kill'); folHud();
+ olho(F.pos.x-M(4),F.pos.z-M(4),F.pos.x,F.pos.z,52); post();}`;
