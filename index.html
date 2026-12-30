@@ -4884,7 +4884,7 @@ function liveTPCamera(f,dt){
   if(TPC.init!==f.g&&f!==fighters[0]){ /* assistindo outro: a câmera segue o olhar dele */ TPC.yaw+=angTo(f.yaw-TPC.yaw)*Math.min(1,dt*3); }
   const me=fighters[0], aim=f===me&&f.alive&&!!(mouse.right||me.scoped); TPC.aimK+=((aim?1:0)-TPC.aimK)*Math.min(1,dt*9);
   const k=TPC.aimK, dist=(f.car?22:f.alive?15-(f.scoped?6.6:6)*k:20)*(f.deck?.74:1), side=f.car?2.5:3.2-(f.scoped?.35:0)*k, cp=Math.cos(TPC.p), fx=Math.sin(TPC.yaw)*cp, fy=Math.sin(TPC.p), fz=Math.cos(TPC.yaw)*cp;
-  const rx=-Math.cos(TPC.yaw), rz=Math.sin(TPC.yaw);
+  const _lk=(typeof CAM2!=='undefined'?CAM2.k:1); const rx=-Math.cos(TPC.yaw)*_lk, rz=Math.sin(TPC.yaw)*_lk; // ombro direito (1) ou esquerdo (-1)
   const piv=_tc1.set(f.pos.x,f.pos.y+(6.4-k*.4)*(f.sz||1),f.pos.z); // o ombro só sai para o lado até onde não há parede
   { let sd=side; if(!f.deck){ CAMR=true; const w=rayWorld(piv,_tc4.set(rx,0,rz),side+1); CAMR=false; if(w.hit&&w.hit!=='ground') sd=Math.max(0,w.t-1); } piv.x+=rx*sd; piv.z+=rz*sd; }
   const want=_tc2.set(piv.x-fx*dist,piv.y-fy*dist,piv.z-fz*dist);
@@ -4909,7 +4909,7 @@ function liveTPCamera(f,dt){
   // e fazia a mira tremer enquanto a câmera ainda estava alcançando seu lugar (ex.: andando/virando rápido)
   camera.lookAt(_tc3.set(TPC.pos.x+fx*40,TPC.pos.y+fy*40,TPC.pos.z+fz*40));
   { const run=f===me&&f.alive&&!f.car&&(f.sprinting||f.sl)?(f.sl?5:3.2):0; TPC.fk=(TPC.fk||0)+(run-(TPC.fk||0))*Math.min(1,dt*4); }
-  camera.fov+=((f.scoped?36:62-6*k+(TPC.fk||0)*(1-k))-camera.fov)*Math.min(1,(f.scoped?9:7)*dt);
+  camera.fov+=((f.scoped?36:62-6*k+(TPC.fk||0)*(1-k)*(typeof CAM2!=='undefined'?CAM2.fovK:1))-camera.fov)*Math.min(1,(f.scoped?9:7)*dt);
   // mira: no centro da tela, que é exatamente para onde camAim manda a bala
   const ch=$('xhair'); if(ch&&f===me&&me.alive){ ch.style.left='50%'; ch.style.top='50%'; ch.style.opacity=aim||mouse.down?1:.75; }
   return f.pos; }
@@ -7026,6 +7026,51 @@ function agiTick(dt){
 }
 { const t0=physTick; physTick=function(dt){ t0(dt); if(!paused) try{ agiTick(dt); }catch(e){ if(!AGI.err){ AGI.err=1; console.error('agilidade',e); } } }; }
 { const s0=startRound; startRound=function(){ for(const f of fighters){ f.fol=1; f.folT=-9; } return s0.apply(this,arguments); }; }
+/* ================= CÂMERA: ombro, tremor e cano bloqueado =================
+   Trocar de ombro (X) tira a esquina da frente da mira. O tremor tem quatro níveis e a abertura
+   de visão na corrida pode ser reduzida — tudo no painel de opções (tecla O).
+   E quando a mira vê o alvo mas o cano está contra a parede, a tela avisa em vez de comer o tiro. */
+const CAM2={lado:1,k:1,trem:2,trK:1,fovK:1,bloq:false,el:null,TR:[0,.5,1,1.6],FV:[0,.5,1]};
+function cam2Lado(){ CAM2.lado=-CAM2.lado; alertMsg(CAM2.lado>0?'OMBRO DIREITO':'OMBRO ESQUERDO'); cam2Save(); }
+function cam2Save(){ try{ const o=JSON.parse(localStorage.getItem('dogfight_opt')||'{}'); o.ombro=CAM2.lado; o.tremor=CAM2.trem; o.visao=CAM2.fovK===0?0:(CAM2.fovK<.9?1:2); localStorage.setItem('dogfight_opt',JSON.stringify(o)); }catch(e){} }
+function cam2Load(){ try{ const s=JSON.parse(localStorage.getItem('dogfight_opt')||'null'); if(!s) return;
+  if(s.ombro===-1||s.ombro===1) CAM2.lado=s.ombro;
+  if(s.tremor>=0&&s.tremor<=3){ CAM2.trem=s.tremor; CAM2.trK=CAM2.TR[s.tremor]; }
+  if(s.visao>=0&&s.visao<=2) CAM2.fovK=CAM2.FV[s.visao]; }catch(e){} }
+/* ---------- cano bloqueado: o olho atira, então encostar na parede come o tiro ---------- */
+function cam2BloqInit(){ if(CAM2.el||typeof document==='undefined'||!document.body||!document.body.appendChild) return;
+  try{ const d=document.createElement('div'); d.id='canoblo';
+    d.style.cssText='position:fixed;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border:2px solid #ff5a4e;border-radius:50%;pointer-events:none;z-index:28;opacity:0;transition:opacity .08s';
+    const b=document.createElement('i'); b.style.cssText='position:absolute;left:50%;top:50%;width:26px;height:2px;margin:-1px 0 0 -13px;background:#ff5a4e;transform:rotate(45deg)';
+    d.appendChild(b); document.body.appendChild(d); CAM2.el=d; }catch(e){ CAM2.el=null; } }
+function cam2Bloq(){
+  const me=fighters[0]; let bl=false;
+  if(me&&me.alive&&!me.botCtl&&R.stage==='live'&&R.phase==='play'&&!me.car&&!me.jumping&&MWEAP[me.weapon]){
+    me.eye(_tc1); camera.getWorldDirection(_tc4);
+    const w=rayWorld(_tc1,_tc4,1.45);
+    bl=!!(w.hit&&w.hit!=='ground'&&w.t<1.4);
+  }
+  CAM2.bloq=bl; cam2BloqInit(); if(CAM2.el) CAM2.el.style.opacity=bl?.92:0;
+}
+{ const k0=meleeKey; meleeKey=function(code){ const f=fighters[0];
+    if(code==='KeyX'&&f&&f.alive&&!f.car&&R.stage==='live'&&!mcam.fp){ cam2Lado(); return; }
+    return k0.apply(this,arguments); }; }
+{ const t0=physTick; physTick=function(dt){ t0(dt);
+    CAM2.k+=(CAM2.lado-CAM2.k)*Math.min(1,dt*8); // a troca de ombro é um movimento, não um salto
+    if(!paused) try{ cam2Bloq(); }catch(e){ if(!CAM2.err){ CAM2.err=1; console.error('camera 2',e); } } }; }
+/* ---------- opções (tecla O): ombro, tremor e abertura de visão ---------- */
+{ const s0=optSave; optSave=function(){ s0(); cam2Save(); };
+  setTimeout(cam2Load,0);
+  const b0=optBuild; optBuild=function(){ const was=OPT.el, d=b0.apply(this,arguments); if(was||!d) return d;
+    const q=d.querySelector('#oQ'), ref=q&&q.closest('.o'); if(!ref) return d;
+    const linha=(nome,botoes,pega,poe)=>{ const r=document.createElement('div'); r.className='o';
+      r.innerHTML='<span>'+nome+'</span><div class="q">'+botoes.map(b=>'<button data-v="'+b[1]+'">'+b[0]+'</button>').join('')+'</div>';
+      ref.after(r); const sh=()=>r.querySelectorAll('button').forEach(b=>b.classList.toggle('on',String(pega())===b.dataset.v)); sh();
+      r.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; poe(b.dataset.v); optSave(); sh(); }); return r; };
+    linha('Tremor',[['Desligado',0],['Leve',1],['Normal',2],['Forte',3]],()=>CAM2.trem,v=>{ CAM2.trem=+v; CAM2.trK=CAM2.TR[+v]; });
+    linha('Visão na corrida',[['Normal',2],['Reduzida',1],['Desligada',0]],()=>CAM2.fovK===0?0:(CAM2.fovK<.9?1:2),v=>{ CAM2.fovK=CAM2.FV[+v]; });
+    linha('Ombro',[['Direito',1],['Esquerdo',-1]],()=>CAM2.lado,v=>{ CAM2.lado=+v; });
+    return d; }; }
 /* ================= ÁGUA DE VERDADE: o mar deixa de ser piso invisível =================
    Onde o terreno está abaixo da linha d'água, o corpo afunda até o peito, nada devagar e sai andando na praia.
    Nada de teletransporte: a saída é pela margem, subindo junto com o fundo. */
@@ -9540,7 +9585,7 @@ function updateCamera(dt){
   }
   // tremor da câmera mais contido e que passa mais rápido (antes era forte e demorava a assentar — dava sensação
   // de câmera "se mexendo muito"); fica como um toque sutil de impacto, não um chacoalhão
-  if(shake>.001){ shake=Math.min(shake,.5); camera.position.x+=rand(-1,1)*shake*.38; camera.position.y+=rand(-1,1)*shake*.38; camera.position.z+=rand(-1,1)*shake*.38; shake*=Math.exp(-9*dt); }
+  if(shake>.001){ shake=Math.min(shake,.5); const _tk=.38*(typeof CAM2!=='undefined'?CAM2.trK:1); camera.position.x+=rand(-1,1)*shake*_tk; camera.position.y+=rand(-1,1)*shake*_tk; camera.position.z+=rand(-1,1)*shake*_tk; shake*=Math.exp(-9*dt); }
   camBlendTick(dt); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
   sky.position.copy(camera.position);
   water.position.set(Math.round(camera.position.x/TILE)*TILE,0,Math.round(camera.position.z/TILE)*TILE);

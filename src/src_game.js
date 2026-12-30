@@ -696,7 +696,7 @@ function updateCamera(dt){
   }
   // tremor da câmera mais contido e que passa mais rápido (antes era forte e demorava a assentar — dava sensação
   // de câmera "se mexendo muito"); fica como um toque sutil de impacto, não um chacoalhão
-  if(shake>.001){ shake=Math.min(shake,.5); camera.position.x+=rand(-1,1)*shake*.38; camera.position.y+=rand(-1,1)*shake*.38; camera.position.z+=rand(-1,1)*shake*.38; shake*=Math.exp(-9*dt); }
+  if(shake>.001){ shake=Math.min(shake,.5); const _tk=.38*(typeof CAM2!=='undefined'?CAM2.trK:1); camera.position.x+=rand(-1,1)*shake*_tk; camera.position.y+=rand(-1,1)*shake*_tk; camera.position.z+=rand(-1,1)*shake*_tk; shake*=Math.exp(-9*dt); }
   camBlendTick(dt); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
   sky.position.copy(camera.position);
   water.position.set(Math.round(camera.position.x/TILE)*TILE,0,Math.round(camera.position.z/TILE)*TILE);

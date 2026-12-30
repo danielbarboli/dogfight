@@ -901,7 +901,7 @@ function liveTPCamera(f,dt){
   if(TPC.init!==f.g&&f!==fighters[0]){ /* assistindo outro: a câmera segue o olhar dele */ TPC.yaw+=angTo(f.yaw-TPC.yaw)*Math.min(1,dt*3); }
   const me=fighters[0], aim=f===me&&f.alive&&!!(mouse.right||me.scoped); TPC.aimK+=((aim?1:0)-TPC.aimK)*Math.min(1,dt*9);
   const k=TPC.aimK, dist=(f.car?22:f.alive?15-(f.scoped?6.6:6)*k:20)*(f.deck?.74:1), side=f.car?2.5:3.2-(f.scoped?.35:0)*k, cp=Math.cos(TPC.p), fx=Math.sin(TPC.yaw)*cp, fy=Math.sin(TPC.p), fz=Math.cos(TPC.yaw)*cp;
-  const rx=-Math.cos(TPC.yaw), rz=Math.sin(TPC.yaw);
+  const _lk=(typeof CAM2!=='undefined'?CAM2.k:1); const rx=-Math.cos(TPC.yaw)*_lk, rz=Math.sin(TPC.yaw)*_lk; // ombro direito (1) ou esquerdo (-1)
   const piv=_tc1.set(f.pos.x,f.pos.y+(6.4-k*.4)*(f.sz||1),f.pos.z); // o ombro só sai para o lado até onde não há parede
   { let sd=side; if(!f.deck){ CAMR=true; const w=rayWorld(piv,_tc4.set(rx,0,rz),side+1); CAMR=false; if(w.hit&&w.hit!=='ground') sd=Math.max(0,w.t-1); } piv.x+=rx*sd; piv.z+=rz*sd; }
   const want=_tc2.set(piv.x-fx*dist,piv.y-fy*dist,piv.z-fz*dist);
@@ -926,7 +926,7 @@ function liveTPCamera(f,dt){
   // e fazia a mira tremer enquanto a câmera ainda estava alcançando seu lugar (ex.: andando/virando rápido)
   camera.lookAt(_tc3.set(TPC.pos.x+fx*40,TPC.pos.y+fy*40,TPC.pos.z+fz*40));
   { const run=f===me&&f.alive&&!f.car&&(f.sprinting||f.sl)?(f.sl?5:3.2):0; TPC.fk=(TPC.fk||0)+(run-(TPC.fk||0))*Math.min(1,dt*4); }
-  camera.fov+=((f.scoped?36:62-6*k+(TPC.fk||0)*(1-k))-camera.fov)*Math.min(1,(f.scoped?9:7)*dt);
+  camera.fov+=((f.scoped?36:62-6*k+(TPC.fk||0)*(1-k)*(typeof CAM2!=='undefined'?CAM2.fovK:1))-camera.fov)*Math.min(1,(f.scoped?9:7)*dt);
   // mira: no centro da tela, que é exatamente para onde camAim manda a bala
   const ch=$('xhair'); if(ch&&f===me&&me.alive){ ch.style.left='50%'; ch.style.top='50%'; ch.style.opacity=aim||mouse.down?1:.75; }
   return f.pos; }
